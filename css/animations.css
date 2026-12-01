@@ -1,0 +1,70 @@
+/* =========================================================
+   アニメーション（短時間で操作を妨げない／動きを減らす設定に配慮）
+   ========================================================= */
+.complete-burst {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 16px 28px;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.96);
+  border: 3px solid var(--color-success);
+  box-shadow: var(--shadow-lg);
+  animation: burst-in 0.25s ease-out, burst-out 0.25s ease-in 0.75s forwards;
+}
+.complete-burst__check {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--color-success);
+  color: #fff;
+  font-size: 2rem;
+  font-weight: 900;
+  animation: check-pop 0.35s ease-out;
+}
+.complete-burst__title { font: 900 1.8rem var(--font-number); color: var(--color-success-dark); letter-spacing: 0.04em; }
+.complete-burst__message { font-weight: 800; color: var(--color-text); }
+
+@keyframes burst-in {
+  from { opacity: 0; transform: scale(0.85); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes burst-out {
+  to { opacity: 0; transform: scale(0.96); }
+}
+@keyframes check-pop {
+  0% { transform: scale(0.3); }
+  70% { transform: scale(1.15); }
+  100% { transform: scale(1); }
+}
+
+.play-work.is-shake { animation: shake 0.35s ease-in-out; }
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-5px); }
+  50% { transform: translateX(5px); }
+  75% { transform: translateX(-3px); }
+}
+
+.feedback.is-new,
+.panel.is-new,
+.count-card.is-new { animation: fade-up 0.18s ease-out; }
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .complete-burst { animation: none; }
+}

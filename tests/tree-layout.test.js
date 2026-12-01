@@ -86,6 +86,13 @@ test('24通りの結果を持つ樹形図でもノードが重ならない', () 
   assert.equal(Object.keys(layout.results).length, 24);
 });
 
+test('幅の狭い画面向けの詰めたレイアウトでも重ならない', () => {
+  const q = getQuestion('tree-015');
+  const state = createTreeFromOutcomes(q.correctOutcomes, 3);
+  const layout = computeTreeLayout(state, { ...OPTIONS, layout: { paddingLeft: 8, branchGap: 24, childGap: 34 } });
+  assertNoOverlap(state, layout);
+});
+
 test('未完成の枝があっても描画が破綻しない', () => {
   const state = createEmptyTree(3);
   const a = addNode(state, ROOT_ID, 'A').nodeId;

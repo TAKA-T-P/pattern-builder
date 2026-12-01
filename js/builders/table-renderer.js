@@ -1,0 +1,126 @@
+/**
+ * 表の描画（CSS Grid）。
+ * model（表の構造・正解情報）と tableState（入力・選択）から毎回描き直す。
+ */
+import { CELL_KINDS, getCellDisplay } from './table-builder.js';
+import { h, clearElement } from '../utils/helpers.js';
+
+export class TableView {
+  constructor(viewport, handlers = {}) {
+    this.viewport = viewport;
+    this.handlers = handlers;
+    viewport.addEventListener('click', (e) => {
+      if (this.options?.mode === 'readonly') return;
+      const cell = e.target.closest?.('[data-cell]');
+      if (cell && viewport.contains(cell)) this.handlers.onCellTap?.(cell.dataset.cell);
+    });
+  }
+
+  /**
+   * @param {object} o { mode: 'fill'|'select'|'readonly', activeCellKey, hintCellKeys(Set),
+   *                     focusRowIds(Set), revealAll, showSelection }
+   */
+  render(model, state, o = {}) {
+    this.options = o;
+    const scrollTop = this.viewport.scrollTop;
+    const scrollLeft = this.viewport.scrollLeft;
+    clearElement(this.viewport);
+    this.viewport.append(buildTable(model, state, o));
+    this.viewport.scrollTop = scrollTop;
+    this.viewport.scrollLeft = scrollLeft;
+  }
+
+  focusCell(key) {
+    const el = this.viewport.querySelector(`[data-cell="${CSS.escape(key)}"]`);
+    el?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
+}
+
+export function buildTable(model, state, o = {}) {
+  const cfg = model.config;
+  const cols = model.columns.length;
+  const rows = model.rows.length;
+  const mode = o.mode ?? 'readonly';
+  const longText = model.cellOrder.some((k) => String(model.cells[k].expectedValue ?? '').length > 3);
+
+  const grid = h('div', {
+    class: ['ptable', `ptable--${mode}`, longText ? 'ptable--wide' : ''].join(' '),
+    role: 'grid',
+    'aria-label': `${cfg.rowTitle ?? ''}と${cfg.columnTitle ?? ''}の表`,
+    style: { '--cols': cols, '--rows': rows },
+  });
+
+  // 列タイトル
+  grid.append(h('div', { class: 'ptable__spacer', style: { gridColumn: '1 / 3', gridRow: '1' } }));
+  grid.append(h('div', {
+    class: 'ptable__col-title', style: { gridColumn: `3 / span ${cols}`, gridRow: '1' },
+  }, cfg.columnTitle ?? ''));
+  // 行タイトル
+  grid.append(h('div', {
+    class: 'ptable__row-title', style: { gridColumn: '1', gridRow: `3 / span ${rows}` },
+  }, h('span', {}, cfg.rowTitle ?? '')));
+  // 角
+  grid.append(h('div', { class: 'ptable__corner', style: { gridColumn: '2', gridRow: '2' } }, cfg.cornerLabel ?? ''));
+  // 列見出し
+  model.columns.forEach((c, i) => {
+    grid.append(h('div', {
+      class: 'ptable__head ptable__head--col', role: 'columnheader', style: { gridColumn: String(i + 3), gridRow: '2' },
+    }, c.label));
+  });
+
+  model.rows.forEach((r, ri) => {
+    const focusRow = o.focusRowIds?.has(r.id);
+    grid.append(h('div', {
+      class: ['ptable__head', 'ptable__head--row', focusRow ? 'is-focus' : ''].join(' '),
+      role: 'rowheader',
+      style: { gridColumn: '2', gridRow: String(ri + 3) },
+    }, r.label));
+    model.columns.forEach((c, ci) => {
+      const key = `${r.id}:${c.id}`;
+      const cell = model.cells[key];
+      const cs = state.cells[key];
+      const showInvalid = cell.kind === CELL_KINDS.INVALID && (cfg.showInvalidCells || o.revealAll);
+      const value = getCellDisplay(model, state, key, { revealAll: o.revealAll });
+      const selected = (o.showSelection ?? true) && cs.isSelected;
+      const isBlank = cell.isBlankTarget && !o.revealAll;
+      const classes = ['tcell'];
+      if (showInvalid) classes.push('is-invalid');
+      if (isBlank) classes.push(cs.inputValue === null ? 'is-blank' : 'is-input');
+      if (selected) classes.push('is-selected');
+      if (o.activeCellKey === key) classes.push('is-active');
+      if (o.hintCellKeys?.has(key)) classes.push('is-hint');
+      if (focusRow) classes.push('is-focus-row');
+      if (cell.kind === CELL_KINDS.DUPLICATE && o.revealAll) classes.push('is-duplicate');
+
+      const tappable = (mode === 'fill' && cell.isBlankTarget)
+        || (mode === 'select' && !showInvalid);
+      if (tappable) classes.push('is-tappable');
+
+      let content;
+      if (showInvalid) content = h('span', { class: 'tcell__mark', 'aria-hidden': 'true' }, '×');
+      else if (value !== null && value !== undefined) content = h('span', { class: 'tcell__value' }, value);
+      else if (isBlank) content = h('span', { class: 'tcell__placeholder', 'aria-hidden': 'true' }, '?');
+      else content = null;
+
+      const labelParts = [`${r.label}行 ${c.label}列`];
+      if (showInvalid) labelParts.push('無効');
+      if (value) labelParts.push(value);
+      else if (isBlank) labelParts.push('空欄');
+      if (selected) labelParts.push('選択中');
+
+      const attrs = {
+        class: classes.join(' '),
+        style: { gridColumn: String(ci + 3), gridRow: String(ri + 3) },
+        role: 'gridcell',
+        'aria-label': labelParts.join(' '),
+      };
+      const el = tappable
+        ? h('button', {
+          ...attrs, type: 'button', dataset: { cell: key }, 'aria-pressed': mode === 'select' ? String(selected) : undefined,
+        }, content, selected ? h('span', { class: 'tcell__check', 'aria-hidden': 'true' }, '✓') : null)
+        : h('div', attrs, content, selected ? h('span', { class: 'tcell__check', 'aria-hidden': 'true' }, '✓') : null);
+      grid.append(el);
+    });
+  });
+  return h('div', { class: 'ptable-wrap' }, grid);
+}

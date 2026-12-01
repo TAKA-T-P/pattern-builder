@@ -1,0 +1,699 @@
+/**
+ * ブラウザでの動作確認（画面遷移・基本操作・レスポンシブ表示）。
+ *   npm run test:e2e
+ * playwright-core（devDependencies）でインストール済みの Chrome / Edge を操作する。
+ * 起動に失敗する環境では、Chrome をリモートデバッグポート付きで起動して接続する。
+ * 環境変数 PB_CDP=http://127.0.0.1:9222 で既存のブラウザに接続することもできる。
+ *
+ * 画面の操作はすべてクリック／タップで行う。?test フックは、特定の問題の開始と
+ * 正解を計算するための状態の読み取りにだけ使う（レスポンシブ確認の表示用データ作成を除く）。
+ */
+import { chromium } from 'playwright-core';
+import { spawn } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+const shotDir = path.join(root, 'tests', 'e2e', 'screenshots');
+fs.mkdirSync(shotDir, { recursive: true });
+const PORT = Number(process.env.PB_PORT ?? 8766);
+const BASE = `http://localhost:${PORT}/pattern-builder/`;
+
+const results = [];
+const consoleErrors = [];
+const children = [];
+
+async function waitForHttp(url, timeout = 15000) {
+  const start = Date.now();
+  while (Date.now() - start < timeout) {
+    try {
+      const res = await fetch(url);
+      if (res.ok) return;
+    } catch { /* retry */ }
+    await new Promise((r) => setTimeout(r, 200));
+  }
+  throw new Error(`timeout: ${url}`);
+}
+
+async function startServer() {
+  const proc = spawn(process.execPath, ['tools/dev-server.js', String(PORT)], { cwd: root, stdio: 'ignore' });
+  children.push(proc);
+  await waitForHttp(BASE);
+}
+
+function findChrome() {
+  const candidates = [
+    'C:/Program Files/Google/Chrome/Application/chrome.exe',
+    'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
+    '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+    '/usr/bin/google-chrome',
+    '/usr/bin/chromium',
+  ];
+  return candidates.find((p) => fs.existsSync(p));
+}
+
+async function getBrowser() {
+  if (process.env.PB_CDP) return chromium.connectOverCDP(process.env.PB_CDP);
+  for (const channel of ['chrome', 'msedge']) {
+    try {
+      return await chromium.launch({ channel });
+    } catch { /* 次を試す */ }
+  }
+  const exe = findChrome();
+  if (!exe) throw new Error('Chrome / Edge が見つかりません');
+  const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'pb-e2e-'));
+  const port = 9339;
+  const proc = spawn(exe, ['--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, '--no-first-run', 'about:blank'], { stdio: 'ignore' });
+  children.push(proc);
+  await waitForHttp(`http://127.0.0.1:${port}/json/version`);
+  return chromium.connectOverCDP(`http://127.0.0.1:${port}`);
+}
+
+async function check(name, fn) {
+  try {
+    await fn();
+    results.push({ name, ok: true });
+    console.log(`  ✔ ${name}`);
+  } catch (error) {
+    results.push({ name, ok: false, error });
+    console.log(`  ✖ ${name}\n      ${String(error.message).split('\n')[0]}`);
+  }
+}
+
+function assert(cond, message) {
+  if (!cond) throw new Error(message);
+}
+
+async function newPage(browser, viewport, { touch = true } = {}) {
+  const context = await browser.newContext({ viewport, hasTouch: touch, deviceScaleFactor: 1 });
+  const page = await context.newPage();
+  page.on('console', (m) => { if (m.type() === 'error') consoleErrors.push(`${viewport.width}x${viewport.height}: ${m.text()}`); });
+  page.on('pageerror', (e) => consoleErrors.push(`${viewport.width}x${viewport.height}: PAGEERROR ${e.message}`));
+  await page.goto(`${BASE}?test`);
+  await page.waitForSelector('.title');
+  return page;
+}
+
+const startQuestions = (page, ids) => page.evaluate((x) => window.__patternBuilder.startQuestions(x), ids);
+const getRunState = (page) => page.evaluate(() => {
+  const { run, play } = window.__patternBuilder;
+  return {
+    questionId: run.question.id,
+    question: run.question,
+    stepType: run.step.type,
+    status: run.step.status,
+    incorrectCount: run.step.incorrectCount,
+    tree: run.answer.tree,
+    table: run.answer.table,
+    model: run.model ?? null,
+    ui: { activeParentId: play.ui.activeParentId, activeNodeId: play.ui.activeNodeId, activeCellKey: play.ui.activeCellKey },
+    isComplete: run.isComplete,
+  };
+});
+
+async function waitReady(page) {
+  // 正解演出が終わり「次へ」が押せるまで待つ
+  await page.waitForSelector('.action--next:not([disabled])');
+}
+
+function pathOf(tree, id) {
+  const path = [];
+  let cur = tree.nodes[id];
+  while (cur && cur.id !== 'root') {
+    path.unshift(cur.itemId);
+    cur = tree.nodes[cur.parentId];
+  }
+  return path;
+}
+
+function neededChildren(question, prefix) {
+  const set = [];
+  for (const o of question.correctOutcomes) {
+    if (prefix.every((v, i) => o[i] === v) && o.length > prefix.length && !set.includes(o[prefix.length])) set.push(o[prefix.length]);
+  }
+  return set;
+}
+
+function dfs(tree) {
+  const order = [];
+  const walk = (id) => { order.push(id); for (const c of tree.nodes[id].children) walk(c); };
+  walk('root');
+  return order;
+}
+
+/** 自由作成型：「＋」と選択パネルだけで正しい樹形図を作る */
+async function buildTreeByTaps(page, { useNextButton = false } = {}) {
+  for (let guard = 0; guard < 80; guard += 1) {
+    const st = await getRunState(page);
+    const { tree, question } = st;
+    const parentId = dfs(tree).find((id) => {
+      const n = tree.nodes[id];
+      if (n.depth >= tree.maxDepth || n.children.length > 0) return false;
+      return id === 'root' || n.itemId !== null;
+    });
+    if (!parentId) return;
+    if (!(useNextButton && st.ui.activeParentId === parentId)) {
+      await page.locator(`[data-action="plus"][data-id="${parentId}"]`).click();
+    }
+    for (const itemId of neededChildren(question, pathOf(tree, parentId))) {
+      await page.locator(`.panel [data-choice="${itemId}"]`).click();
+    }
+    if (useNextButton) {
+      const next = page.locator('[data-panel-action="next-plus"]');
+      if (await next.count()) await next.click();
+    }
+  }
+  throw new Error('樹形図の作成が終わりません');
+}
+
+async function countStep(page, value) {
+  for (const ch of String(value)) await page.locator(`.numpad__key[data-key="${ch}"]`).click();
+  await page.locator('[data-action="check"]').click();
+}
+
+async function assertNoHorizontalOverflow(page, label) {
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  assert(overflow <= 1, `${label}: ページが横にはみ出しています（${overflow}px）`);
+}
+
+async function assertInViewport(page, selector, label) {
+  const box = await page.locator(selector).first().boundingBox();
+  const vp = page.viewportSize();
+  assert(box, `${label}: ${selector} が見つかりません`);
+  assert(box.y >= 0 && box.y + box.height <= vp.height + 1 && box.x >= 0 && box.x + box.width <= vp.width + 1,
+    `${label}: ${selector} が画面外です (${JSON.stringify(box)})`);
+}
+
+async function assertTreeNodesDoNotOverlap(page) {
+  const boxes = await page.locator('.tree-node .tree-node__box').evaluateAll((els) => els.map((e) => {
+    const r = e.getBoundingClientRect();
+    return { x: r.x, y: r.y, w: r.width, h: r.height };
+  }));
+  for (let i = 0; i < boxes.length; i += 1) {
+    const a = boxes[i];
+    assert(a.w >= 44 && a.h >= 44, `ノードのタップ領域が小さい (${a.w}x${a.h})`);
+    for (let j = i + 1; j < boxes.length; j += 1) {
+      const b = boxes[j];
+      const overlap = a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+      assert(!overlap, 'ノードが重なっています');
+    }
+  }
+  const plus = await page.locator('.tree-plus__hit').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().width));
+  assert(plus.every((w) => w >= 44), '＋ボタンのタップ領域が44px未満です');
+}
+
+// ---------------------------------------------------------------- シナリオ
+async function scenarioTitleSetupHelp(browser) {
+  const page = await newPage(browser, { width: 1024, height: 768 });
+  await check('タイトル：トレーニング・あそびかたのみ表示、バージョン表記', async () => {
+    const buttons = await page.locator('.title button').allTextContents();
+    assert(buttons.length === 2, `ボタン数 ${buttons.length}`);
+    assert((await page.locator('.title__footer').textContent()).includes('Ver. 0.1.0'), 'バージョン');
+  });
+  await check('あそびかた：6ページのスライド（前へ・次へ・閉じる・ページ番号）', async () => {
+    await page.locator('[data-action="help"]').click();
+    await page.waitForSelector('.modal--help');
+    assert((await page.locator('.help__page-number').textContent()).trim() === '1 / 6', '1ページ目');
+    assert(await page.locator('[data-action="prev"]').isDisabled(), '1ページ目で前へは無効');
+    for (let i = 0; i < 5; i += 1) await page.locator('[data-action="next"]').click();
+    assert((await page.locator('.help__page-number').textContent()).trim() === '6 / 6', '6ページ目');
+    assert(await page.locator('[data-action="next"]').isDisabled(), '最後のページで次へは無効');
+    await page.locator('[data-action="prev"]').click();
+    assert((await page.locator('.help__page-number').textContent()).trim() === '5 / 6', '前へ');
+    await page.screenshot({ path: path.join(shotDir, 'help-1024x768.png') });
+    await page.locator('[data-action="close-help"]').click();
+    assert(await page.locator('.modal').count() === 0, '閉じる');
+  });
+  await check('設定：初期値（樹形図・入門・5問）と問題数不足時の選択制限', async () => {
+    await page.locator('[data-action="training"]').click();
+    await page.waitForSelector('.setup');
+    const pressed = await page.locator('.option[aria-pressed="true"]').evaluateAll((els) => els.map((e) => `${e.dataset.group}=${e.dataset.value}`));
+    assert(pressed.join(',') === 'mode=tree,difficulty=1,questionCount=5', pressed.join(','));
+    assert(await page.locator('[data-group="questionCount"][data-value="10"]').isDisabled(), '樹形図で10問は選べない');
+    assert((await page.locator('.setup__available').textContent()).includes('5問'), '出題可能数');
+    await page.locator('[data-group="mode"][data-value="mix"]').click();
+    assert(!(await page.locator('[data-group="questionCount"][data-value="10"]').isDisabled()), 'ミックスでは10問を選べる');
+    await page.locator('[data-group="questionCount"][data-value="10"]').click();
+    assert((await page.locator('[data-action="start"]').textContent()).includes('10問'), '開始ボタンの表示');
+    await page.locator('[data-group="mode"][data-value="table"]').click();
+    assert((await page.locator('[data-action="start"]').textContent()).includes('5問'), '表に切り替えると5問に調整');
+    await page.screenshot({ path: path.join(shotDir, 'setup-1024x768.png') });
+  });
+  await check('設定から開始 → 中断確認（続ける／中断してもどる）', async () => {
+    await page.locator('[data-group="mode"][data-value="tree"]').click();
+    await page.locator('[data-group="difficulty"][data-value="2"]').click();
+    await page.locator('[data-group="questionCount"][data-value="3"]').click();
+    await page.locator('[data-action="start"]').click();
+    await page.waitForSelector('.play');
+    const qid = await page.locator('.screen--play').getAttribute('data-question-id');
+    assert(/^tree-0(0[6-9]|10)$/.test(qid), `★★の樹形図問題 ${qid}`);
+    assert((await page.locator('.play-header__count').textContent()).includes('/ 3問'), '問題数');
+    await page.locator('[data-action="quit"]').click();
+    await page.waitForSelector('.modal--confirm');
+    await page.locator('.modal [data-action="cancel"]').click();
+    assert(await page.locator('.play').count() === 1, '続けるとプレイ画面のまま');
+    await page.locator('[data-action="quit"]').click();
+    await page.locator('.modal [data-action="ok"]').click();
+    await page.waitForSelector('.title');
+  });
+  await page.context().close();
+}
+
+async function scenarioTreeFill(browser) {
+  const page = await newPage(browser, { width: 768, height: 1024 });
+  await startQuestions(page, ['tree-001', 'tree-002']);
+  await page.waitForSelector('.play');
+  await check('★空欄補充：空欄が残っていると答え合わせできない', async () => {
+    assert(await page.locator('[data-action="check"]').isDisabled(), '答え合わせが無効');
+    assert((await page.locator('.play-actions__reason').textContent()).includes('4個'), '残り空欄数の表示');
+  });
+  await check('★空欄補充：固定ノードは変更できず、空欄を選ぶと自動で次の空欄へ進む', async () => {
+    let st = await getRunState(page);
+    const fixed = dfs(st.tree).find((id) => id !== 'root' && st.tree.nodes[id].isFixed);
+    await page.locator(`.tree-node[data-id="${fixed}"]`).count().then((c) => assert(c === 0, '固定ノードはタップ対象外'));
+    const firstBlank = dfs(st.tree).find((id) => id !== 'root' && st.tree.nodes[id].itemId === null);
+    await page.locator(`.tree-node[data-id="${firstBlank}"]`).click();
+    await page.waitForSelector('.panel');
+    // A→? は C だけが選べる（A は使用済み、B は同じ親の下にある）
+    assert(await page.locator('.panel [data-choice="A"]').isDisabled(), 'A は選べない');
+    assert(await page.locator('.panel [data-choice="B"]').isDisabled(), 'B は選べない');
+    await page.locator('.panel [data-choice="C"]').click();
+    st = await getRunState(page);
+    assert(st.tree.nodes[firstBlank].itemId === 'C', '空欄に反映');
+    assert(st.ui.activeNodeId && st.ui.activeNodeId !== firstBlank, '次の空欄を自動選択');
+  });
+  await check('★空欄補充：模範解答と異なる順序で埋める → 1つ戻す → 正解', async () => {
+    // B の下の2つの空欄には、模範解答（A, C）と逆の順序（C, A）で入れる
+    let st = await getRunState(page);
+    while (st.ui.activeNodeId) {
+      const node = st.tree.nodes[st.ui.activeNodeId];
+      const parentPath = pathOf(st.tree, node.parentId);
+      const siblings = st.tree.nodes[node.parentId].children.map((c) => st.tree.nodes[c].itemId);
+      const options = neededChildren(st.question, parentPath).filter((x) => !siblings.includes(x)).reverse();
+      await page.locator(`.panel [data-choice="${options[0]}"]`).click();
+      st = await getRunState(page);
+    }
+    await page.locator('[data-action="undo"]').click();
+    st = await getRunState(page);
+    assert(st.tree && dfs(st.tree).some((id) => id !== 'root' && st.tree.nodes[id].itemId === null), '1つ戻すで空欄に戻る');
+    const blank = dfs(st.tree).find((id) => id !== 'root' && st.tree.nodes[id].itemId === null);
+    await page.locator(`.tree-node[data-id="${blank}"]`).click();
+    const parentPath = pathOf(st.tree, st.tree.nodes[blank].parentId);
+    const siblings = st.tree.nodes[st.tree.nodes[blank].parentId].children.map((c) => st.tree.nodes[c].itemId);
+    await page.locator(`.panel [data-choice="${neededChildren(st.question, parentPath).find((x) => !siblings.includes(x))}"]`).click();
+    await page.locator('[data-action="check"]').click();
+    await page.waitForSelector('.feedback--success');
+    await page.waitForSelector('.complete-burst');
+    await waitReady(page);
+  });
+  await check('かぞえる：キーボード入力（数字・Backspace・Enter）と未入力時の無効化', async () => {
+    await page.locator('[data-action="next-step"]').click();
+    await page.waitForSelector('.count-card');
+    assert(await page.locator('[data-action="check"]').isDisabled(), '未入力では答え合わせ不可');
+    assert(await page.locator('.work-toolbar__count').count() === 0, '自動カウントを表示しない');
+    await page.keyboard.press('0');
+    await page.keyboard.press('7');
+    assert((await page.locator('.numpad__value').textContent()) === '7', '先頭の0を整理');
+    await page.keyboard.press('Backspace');
+    assert((await page.locator('.numpad__value').textContent()) === '?', 'Backspace');
+    await page.keyboard.press('5');
+    await page.keyboard.press('Enter');
+    await page.waitForSelector('.feedback--error');
+    assert((await page.locator('.feedback--error').textContent()).includes('大きい'), '方向のヒント');
+    await page.locator('.numpad__key[data-key="C"]').click();
+    await page.keyboard.press('6');
+    await page.keyboard.press('Enter');
+    await page.waitForSelector('.feedback--success');
+    await waitReady(page);
+    assert((await page.locator('[data-action="next-question"]').textContent()).includes('次の問題へ'), '次の問題へ');
+  });
+  await check('解説：完成した樹形図とすべての結果を読み取り専用で表示', async () => {
+    await page.locator('[data-action="explain"]').click();
+    await page.waitForSelector('.explain .tree-svg');
+    assert(await page.locator('.explain .outcome-chip').count() === 6, '6通りの結果');
+    assert(await page.locator('.explain [data-action]').count() === 0, '解説の図は操作できない');
+    await page.screenshot({ path: path.join(shotDir, 'explain-768x1024.png') });
+    await page.keyboard.press('Escape');
+    await page.locator('[data-action="next-question"]').click();
+    await page.waitForSelector('.screen--play[data-question-id="tree-002"]');
+    const st = await getRunState(page);
+    assert(st.stepType === 'build-tree' && st.incorrectCount === 0, '次の問題で状態が初期化');
+    assert(await page.locator('.hint-card').count() === 0 && await page.locator('.feedback').count() === 0, 'ヒント・フィードバックが残らない');
+  });
+  await page.context().close();
+}
+
+async function scenarioTreeFree(browser, viewport, tag) {
+  const page = await newPage(browser, viewport);
+  await startQuestions(page, ['tree-013']);
+  await page.waitForSelector('.play');
+  await check(`[${tag}] ★★★ tree-013：ルートのみから24通りの樹形図を作成（次の＋へボタン使用）`, async () => {
+    await buildTreeByTaps(page, { useNextButton: true });
+    const st = await getRunState(page);
+    assert(Object.keys(st.tree.nodes).length === 41, `ノード数 ${Object.keys(st.tree.nodes).length}`);
+    await assertTreeNodesDoNotOverlap(page);
+    await assertInViewport(page, '[data-action="check"]', tag);
+    await assertNoHorizontalOverflow(page, tag);
+    await page.screenshot({ path: path.join(shotDir, `tree013-built-${tag}.png`) });
+  });
+  await check(`[${tag}] 誤った枝（同じ人の再使用・途中で終わる枝）→ 不正解の詳細フィードバック`, async () => {
+    const st = await getRunState(page);
+    const a = st.tree.nodes.root.children[0];
+    await page.locator(`[data-action="plus"][data-id="${a}"]`).click();
+    await page.locator('.panel [data-choice="A"]').click();
+    await page.locator('.panel [data-panel-action="close"]').click();
+    await page.locator('[data-action="check"]').click();
+    await page.waitForSelector('.feedback--error');
+    const text = await page.locator('.feedback--error').textContent();
+    assert(text.includes('同じ人を2回並べていないか'), text);
+    assert(text.includes('のびていない枝が1本'), text);
+  });
+  await check(`[${tag}] ノード削除（子孫ごと）→ 1つ戻すで復元 → 誤った枝を削除して正解`, async () => {
+    let st = await getRunState(page);
+    const b = st.tree.nodes.root.children[1];
+    const before = Object.keys(st.tree.nodes).length;
+    await page.locator(`.tree-node[data-id="${b}"]`).click();
+    const del = page.locator('.panel [data-panel-action="delete"]');
+    assert((await del.textContent()).includes('この先の9個'), '削除範囲の表示');
+    assert(await page.locator('.tree-delete-preview').count() === 1, '削除範囲の強調');
+    await del.click();
+    st = await getRunState(page);
+    assert(Object.keys(st.tree.nodes).length === before - 10, '子孫も削除');
+    await page.locator('[data-action="undo"]').click();
+    st = await getRunState(page);
+    assert(Object.keys(st.tree.nodes).length === before, '1つ戻すで子孫を含めて復元');
+    const wrong = dfs(st.tree).find((id) => {
+      const p = pathOf(st.tree, id);
+      return p.length === 2 && p[0] === p[1];
+    });
+    await page.locator(`.tree-node[data-id="${wrong}"]`).click();
+    await page.locator('.panel [data-panel-action="delete"]').click();
+    await page.locator('[data-action="check"]').click();
+    await page.waitForSelector('.feedback--success');
+    await waitReady(page);
+  });
+  await check(`[${tag}] 全体表示（閲覧のみ）⇔ 通常表示で解答状態を維持`, async () => {
+    const before = await getRunState(page);
+    await page.locator('[data-action="overview"]').click();
+    assert(await page.locator('.tree-svg.is-overview').count() === 1, '全体表示');
+    const pe = await page.locator('.tree-svg').evaluate((e) => getComputedStyle(e).pointerEvents);
+    assert(pe === 'none', '全体表示中は操作不可');
+    await page.screenshot({ path: path.join(shotDir, `tree013-overview-${tag}.png`) });
+    await page.locator('[data-action="overview"]').click();
+    const after = await getRunState(page);
+    assert(JSON.stringify(before.tree) === JSON.stringify(after.tree), '解答状態を維持');
+  });
+  await check(`[${tag}] 場合の数 24 → 問題クリア → 結果画面`, async () => {
+    await page.locator('[data-action="next-step"]').click();
+    await countStep(page, 24);
+    await page.waitForSelector('.feedback--success');
+    await waitReady(page);
+    await page.locator('[data-action="next-question"]').click();
+    await page.waitForSelector('.result');
+    assert((await page.locator('.qresult').first().textContent()).includes('再挑戦で正解'), '分類');
+    assert((await page.locator('.stat--main .stat__value').textContent()).trim() === '0%', '初回正解率');
+    await assertNoHorizontalOverflow(page, tag);
+    await page.screenshot({ path: path.join(shotDir, `result-${tag}.png`), fullPage: true });
+  });
+  await page.context().close();
+}
+
+async function scenarioTreeSelect(browser) {
+  const page = await newPage(browser, { width: 1024, height: 768 });
+  await startQuestions(page, ['tree-009']);
+  await page.waitForSelector('.play');
+  await check('★★ tree-009：第1階層から作成 → 偶数を選ぶ（誤選択 → 修正）→ 2通り', async () => {
+    await buildTreeByTaps(page);
+    await page.locator('[data-action="check"]').click();
+    await waitReady(page);
+    await page.locator('[data-action="next-step"]').click();
+    let st = await getRunState(page);
+    assert(st.stepType === 'select-outcomes', st.stepType);
+    const leafOf = (label) => dfs(st.tree).find((id) => pathOf(st.tree, id).join('') === label);
+    await page.locator(`.tree-result[data-id="${leafOf('12')}"]`).click();
+    await page.locator(`.tree-result[data-id="${leafOf('13')}"]`).click();
+    assert((await page.locator('.work-toolbar__count').textContent()).includes('2個'), '選択数の表示');
+    assert(await page.locator('.tree-edge.is-selected').count() >= 3, '経路の強調');
+    await page.locator('[data-action="check"]').click();
+    await page.waitForSelector('.feedback--error');
+    const text = await page.locator('.feedback--error').textContent();
+    assert(text.includes('選び忘れている結果が1個') && text.includes('条件に合わない結果を1個'), text);
+    await page.screenshot({ path: path.join(shotDir, 'tree009-select-1024x768.png') });
+    await page.locator(`.tree-result[data-id="${leafOf('13')}"]`).click();
+    await page.locator(`.tree-node[data-id="${leafOf('32')}"]`).click();
+    await page.locator('[data-action="check"]').click();
+    await page.waitForSelector('.feedback--success');
+    await waitReady(page);
+    await page.locator('[data-action="next-step"]').click();
+    st = await getRunState(page);
+    assert(st.tree.selectedOutcomeNodeIds.length === 2, '選択を引き継いで表示');
+    assert(await page.locator('.work-toolbar__count').count() === 0, 'かぞえるステップでは自動カウント非表示');
+    await countStep(page, 2);
+    await page.waitForSelector('.feedback--success');
+  });
+  await check('ヒント：段階表示・再確認は回数に数えない・図は補助表示', async () => {
+    await startQuestions(page, ['tree-006']);
+    await page.waitForSelector('.screen--play[data-question-id="tree-006"]');
+    await page.locator('[data-action="hint"]').click();
+    assert(await page.locator('.hint-card__item').count() === 1, 'ヒント1');
+    await page.locator('[data-action="hint"]').click();
+    assert(await page.locator('.hint-card__item').count() === 2, 'ヒント2');
+    await page.locator('[data-action="next-hint"]').click();
+    assert(await page.locator('.hint-card__item').count() === 3, 'ヒント3');
+    assert(await page.locator('.hint-card__figure .tree-svg').count() === 1, '補助の図');
+    const st = await getRunState(page);
+    assert(Object.keys(st.tree.nodes).length === 4, '解答状態には書き込まない');
+    await page.locator('[data-action="hint"]').click(); // 全表示済み → 閉じる
+    await page.locator('[data-action="hint"]').click(); // 再確認
+    const level = await page.evaluate(() => window.__patternBuilder.run.step.hintLevel);
+    assert(level === 3, `ヒント使用回数 ${level}`);
+  });
+  await page.context().close();
+}
+
+async function scenarioTable(browser) {
+  const page = await newPage(browser, { width: 390, height: 844 });
+  await startQuestions(page, ['table-002', 'table-005', 'table-009']);
+  await page.waitForSelector('.play');
+  await check('[390x844] table-002：空欄補充の誤答（1〜3回目の段階的フィードバック）→ 正解を見る', async () => {
+    let st = await getRunState(page);
+    const blanks = st.model.cellOrder.filter((k) => st.model.cells[k].isBlankTarget);
+    await page.locator(`[data-cell="${blanks[0]}"]`).click();
+    await page.waitForSelector('.panel');
+    assert((await page.locator('.panel__title').textContent()).includes('＋'), '式の表示');
+    for (let i = 0; i < blanks.length; i += 1) await page.locator('.panel [data-choice="2"]').click();
+    await page.locator('[data-action="check"]').click();
+    await page.waitForSelector('.feedback--error');
+    assert((await page.locator('.feedback--error').textContent()).includes('6個'), '誤りの数');
+    await page.locator('[data-action="check"]').click();
+    await page.waitForSelector('.ptable__head.is-focus');
+    assert((await page.locator('.feedback--error').textContent()).includes('の行を確認しよう'), '範囲の提示');
+    await page.screenshot({ path: path.join(shotDir, 'table002-feedback2-390x844.png') });
+    await page.locator('[data-action="check"]').click();
+    await page.locator('[data-action="reveal"]').click();
+    await page.waitForSelector('.feedback--revealed');
+    st = await getRunState(page);
+    assert(st.status === 'revealed', st.status);
+    assert(blanks.every((k) => st.table.cells[k].inputValue === String(st.model.cells[k].expectedValue)), '正しい表を表示');
+  });
+  await check('[390x844] table-002：マス選択（タップで選択・解除）→ 場合の数', async () => {
+    await page.locator('[data-action="next-step"]').click();
+    let st = await getRunState(page);
+    const targets = st.model.targetOutcomeKeys.map((k) => st.model.canonicalCellByOutcome[k]);
+    const other = st.model.cellOrder.find((k) => !targets.includes(k));
+    await page.locator(`[data-cell="${other}"]`).click();
+    assert((await page.locator(`[data-cell="${other}"]`).getAttribute('aria-pressed')) === 'true', '選択');
+    await page.locator(`[data-cell="${other}"]`).click();
+    assert((await page.locator(`[data-cell="${other}"]`).getAttribute('aria-pressed')) === 'false', '解除');
+    for (const k of targets.reverse()) await page.locator(`[data-cell="${k}"]`).click();
+    assert((await page.locator('.work-toolbar__count').textContent()).includes('5マス'), '選択数');
+    await page.screenshot({ path: path.join(shotDir, 'table002-select-390x844.png') });
+    await page.locator('[data-action="check"]').click();
+    await page.waitForSelector('.feedback--success');
+    await waitReady(page);
+    await assertInViewport(page, '[data-action="next-step"]', '390x844');
+    await page.locator('[data-action="next-step"]').click();
+    await countStep(page, 5);
+    await page.waitForSelector('.feedback--success');
+    await waitReady(page);
+    await page.locator('[data-action="next-question"]').click();
+    st = await getRunState(page);
+    assert(st.questionId === 'table-005', st.questionId);
+  });
+  await check('[390x844] table-005：対角線の無効マスは選べない・左下は「右上を使う」指示に従い不正解', async () => {
+    let st = await getRunState(page);
+    const key = (r, c) => st.model.cellOrder.find((k) => st.model.cells[k].rowValue === r && st.model.cells[k].columnValue === c);
+    assert(await page.locator(`[data-cell="${key('A', 'A')}"]`).count() === 0, '無効マスはボタンでない');
+    for (const [r, c] of [['B', 'A'], ['A', 'C'], ['A', 'D'], ['B', 'C'], ['B', 'D'], ['C', 'D']]) {
+      await page.locator(`[data-cell="${key(r, c)}"]`).click();
+    }
+    await page.locator('[data-action="check"]').click();
+    await page.waitForSelector('.feedback--error');
+    assert((await page.locator('.feedback--error').textContent()).includes('右上'), '右上の指示');
+    await page.locator(`[data-cell="${key('B', 'A')}"]`).click();
+    await page.locator(`[data-cell="${key('A', 'B')}"]`).click();
+    await page.locator('[data-action="check"]').click();
+    await page.waitForSelector('.feedback--success');
+    await waitReady(page);
+    await page.locator('[data-action="next-step"]').click();
+    await countStep(page, 6);
+    await waitReady(page);
+    await page.locator('[data-action="next-question"]').click();
+    st = await getRunState(page);
+    assert(st.questionId === 'table-009', st.questionId);
+  });
+  await check('[390x844] table-009：ABとBAの両方を選ぶと重複、片方なら正解', async () => {
+    const st = await getRunState(page);
+    const key = (r, c) => st.model.cellOrder.find((k) => st.model.cells[k].rowValue === r && st.model.cells[k].columnValue === c);
+    const pairs = [['B', 'A'], ['A', 'C'], ['A', 'D'], ['A', 'E'], ['B', 'C'], ['B', 'D'], ['B', 'E'], ['C', 'D'], ['C', 'E'], ['E', 'D']];
+    for (const [r, c] of [...pairs, ['A', 'B']]) await page.locator(`[data-cell="${key(r, c)}"]`).click();
+    await page.locator('[data-action="check"]').click();
+    await page.waitForSelector('.feedback--error');
+    assert((await page.locator('.feedback--error').textContent()).includes('同じ試合を2回'), '重複の指摘');
+    await page.locator('[data-action="undo"]').click();
+    await page.locator('[data-action="check"]').click();
+    await page.waitForSelector('.feedback--success');
+    await waitReady(page);
+    await page.locator('[data-action="next-step"]').click();
+    assert((await page.locator('.numpad__unit').textContent()) === '試合', '単位');
+    await countStep(page, 10);
+    await waitReady(page);
+    await page.locator('[data-action="next-question"]').click();
+    await page.waitForSelector('.result');
+  });
+  await check('[390x844] 結果画面：分類・再挑戦は初回正解できなかった問題のみ・新しいセッション', async () => {
+    const labels = await page.locator('.qresult__badge').allTextContents();
+    assert(labels[0].includes('解説確認') && labels[1].includes('再挑戦で正解') && labels[2].includes('再挑戦で正解'), labels.join('/'));
+    assert((await page.locator('[data-action="retry"]').textContent()).includes('3問'), '再挑戦数');
+    const before = await page.evaluate(() => window.__patternBuilder.app.session.id);
+    await page.locator('[data-action="retry"]').click();
+    await page.waitForSelector('.play');
+    const after = await page.evaluate(() => window.__patternBuilder.app.session);
+    assert(after.id !== before && after.isRetry && after.questionIds.length === 3, '新しい再挑戦セッション');
+  });
+  await page.context().close();
+}
+
+async function scenarioResponsive(browser) {
+  const sizes = [
+    [390, 844], [320, 568], [768, 1024], [1024, 768], [1024, 1366], [1366, 768], [1920, 1080], [844, 390],
+  ];
+  for (const [width, height] of sizes) {
+    const tag = `${width}x${height}`;
+    await check(`[${tag}] タイトル・設定・樹形図（24通り）・表のレイアウト`, async () => {
+      const page = await newPage(browser, { width, height }, { touch: width < 1300 });
+      await assertNoHorizontalOverflow(page, `${tag} title`);
+      await assertInViewport(page, '[data-action="training"]', `${tag} title`);
+      await page.screenshot({ path: path.join(shotDir, `title-${tag}.png`) });
+      await page.locator('[data-action="training"]').click();
+      await page.waitForSelector('.setup');
+      await assertNoHorizontalOverflow(page, `${tag} setup`);
+      await page.screenshot({ path: path.join(shotDir, `setup-${tag}.png`), fullPage: true });
+
+      // 表示確認用：tree-013 を完成させた状態をフック経由で作る
+      await startQuestions(page, ['tree-013', 'table-007']);
+      await page.waitForSelector('.play');
+      await page.evaluate(() => {
+        const { run, play } = window.__patternBuilder;
+        run.mutate((a) => {
+          const ids = {};
+          for (const o of run.question.correctOutcomes) {
+            let parent = 'root';
+            o.forEach((item, i) => {
+              const key = o.slice(0, i + 1).join('');
+              if (!ids[key]) {
+                const id = `node-${a.tree.nextId}`;
+                a.tree.nextId += 1;
+                a.tree.nodes[id] = { id, parentId: parent, depth: i + 1, itemId: item, isFixed: false, children: [] };
+                a.tree.nodes[parent].children.push(id);
+                ids[key] = id;
+              }
+              parent = ids[key];
+            });
+          }
+        });
+        play.ui.activeParentId = 'root';
+        play.render();
+      });
+      await page.waitForTimeout(150); // パネルの自動スクロールを待つ
+      await assertNoHorizontalOverflow(page, `${tag} play`);
+      await assertInViewport(page, '[data-action="check"]', `${tag} play`);
+      await assertInViewport(page, '.panel', `${tag} panel`);
+      await assertTreeNodesDoNotOverlap(page);
+      const vp = await page.locator('.work-viewport').boundingBox();
+      assert(vp.height >= 200, `${tag}: 樹形図エリアが低すぎる (${vp.height})`);
+      await page.screenshot({ path: path.join(shotDir, `play-tree013-${tag}.png`) });
+      // 選択パネル（スクロール領域内で見えている部分）が「答え合わせ」ボタンや樹形図エリアと重ならない
+      const panel = await page.locator('.panel').evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        const c = el.closest('.play-controls').getBoundingClientRect();
+        const top = Math.max(r.top, c.top);
+        const bottom = Math.min(r.bottom, c.bottom);
+        return { x: r.x, y: top, width: r.width, height: Math.max(0, bottom - top) };
+      });
+      assert(panel.height >= 100, `${tag}: パネルの見えている高さが小さい (${panel.height})`);
+      const actions = await page.locator('.play-actions__row').boundingBox();
+      assert(panel.y + panel.height <= actions.y + 1 || panel.x + panel.width <= actions.x + 1 || actions.x + actions.width <= panel.x + 1, `${tag}: パネルと操作ボタンが重なる`);
+      assert(panel.y >= vp.y + vp.height - 1 || panel.x >= vp.x + vp.width - 1, `${tag}: パネルが樹形図に重なる`);
+
+      await page.evaluate(() => window.__patternBuilder.startQuestions(['table-007']));
+      await page.waitForSelector('.screen--play[data-question-id="table-007"]');
+      const st = await getRunState(page);
+      const blank = st.model.cellOrder.find((k) => st.model.cells[k].isBlankTarget);
+      await page.locator(`[data-cell="${blank}"]`).click();
+      await page.waitForSelector('.panel .numpad');
+      await page.waitForTimeout(150);
+      await assertInViewport(page, '[data-panel-action="enter"]', `${tag} 入力ボタン`);
+      const enterVisible = await page.locator('[data-panel-action="enter"]').evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        const c = el.closest('.play-controls').getBoundingClientRect();
+        return r.top >= c.top - 1 && r.bottom <= c.bottom + 1;
+      });
+      assert(enterVisible, `${tag}: 入力ボタンがパネルのスクロール領域外`);
+      await assertNoHorizontalOverflow(page, `${tag} table`);
+      await assertInViewport(page, '[data-action="check"]', `${tag} table`);
+      const cells = await page.locator('.tcell').evaluateAll((els) => els.map((e) => e.getBoundingClientRect()).map((r) => Math.min(r.width, r.height)));
+      assert(Math.min(...cells) >= 44, `${tag}: マスが44px未満 (${Math.min(...cells)})`);
+      await page.screenshot({ path: path.join(shotDir, `play-table007-${tag}.png`) });
+      await page.context().close();
+    });
+  }
+}
+
+// ---------------------------------------------------------------- 実行
+let browser;
+try {
+  await startServer();
+  browser = await getBrowser();
+  console.log(`ブラウザ: ${browser.version()}  URL: ${BASE}`);
+  console.log('■ タイトル・設定・あそびかた');
+  await scenarioTitleSetupHelp(browser);
+  console.log('■ 樹形図（空欄補充）');
+  await scenarioTreeFill(browser);
+  console.log('■ 樹形図（自由作成・24通り）');
+  await scenarioTreeFree(browser, { width: 1024, height: 768 }, '1024x768');
+  await scenarioTreeFree(browser, { width: 390, height: 844 }, '390x844');
+  console.log('■ 樹形図（結果の選択・ヒント）');
+  await scenarioTreeSelect(browser);
+  console.log('■ テーブルビルダー・結果画面');
+  await scenarioTable(browser);
+  console.log('■ レスポンシブ表示');
+  await scenarioResponsive(browser);
+} catch (error) {
+  console.error(error);
+  results.push({ name: 'setup', ok: false, error });
+} finally {
+  await browser?.close().catch(() => {});
+  for (const c of children) c.kill();
+}
+
+const failed = results.filter((r) => !r.ok);
+console.log(`\n${results.length - failed.length} / ${results.length} passed`);
+if (consoleErrors.length) {
+  console.log('コンソールエラー:');
+  for (const e of consoleErrors) console.log(`  ${e}`);
+}
+console.log(`スクリーンショット: ${path.relative(root, shotDir)}`);
+process.exit(failed.length || consoleErrors.length ? 1 : 0);

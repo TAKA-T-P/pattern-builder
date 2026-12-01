@@ -1,0 +1,249 @@
+/* =========================================================
+   レイアウト：画面ごとの配置・レスポンシブ対応
+   ========================================================= */
+.app {
+  min-height: 100dvh;
+}
+
+.screen {
+  min-height: 100dvh;
+  padding-left: var(--safe-left);
+  padding-right: var(--safe-right);
+}
+
+/* ---------- 共通トップバー ---------- */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: grid;
+  grid-template-columns: minmax(88px, auto) 1fr minmax(88px, auto);
+  align-items: center;
+  gap: 8px;
+  padding: calc(8px + var(--safe-top)) 12px 8px;
+  background: rgba(255, 255, 255, 0.92);
+  border-bottom: 1px solid var(--color-border);
+  backdrop-filter: blur(6px);
+}
+
+.topbar__title {
+  font-size: 1.15rem;
+  text-align: center;
+  color: var(--color-primary-dark);
+}
+
+/* ---------- タイトル画面 ---------- */
+.title {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 28px;
+  min-height: 100dvh;
+  padding: calc(24px + var(--safe-top)) 20px calc(20px + var(--safe-bottom));
+  text-align: center;
+}
+
+.title__hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.title__menu {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: min(440px, 100%);
+}
+
+.title__footer {
+  margin-top: auto;
+  font-size: 0.85rem;
+  color: var(--color-muted);
+}
+
+/* ---------- 設定画面 ---------- */
+.setup__body {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  width: min(720px, 100%);
+  margin: 0 auto;
+  padding: 20px 16px calc(28px + var(--safe-bottom));
+}
+
+/* ---------- プレイ画面 ---------- */
+.play {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+}
+
+.play-header {
+  flex: none;
+  display: grid;
+  grid-template-columns: auto 1fr auto auto;
+  align-items: center;
+  gap: 8px;
+  padding: calc(6px + var(--safe-top)) 10px 6px;
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.play-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    "info"
+    "work"
+    "controls"
+    "actions";
+  grid-template-rows: auto minmax(clamp(240px, 42dvh, 520px), 1fr) auto auto;
+  gap: 10px;
+  padding: 10px 12px 0;
+  /* 下部に固定した操作ボタンの分だけ、自動スクロールの位置をずらす */
+  scroll-padding-top: 8px;
+  scroll-padding-bottom: 96px;
+}
+
+.play-info { grid-area: info; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.play-work { grid-area: work; min-width: 0; min-height: 0; }
+.play-controls { grid-area: controls; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.play-controls.is-empty { display: none; }
+.play-actions {
+  grid-area: actions;
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  margin: 0 -12px;
+  padding: 8px 12px calc(8px + var(--safe-bottom));
+  background: rgba(240, 253, 250, 0.96);
+  border-top: 1px solid var(--color-border);
+  backdrop-filter: blur(6px);
+}
+
+/* 縦向き：問題文が長いときは問題文の中だけスクロール */
+.play-info .qcard__text {
+  max-height: 24dvh;
+  overflow-y: auto;
+}
+
+/* 横向き・広い画面：左に作業エリア、右に問題文と操作 */
+@media (min-width: 900px), (orientation: landscape) and (min-width: 700px) {
+  .play-body {
+    overflow: hidden;
+    grid-template-columns: minmax(0, 1fr) clamp(300px, 34vw, 420px);
+    grid-template-areas:
+      "work info"
+      "work controls"
+      "work actions";
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    column-gap: 14px;
+    row-gap: 10px;
+    padding: 12px 14px 0;
+  }
+
+  .play-info .qcard__text {
+    max-height: none;
+  }
+
+  .play-info,
+  .play-controls {
+    overflow-y: auto;
+    min-height: 0;
+  }
+
+  .play-controls {
+    align-content: start;
+    padding-bottom: 4px;
+  }
+
+  .play-controls.is-empty {
+    display: flex;
+  }
+
+  .play-work {
+    padding-bottom: calc(12px + var(--safe-bottom));
+  }
+
+  /* 高さが限られる横向きでは、パネルを開いている間は補足説明を省略 */
+  .play.has-panel .instruction__sub {
+    display: none;
+  }
+
+  .play-actions {
+    position: static;
+    margin: 0;
+    padding: 8px 0 calc(12px + var(--safe-bottom));
+    background: transparent;
+    border-top: 1px solid var(--color-border);
+  }
+}
+
+/* 幅の狭いスマートフォンでは補足の説明を省略（パネル内に同じ説明がある） */
+@media (max-width: 480px) {
+  .play .instruction__sub { display: none; }
+  .play-body { gap: 8px; padding: 8px 10px 0; }
+  .play-actions { margin: 0 -10px; padding-left: 10px; padding-right: 10px; }
+}
+
+/* タイトル：高さの低い横向き画面ではロゴとメニューを左右に並べる */
+@media (orientation: landscape) and (max-height: 520px) {
+  .title {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(280px, 400px);
+    grid-template-areas: "hero menu" "footer footer";
+    align-items: center;
+    column-gap: 32px;
+    row-gap: 8px;
+    padding-top: calc(12px + var(--safe-top));
+  }
+  .title__hero { grid-area: hero; }
+  .title__menu { grid-area: menu; width: 100%; }
+  .title__footer { grid-area: footer; margin-top: 0; }
+  .title .logo { width: 150px; }
+  .title__catch { margin-top: 6px; }
+}
+
+/* 横向きで高さが低い端末（スマートフォン横向き）では問題文を詰める */
+/* （components.css より後に読み込まれないため、.play を付けて優先度を上げる） */
+@media (orientation: landscape) and (max-height: 500px) {
+  .play .play-header { padding-top: 4px; padding-bottom: 4px; }
+  .play .steps { display: none; }
+  .play .qcard { padding: 8px 10px; }
+  .play .qcard__text { font-size: 0.95rem; }
+  .play .instruction__sub { display: none; }
+  /* パネル・テンキーを開いている間は問題文を隠して操作部分を優先（閉じると再表示） */
+  .play.has-panel .qcard { display: none; }
+  .play .panel__subtitle { display: none; }
+  .play .numpad__key { min-height: 44px; }
+}
+
+/* 小型スマートフォンの縦向き */
+@media (max-width: 360px) and (orientation: portrait) {
+  .play-body { grid-template-rows: auto minmax(270px, 1fr) auto auto; }
+}
+
+/* ---------- 結果画面 ---------- */
+.result {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  width: min(760px, 100%);
+  margin: 0 auto;
+  padding: calc(24px + var(--safe-top)) 16px calc(28px + var(--safe-bottom));
+}
+
+.result__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: stretch;
+}

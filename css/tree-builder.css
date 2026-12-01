@@ -1,0 +1,140 @@
+/* =========================================================
+   樹形図ビルダー（SVG）
+   ========================================================= */
+.tree-svg {
+  display: block;
+  margin: 0 auto; /* 作業エリアより狭いときは中央に配置（見出しも同じ幅で中央揃え） */
+  font-family: var(--font-number);
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: manipulation;
+}
+
+.work-viewport.is-overview {
+  overflow: hidden;
+  padding: 6px;
+}
+
+.tree-svg.is-overview {
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* スクロールしても見える階層の見出し */
+.tree-headers {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  height: 0;
+  margin: 0 auto;
+  pointer-events: none;
+}
+.tree-headers__label {
+  position: absolute;
+  top: 8px;
+  transform: translateX(-50%);
+  padding: 1px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--color-primary-light);
+  background: rgba(255, 255, 255, 0.94);
+  font: 800 13px var(--font-family);
+  color: var(--color-primary-dark);
+  white-space: nowrap;
+  box-shadow: var(--shadow-sm);
+}
+.tree-headers__label.is-result { color: var(--color-muted); }
+
+/* 階層の帯と見出し */
+.tree-column { fill: rgba(13, 148, 136, 0.045); }
+.tree-column.is-odd { fill: rgba(13, 148, 136, 0.08); }
+.tree-column__label { font: 800 13px var(--font-family); fill: var(--color-primary-dark); }
+.tree-column__label.is-result { fill: var(--color-muted); }
+
+/* 枝 */
+.tree-edge {
+  stroke: #94A3B8;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+.tree-edge.is-stub { stroke-dasharray: 5 5; stroke: #CBD5E1; }
+.tree-edge.is-selected { stroke: var(--color-selected); stroke-width: 5; }
+
+/* ルート */
+.tree-root circle { fill: var(--color-primary-dark); }
+.tree-root__label { font: 700 11px var(--font-family); fill: var(--color-muted); }
+.tree-root[data-action] { cursor: pointer; }
+.tree-root.is-active-parent circle { fill: var(--color-selected); stroke: var(--color-selected-light); stroke-width: 6; }
+
+/* ノード */
+.tree-node__box {
+  fill: #fff;
+  stroke: var(--color-primary);
+  stroke-width: 2;
+}
+.tree-node__label {
+  font-size: 18px;
+  font-weight: 800;
+  fill: var(--color-heading);
+}
+.tree-node.is-fixed .tree-node__box { fill: #F1F5F9; stroke: #94A3B8; }
+.tree-node__lock { fill: #94A3B8; }
+.tree-node.is-blank .tree-node__box {
+  fill: #FFFBEB;
+  stroke: var(--color-hint-dark);
+  stroke-dasharray: 5 4;
+}
+.tree-node.is-blank .tree-node__label { fill: var(--color-hint-dark); }
+.tree-node.is-tappable { cursor: pointer; }
+.tree-node.is-tappable:hover .tree-node__box { stroke-width: 3; }
+.tree-node.is-active .tree-node__box,
+.tree-node.is-active-parent .tree-node__box {
+  stroke: var(--color-selected);
+  stroke-width: 4;
+  stroke-dasharray: none;
+  filter: drop-shadow(0 0 6px rgba(37, 99, 235, 0.45));
+}
+.tree-node.is-active .tree-node__box { fill: var(--color-selected-light); }
+.tree-node.is-selected-path .tree-node__box { stroke: var(--color-selected); stroke-width: 3; }
+.tree-node.is-hint .tree-node__box { stroke: var(--color-hint); stroke-width: 4; stroke-dasharray: 6 4; }
+.tree-node:focus-visible { outline: none; }
+.tree-node:focus-visible .tree-node__box { stroke: var(--color-selected); stroke-width: 4; }
+
+/* 結果ラベル */
+.tree-result__box { fill: #F8FAFC; stroke: #CBD5E1; stroke-width: 1.5; }
+.tree-result__label { font-size: 16px; font-weight: 800; fill: var(--color-text); }
+.tree-result.is-tappable { cursor: pointer; }
+.tree-result.is-tappable .tree-result__box { fill: #fff; stroke: var(--color-selected); stroke-dasharray: 4 3; }
+.tree-result.is-selected .tree-result__box { fill: var(--color-selected); stroke: var(--color-selected-dark); stroke-dasharray: none; }
+.tree-result.is-selected .tree-result__label,
+.tree-result__check { fill: #fff; font-weight: 900; font-size: 16px; }
+.tree-result.is-hint .tree-result__box { stroke: var(--color-hint); stroke-width: 3; stroke-dasharray: 6 4; }
+.tree-result:focus-visible { outline: none; }
+.tree-result:focus-visible .tree-result__box { stroke: var(--color-selected-dark); stroke-width: 3; }
+
+/* ＋ボタン（見た目は小さめ、タップ領域は44px） */
+.tree-plus { cursor: pointer; }
+.tree-plus__hit { fill: rgba(0, 0, 0, 0); pointer-events: all; }
+.tree-plus__circle { fill: var(--color-primary); stroke: #fff; stroke-width: 2; transition: fill 0.12s; }
+.tree-plus__icon { stroke: #fff; stroke-width: 3; stroke-linecap: round; pointer-events: none; }
+.tree-plus:hover .tree-plus__circle { fill: var(--color-primary-dark); }
+.tree-plus.is-active .tree-plus__circle { fill: var(--color-selected); stroke: var(--color-selected-light); stroke-width: 5; }
+.tree-plus.is-blocked .tree-plus__circle { fill: #CBD5E1; }
+.tree-plus:focus-visible { outline: none; }
+.tree-plus:focus-visible .tree-plus__circle { stroke: var(--color-selected-dark); stroke-width: 4; }
+
+/* 誤りの範囲（2回目の不正解）・削除範囲 */
+.tree-focus {
+  fill: rgba(245, 158, 11, 0.1);
+  stroke: var(--color-hint);
+  stroke-width: 3;
+}
+.tree-delete-preview {
+  fill: rgba(239, 68, 68, 0.08);
+  stroke: var(--color-error);
+  stroke-width: 2.5;
+  stroke-dasharray: 6 4;
+}
+
+.tree-svg--readonly .tree-node,
+.tree-svg--readonly .tree-result { cursor: default; }

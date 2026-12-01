@@ -107,10 +107,14 @@ export class QuestionRun {
     return true;
   }
 
+  isAtStepStart() {
+    return JSON.stringify(this.answer) === JSON.stringify(this.stepStartAnswer);
+  }
+
   /** 現在のステップ開始時の状態に戻す（誤答回数・ヒント回数は戻さない） */
   reset() {
     if (!this.isEditable) return false;
-    if (JSON.stringify(this.answer) === JSON.stringify(this.stepStartAnswer)) return false;
+    if (this.isAtStepStart()) return false;
     this.history.push(this.answer);
     this.answer = structuredClone(this.stepStartAnswer);
     return true;
