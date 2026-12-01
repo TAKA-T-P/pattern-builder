@@ -37,6 +37,7 @@ function freshUi() {
     activeCellKey: null,
     hintOpen: false,
     instructionHidden: false, // 操作の説明を閉じたか（ステップが変わると再表示）
+    countPadOpen: true, // 「かぞえる」ステップのテンキー（画面下のパネル）を開いているか
     feedback: null,
     notice: null,
     busy: false,
@@ -369,11 +370,12 @@ export class PlayScreen {
     const fb = this.ui.feedback;
     if (fb && !fb.hidden) parts.push(this.renderFeedbackCard(fb));
     if (this.ui.notice) parts.push(h('div', { class: 'notice', role: 'status' }, this.ui.notice));
-    const panel = this.buildPanel();
-    // 枝を追加するパネルは、画面右下（操作ボタンの場所）に一時的に置く（renderActions で表示）
-    this.footerPanel = panel && this.isAddingBranch() ? panel : null;
-    if (panel && !this.footerPanel) parts.push(panel);
-    if (this.stepType === STEP_TYPES.COUNT_OUTCOMES) parts.push(this.buildCountPad());
+    // 解答を入力・変更するパネル（カードの選択・テンキー）は、すべて画面下（操作ボタンの場所）に一時的に置く。
+    // 表示中は「1つ戻す」「リセット」「ヒント」「答え合わせ」を隠し、「閉じる」で元のボタンに戻る（renderActions）
+    const isCount = this.stepType === STEP_TYPES.COUNT_OUTCOMES;
+    const panel = this.buildPanel() ?? (isCount ? this.buildCountPanel() : null);
+    this.footerPanel = panel;
+    if (isCount) parts.push(this.buildCountCard());
     if (this.ui.hintOpen) {
       parts.push(renderHintCard({
         hints: this.run.getVisibleHints(),
@@ -387,19 +389,13 @@ export class PlayScreen {
     clearElement(this.controlsEl);
     this.controlsEl.append(...parts);
     this.controlsEl.classList.toggle('is-empty', parts.length === 0);
-    this.playEl.classList.toggle('has-panel', Boolean(panel) || this.stepType === STEP_TYPES.COUNT_OUTCOMES);
-    // テンキーを開いているか（スマートフォン横向きでは、重複する説明を隠してテンキーを画面内に収める）
-    this.playEl.classList.toggle('has-numpad', Boolean(panel?.querySelector('.numpad')) || this.stepType === STEP_TYPES.COUNT_OUTCOMES);
+    this.playEl.classList.toggle('has-panel', Boolean(panel));
+    // テンキーを開いているか（スマートフォンでは、重複する説明を隠して画面内に収める）
+    this.playEl.classList.toggle('has-numpad', Boolean(panel?.querySelector('.numpad')));
 
-    // パネルやテンキーが新しく開いたときは、画面外にあれば見える位置までスクロールする（縦向きのスマートフォン向け）
-    const target = panel ? `panel:${this.ui.activeNodeId ?? this.ui.activeParentId ?? this.ui.activeCellKey}`
-      : (this.stepType === STEP_TYPES.COUNT_OUTCOMES ? `count:${this.run.stepIndex}` : null);
-    this.revealPanel = target && target !== this.lastRevealed;
-    if (this.revealPanel && !this.footerPanel) {
-      const el = this.controlsEl.querySelector('.panel, .count-card');
-      el?.classList.add('is-new'); // 開いたときだけ表示アニメーション（再描画のたびには動かさない）
-      requestAnimationFrame(() => el?.scrollIntoView?.({ block: 'nearest' }));
-    }
+    // パネルが新しく開いたときだけ表示アニメーション（再描画のたびには動かさない。renderActions で付ける）
+    const target = panel ? `panel:${this.ui.activeNodeId ?? this.ui.activeParentId ?? this.ui.activeCellKey ?? `count${this.run.stepIndex}`}` : null;
+    this.revealPanel = Boolean(target && target !== this.lastRevealed);
     this.lastRevealed = target;
     if (fb && fb !== this.lastFeedback) this.controlsEl.querySelector('.feedback')?.classList.add('is-new');
     this.lastFeedback = fb;
@@ -469,7 +465,7 @@ export class PlayScreen {
     clearElement(this.actionsEl);
     this.actionsEl.classList.toggle('has-panel', Boolean(this.footerPanel));
     if (this.footerPanel) {
-      // 枝の追加中は、ヒント・答え合わせなどのボタンの代わりに選択パネルを表示する（「閉じる」で元に戻る）
+      // 入力中は、ヒント・答え合わせなどのボタンの代わりに選択パネルを表示する（「閉じる」で元に戻る）
       if (this.revealPanel) this.footerPanel.classList.add('is-new');
       this.actionsEl.append(this.footerPanel);
       return;
@@ -570,7 +566,6 @@ export class PlayScreen {
         ariaLabel: parentLabel
           ? `「${parentLabel}」の次（${this.levelLabel(parent.depth)}）を選ぶ`
           : `${this.levelLabel(0)}を選ぶ`,
-        closePlacement: 'actions',
         message: check.ok ? null : ADD_BLOCK_REASONS[check.reason],
         choices: this.choiceView(states, null).map((c) => ({ ...c, disabled: c.disabled || !check.ok })),
         onChoose: (itemId) => this.addChild(parent.id, itemId),
@@ -627,18 +622,42 @@ export class PlayScreen {
     });
   }
 
-  buildCountPad() {
-    const editable = this.run.isEditable;
+  /** 「かぞえる」ステップ：問いと入力した数（右の列・下の領域に表示）。テンキーを閉じているときは開くボタン */
+  buildCountCard() {
     const unit = this.question.countUnit ?? '通り';
-    return h('section', { class: 'count-card', 'aria-label': '場合の数の入力' },
+    const value = this.run.answer.count;
+    const padOpen = this.run.isEditable && this.ui.countPadOpen;
+    const canOpen = this.run.isEditable && !padOpen;
+    return h('section', { class: 'count-card', 'aria-label': '場合の数' },
       h('div', { class: 'count-card__question' }, this.step.def.instruction),
-      renderNumberPad({
+      // テンキーを開いている間は、入力中の数はテンキーの表示欄に出す（二重に表示しない）
+      padOpen ? null : h('div', { class: ['count-card__answer', value === '' ? 'is-empty' : ''].join(' ') },
+        h('span', { class: 'count-card__value' }, value === '' ? '?' : value),
+        h('span', { class: 'count-card__unit' }, unit),
+        canOpen ? h('button', {
+          type: 'button',
+          class: 'btn btn--small btn--secondary count-card__open',
+          dataset: { action: 'count-open' },
+          onClick: () => { this.ui.countPadOpen = true; this.render(); },
+        }, '✎ 数を入力') : null));
+  }
+
+  /** 「かぞえる」ステップのテンキー（画面下のパネル） */
+  buildCountPanel() {
+    if (!this.run.isEditable || !this.ui.countPadOpen) return null;
+    return renderSelectionPanel({
+      ariaLabel: '場合の数の入力',
+      choices: [],
+      onChoose: () => {},
+      extra: h('div', { class: 'panel__numpad' }, renderNumberPad({
         value: this.run.answer.count,
-        unit,
-        disabled: !editable,
+        unit: this.question.countUnit ?? '通り',
         label: '場合の数',
+        compact: true,
         onKey: (k) => this.onCountKey(k),
-      }));
+      })),
+      onClose: () => this.closePanel(),
+    });
   }
 
   // ------------------------------------------------------------------ 樹形図の操作
@@ -767,6 +786,7 @@ export class PlayScreen {
     this.ui.activeNodeId = null;
     this.ui.activeParentId = null;
     this.ui.activeCellKey = null;
+    this.ui.countPadOpen = false;
     this.ui.notice = null;
     this.render();
   }

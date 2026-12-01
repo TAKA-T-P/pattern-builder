@@ -180,6 +180,8 @@ async function buildTreeByTaps(page, { useNextButton = false } = {}) {
 
 async function countStep(page, value) {
   for (const ch of String(value)) await page.locator(`.numpad__key[data-key="${ch}"]`).click();
+  // テンキーは画面下のパネル。閉じると「答え合わせ」が出る
+  await page.locator('.panel [data-panel-action="close"]').click();
   await page.locator('[data-action="check"]').click();
 }
 
@@ -220,7 +222,7 @@ async function scenarioTitleSetupHelp(browser) {
   await check('タイトル：トレーニング・あそびかたのみ表示、バージョン表記', async () => {
     const buttons = await page.locator('.title button').allTextContents();
     assert(buttons.length === 2, `ボタン数 ${buttons.length}`);
-    assert((await page.locator('.title__footer').textContent()).includes('Ver. 0.1.5'), 'バージョン');
+    assert((await page.locator('.title__footer').textContent()).includes('Ver. 0.1.7'), 'バージョン');
   });
   await check('あそびかた：6ページのスライド（前へ・次へ・閉じる・ページ番号）', async () => {
     await page.locator('[data-action="help"]').click();
@@ -243,6 +245,25 @@ async function scenarioTitleSetupHelp(browser) {
     assert(pressed.join(',') === 'mode=tree,difficulty=1,questionCount=5', pressed.join(','));
     assert(await page.locator('[data-group="questionCount"][data-value="10"]').isDisabled(), '樹形図で10問は選べない');
     assert((await page.locator('.setup__available').textContent()).includes('5問'), '出題可能数');
+    // 「出題可能な問題」と選んだ項目の説明は、見出しの右に表示する。ボタンはアイコンと項目名の1行
+    const sameRow = async (sel) => {
+      const l = await page.locator(`${sel} .setup__label`).boundingBox();
+      const n = await page.locator(`${sel} .setup__note`).boundingBox();
+      return n.x > l.x + l.width && Math.abs((n.y + n.height / 2) - (l.y + l.height / 2)) < 10;
+    };
+    for (const sel of ['[aria-labelledby="setup-mode"]', '[aria-labelledby="setup-difficulty"]', '[aria-labelledby="setup-count"]']) {
+      assert(await sameRow(sel), `${sel}: 説明が見出しの右にない`);
+    }
+    assert((await page.locator('[aria-labelledby="setup-mode"] .setup__note').textContent()) === '枝を組み立てて整理', '形式の説明');
+    assert((await page.locator('[aria-labelledby="setup-difficulty"] .setup__note').textContent()) === '空欄をうめる', '難易度の説明');
+    const one = await page.locator('[data-group="mode"][data-value="tree"]').evaluate((el) => {
+      const [i, t] = [el.querySelector('.option__icon'), el.querySelector('.option__title')].map((x) => x.getBoundingClientRect());
+      return Math.abs((i.top + i.height / 2) - (t.top + t.height / 2)) < 6 && i.right <= t.left + 1;
+    });
+    assert(one, 'アイコンと項目名が横並びでない');
+    await page.locator('[data-group="difficulty"][data-value="3"]').click();
+    assert((await page.locator('[aria-labelledby="setup-difficulty"] .setup__note').textContent()) === 'はじめから作る', '選んだ難易度の説明に変わる');
+    await page.locator('[data-group="difficulty"][data-value="1"]').click();
     await page.locator('[data-group="mode"][data-value="mix"]').click();
     assert(!(await page.locator('[data-group="questionCount"][data-value="10"]').isDisabled()), 'ミックスでは10問を選べる');
     await page.locator('[data-group="questionCount"][data-value="10"]').click();
@@ -321,7 +342,13 @@ async function scenarioTreeFill(browser) {
   await check('かぞえる：キーボード入力（数字・Backspace・Enter）と未入力時の無効化', async () => {
     await page.locator('[data-action="next-step"]').click();
     await page.waitForSelector('.count-card');
+    // テンキーは画面下のパネルに開いた状態で始まり、その間は答え合わせなどのボタンを隠す
+    assert(await page.locator('.play-actions .panel .numpad').count() === 1, 'テンキーは画面下');
+    assert(await page.locator('[data-action="check"]').count() === 0, 'テンキー表示中は答え合わせを隠す');
+    await page.locator('.panel [data-panel-action="close"]').click();
     assert(await page.locator('[data-action="check"]').isDisabled(), '未入力では答え合わせ不可');
+    await page.locator('[data-action="count-open"]').click();
+    assert(await page.locator('.play-actions .panel .numpad').count() === 1, '「数を入力」で開き直す');
     assert(await page.locator('.work-toolbar__count').count() === 0, '自動カウントを表示しない');
     await page.keyboard.press('0');
     await page.keyboard.press('7');
@@ -536,7 +563,7 @@ async function scenarioTreeFree(browser, viewport, tag) {
     if (viewport.height <= 500) {
       // スマートフォン横向き：テンキーは横6×縦2で、スクロールせずに全キーが見える
       await page.waitForTimeout(150);
-      const keys = await page.locator('.count-card .numpad__key').evaluateAll((els) => els.map((e) => {
+      const keys = await page.locator('.play-actions .numpad__key').evaluateAll((els) => els.map((e) => {
         const r = e.getBoundingClientRect();
         return { key: e.dataset.key, y: Math.round(r.y), bottom: r.bottom };
       }));
@@ -545,9 +572,9 @@ async function scenarioTreeFree(browser, viewport, tag) {
       const firstRow = keys.filter((k) => k.y === Math.min(...rows)).map((k) => k.key).sort().join('');
       assert(firstRow === '123456', `1行目 ${firstRow}`);
       for (const k of keys) {
-        const visible = await page.locator(`.count-card .numpad__key[data-key="${k.key}"]`).evaluate((el) => {
+        const visible = await page.locator(`.play-actions .numpad__key[data-key="${k.key}"]`).evaluate((el) => {
           const r = el.getBoundingClientRect();
-          const side = el.closest('.play-side'); const c = getComputedStyle(side).display === 'contents' ? { top: 0, bottom: window.innerHeight } : side.getBoundingClientRect();
+          const c = { top: 0, bottom: window.innerHeight }; // 入力パネルは画面下（操作ボタンの場所）に固定
           return r.top >= c.top - 1 && r.bottom <= c.bottom + 1 && r.bottom <= window.innerHeight;
         });
         assert(visible, `キー ${k.key} がスクロールしないと見えない`);
@@ -762,24 +789,78 @@ async function scenarioTable(browser) {
 }
 
 async function scenarioOrientation(browser) {
-  for (const [width, height, phonePortrait] of [[390, 844, true], [320, 568, true], [768, 1024, false]]) {
+  for (const [width, height] of [[390, 844], [360, 740], [320, 568]]) {
     const tag = `${width}x${height}`;
-    await check(`[${tag}] ${phonePortrait ? 'スマートフォン縦向き：横向きにする案内を表示' : 'タブレット縦向き：案内を出さずに使える'}`, async () => {
-      const context = await browser.newContext({ viewport: { width, height }, hasTouch: true, deviceScaleFactor: 1 });
-      const page = await context.newPage();
-      page.on('pageerror', (e) => consoleErrors.push(`${tag}: PAGEERROR ${e.message}`));
-      await page.goto(`${BASE}?test`);
-      await page.waitForSelector('.title', { state: 'attached' });
-      const notice = await page.locator('.rotate-notice').isVisible();
-      const title = await page.locator('.title').isVisible();
-      assert(notice === phonePortrait && title === !phonePortrait, `案内 ${notice} / タイトル ${title}`);
-      if (phonePortrait) {
-        await page.screenshot({ path: path.join(shotDir, `rotate-${tag}.png`) });
-        // 横向きにすると、そのまま使える
-        await page.setViewportSize({ width: height, height: width });
-        assert(!(await page.locator('.rotate-notice').isVisible()) && await page.locator('.title').isVisible(), '横向きで表示');
-      }
-      await context.close();
+    await check(`[${tag}] スマートフォン縦向き：上に樹形図（高さ約40%で固定）・下に問題文と操作／枝の追加・テンキー・横向きへの切り替え`, async () => {
+      const page = await newPage(browser, { width, height });
+      await assertNoHorizontalOverflow(page, `${tag} title`);
+      await assertInViewport(page, '[data-action="training"]', `${tag} title`);
+      await page.screenshot({ path: path.join(shotDir, `title-${tag}.png`) });
+      await page.locator('[data-action="training"]').click();
+      await page.waitForSelector('.setup');
+      await assertNoHorizontalOverflow(page, `${tag} setup`);
+      const tallest = Math.max(...await page.locator('.option').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height)));
+      assert(tallest <= 60, `${tag}: 設定のボタンが1行に収まっていない (${tallest}px)`);
+      const clipped = await page.locator('.option').evaluateAll((els) => els.filter((e) => {
+        // ボタン内の文字（アイコン・項目名）がボタンの枠の内側に収まっているか（角の ✓ は除く）
+        const b = e.getBoundingClientRect();
+        return [...e.children].some((c) => { const r = c.getBoundingClientRect(); return r.left < b.left + 1 || r.right > b.right - 1; });
+      }).length);
+      assert(clipped === 0, `${tag}: 設定のボタンの文字がはみ出している`);
+      await page.screenshot({ path: path.join(shotDir, `setup-${tag}.png`), fullPage: true });
+      await startQuestions(page, ['tree-013', 'table-007']);
+      await page.waitForSelector('.play');
+      const box = async (sel) => page.locator(sel).first().boundingBox();
+      const header = await box('.play-header');
+      const work = await box('.play-work');
+      const side = await box('.play-side');
+      const actions = await box('.play-actions');
+      assert(work.y >= header.y + header.height - 1 && work.y - (header.y + header.height) < 12, `${tag}: 作業エリアがヘッダーの直下にない`);
+      assert(Math.abs(work.height - height * 0.4) < 4, `${tag}: 作業エリアの高さ ${work.height}（画面の40% = ${height * 0.4}）`);
+      assert(side.y >= work.y + work.height - 1 && actions.y >= side.y + side.height - 1, `${tag}: 問題文・操作が作業エリアの下にない`);
+      await assertInViewport(page, '[data-action="check"]', `${tag} 答え合わせ`);
+      await assertInViewport(page, '.qcard', `${tag} 問題文`);
+      await assertNoHorizontalOverflow(page, `${tag} play`);
+      const sideStyle = await page.locator('.play-side').evaluate((el) => getComputedStyle(el).overflowY);
+      assert(sideStyle === 'auto', `${tag}: 下の領域がスクロールしない (${sideStyle})`);
+      await page.screenshot({ path: path.join(shotDir, `portrait-tree-${tag}.png`) });
+      // 枝の追加：パネルは画面下、追加先に空欄の枠
+      await page.locator('[data-action="plus"][data-id="root"]').click();
+      await page.waitForSelector('.play-actions .panel');
+      await assertInViewport(page, '.panel [data-choice="D"]', `${tag} カード`);
+      await assertInViewport(page, '.panel [data-panel-action="close"]', `${tag} 閉じる`);
+      assert(await page.locator('.tree-node.is-ghost').count() === 1, '空欄の枠');
+      await page.locator('.panel [data-choice="A"]').click();
+      await page.locator('.panel [data-choice="B"]').click();
+      let st = await getRunState(page);
+      assert(st.tree.nodes.root.children.length === 2, '縦向きで枝を追加');
+      const work2 = await box('.play-work');
+      assert(Math.abs(work2.height - work.height) < 1, `${tag}: パネルを開いても作業エリアの高さは固定`);
+      await page.screenshot({ path: path.join(shotDir, `portrait-add-${tag}.png`) });
+      await page.locator('.panel [data-panel-action="close"]').click();
+      // 横向きにしても続きから操作でき、縦向きに戻しても同じ
+      await page.setViewportSize({ width: height, height: width });
+      await page.waitForTimeout(100);
+      assert(await page.locator('.play-side').evaluate((el) => getComputedStyle(el).display) === 'flex', '横向きの2列表示');
+      await page.setViewportSize({ width, height });
+      await page.waitForTimeout(100);
+      st = await getRunState(page);
+      assert(st.tree.nodes.root.children.length === 2, '向きを変えても解答状態を維持');
+      // 表の空欄補充（テンキー）：キーがすべて下の領域の中に見える
+      await page.evaluate(() => window.__patternBuilder.startQuestions(['table-007']));
+      await page.waitForSelector('.screen--play[data-question-id="table-007"]');
+      st = await getRunState(page);
+      const blank = st.model.cellOrder.find((k) => st.model.cells[k].isBlankTarget);
+      await page.locator(`[data-cell="${blank}"]`).click();
+      await page.waitForSelector('.panel .numpad');
+      await page.waitForTimeout(200);
+      const keysVisible = await page.locator('.panel .numpad__key, [data-panel-action="enter"]').evaluateAll((els) => els.every((el) => {
+        const r = el.getBoundingClientRect();
+        return r.top >= 0 && r.bottom <= window.innerHeight + 1 && el.closest('.play-actions');
+      }));
+      assert(keysVisible, `${tag}: テンキーがスクロールしないと見えない`);
+      await page.screenshot({ path: path.join(shotDir, `portrait-table-${tag}.png`) });
+      await page.context().close();
     });
   }
 }
@@ -799,6 +880,14 @@ async function scenarioResponsive(browser) {
       await page.waitForSelector('.setup');
       await assertNoHorizontalOverflow(page, `${tag} setup`);
       await page.screenshot({ path: path.join(shotDir, `setup-${tag}.png`), fullPage: true });
+      const tallest = Math.max(...await page.locator('.option').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height)));
+      assert(tallest <= 60, `${tag}: 設定のボタンが1行に収まっていない (${tallest}px)`);
+      const clipped = await page.locator('.option').evaluateAll((els) => els.filter((e) => {
+        // ボタン内の文字（アイコン・項目名）がボタンの枠の内側に収まっているか（角の ✓ は除く）
+        const b = e.getBoundingClientRect();
+        return [...e.children].some((c) => { const r = c.getBoundingClientRect(); return r.left < b.left + 1 || r.right > b.right - 1; });
+      }).length);
+      assert(clipped === 0, `${tag}: 設定のボタンの文字がはみ出している`);
 
       // 表示確認用：tree-013 を完成させた状態をフック経由で作る
       await startQuestions(page, ['tree-013', 'table-007']);
@@ -872,23 +961,26 @@ async function scenarioResponsive(browser) {
       await assertInViewport(page, '[data-panel-action="enter"]', `${tag} 入力ボタン`);
       const enterVisible = await page.locator('[data-panel-action="enter"]').evaluate((el) => {
         const r = el.getBoundingClientRect();
-        const side = el.closest('.play-side'); const c = getComputedStyle(side).display === 'contents' ? { top: 0, bottom: window.innerHeight } : side.getBoundingClientRect();
+        const c = { top: 0, bottom: window.innerHeight }; // 入力パネルは画面下（操作ボタンの場所）に固定
         return r.top >= c.top - 1 && r.bottom <= c.bottom + 1;
       });
-      assert(enterVisible, `${tag}: 入力ボタンが右の列のスクロール領域外`);
+      assert(enterVisible, `${tag}: 入力ボタンが画面外`);
       if (height <= 500) {
         // スマートフォン横向き：テンキーの全キーがスクロールせずに見える
         const keysVisible = await page.locator('.panel .numpad__key').evaluateAll((els) => els.every((el) => {
           const r = el.getBoundingClientRect();
-          const side = el.closest('.play-side'); const c = getComputedStyle(side).display === 'contents' ? { top: 0, bottom: window.innerHeight } : side.getBoundingClientRect();
+          const c = { top: 0, bottom: window.innerHeight }; // 入力パネルは画面下（操作ボタンの場所）に固定
           return r.top >= c.top - 1 && r.bottom <= c.bottom + 1 && r.bottom <= window.innerHeight;
         }));
         assert(keysVisible, `${tag}: テンキーのキーがスクロールしないと見えない`);
       }
       await assertNoHorizontalOverflow(page, `${tag} table`);
+      assert(await page.locator('[data-action="check"]').count() === 0, `${tag}: テンキー表示中に答え合わせがある`);
+      await page.screenshot({ path: path.join(shotDir, `play-table007-pad-${tag}.png`) });
+      await page.locator('.panel [data-panel-action="close"]').click();
       await assertInViewport(page, '[data-action="check"]', `${tag} table`);
       const cells = await page.locator('.tcell').evaluateAll((els) => els.map((e) => e.getBoundingClientRect()).map((r) => Math.min(r.width, r.height)));
-      const minCell = height <= 500 ? 40 : 44; // スマートフォン横向きは表示量を優先して40px
+      const minCell = height <= 500 || width < 600 ? 40 : 44; // スマートフォンは表示量を優先して40px
       assert(Math.min(...cells) >= minCell, `${tag}: マスが${minCell}px未満 (${Math.min(...cells)})`);
       await page.screenshot({ path: path.join(shotDir, `play-table007-${tag}.png`) });
       await page.context().close();
@@ -913,7 +1005,7 @@ try {
   await scenarioTreeSelect(browser);
   console.log('■ テーブルビルダー・結果画面');
   await scenarioTable(browser);
-  console.log('■ 画面の向き');
+  console.log('■ スマートフォン縦向き');
   await scenarioOrientation(browser);
   console.log('■ レスポンシブ表示');
   await scenarioResponsive(browser);

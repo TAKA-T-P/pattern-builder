@@ -21,10 +21,11 @@ export function renderSetupScreen(container, { bank, settings, onBack, onStart }
   const current = { ...settings };
   const body = h('div', { class: 'setup__body' });
 
-  const option = (group, value, selected, enabled, content) => h('button', {
+  const option = (group, value, selected, enabled, content, description) => h('button', {
     type: 'button',
     class: ['option', selected ? 'is-selected' : ''].join(' '),
     'aria-pressed': String(selected),
+    title: description,
     disabled: !enabled,
     dataset: { group, value: String(value) },
     onClick: () => {
@@ -40,27 +41,28 @@ export function renderSetupScreen(container, { bank, settings, onBack, onStart }
     const counts = bank.getQuestionCountOptions(current.mode, current.difficulty, QUESTION_COUNT_OPTIONS);
     const canStart = available > 0 && current.questionCount <= available;
     clearElement(body);
+    // 見出し（出題形式・難易度・問題数）の右に、選んでいる項目の説明・出題可能な問題数を表示する
+    const head = (id, label, note, noteClass = '') => h('div', { class: 'setup__head' },
+      h('h2', { class: 'setup__label', id }, label),
+      h('p', { class: ['setup__note', noteClass].join(' '), 'aria-live': 'polite' }, note));
     body.append(
       h('section', { class: 'setup__group', 'aria-labelledby': 'setup-mode' },
-        h('h2', { class: 'setup__label', id: 'setup-mode' }, '出題形式'),
+        head('setup-mode', '出題形式', MODE_DESCRIPTIONS[current.mode]),
         h('div', { class: 'option-row option-row--3' }, Object.values(MODES).map((m) => option('mode', m.id, current.mode === m.id, true, [
           h('span', { class: 'option__icon', 'aria-hidden': 'true' }, m.icon),
           h('span', { class: 'option__title' }, m.label),
-          h('span', { class: 'option__desc' }, MODE_DESCRIPTIONS[m.id]),
-        ])))),
+        ], MODE_DESCRIPTIONS[m.id])))),
       h('section', { class: 'setup__group', 'aria-labelledby': 'setup-difficulty' },
-        h('h2', { class: 'setup__label', id: 'setup-difficulty' }, '難易度'),
+        head('setup-difficulty', '難易度', DIFFICULTY_DESCRIPTIONS[current.difficulty]),
         h('div', { class: 'option-row option-row--3' }, Object.values(DIFFICULTIES).map((d) => option('difficulty', d.id, current.difficulty === d.id, true, [
           h('span', { class: 'option__stars', 'aria-hidden': 'true' }, d.stars),
           h('span', { class: 'option__title' }, d.label),
-          h('span', { class: 'option__desc' }, DIFFICULTY_DESCRIPTIONS[d.id]),
-        ])))),
+        ], DIFFICULTY_DESCRIPTIONS[d.id])))),
       h('section', { class: 'setup__group', 'aria-labelledby': 'setup-count' },
-        h('h2', { class: 'setup__label', id: 'setup-count' }, '問題数'),
+        head('setup-count', '問題数', `出題可能な問題：${available}問`, 'setup__available'),
         h('div', { class: 'option-row option-row--4' }, counts.map((c) => option('questionCount', c.count, current.questionCount === c.count, c.enabled, [
           h('span', { class: 'option__count' }, `${c.count}問`),
-        ]))),
-        h('p', { class: 'setup__available' }, `出題可能な問題：${available}問`)),
+        ])))),
       h('button', {
         type: 'button',
         class: 'btn btn--primary btn--large btn--wide setup__start',

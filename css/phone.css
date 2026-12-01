@@ -1,50 +1,12 @@
 /* =========================================================
    スマートフォン向け（最後に読み込み、他のファイルの指定を上書きする）
-   ・縦向きは非対応：横向きにするよう案内を表示
-   ・横向き：左に樹形図・表、右に問題文と操作（layout.css の2列レイアウト）を、
-     文字・ボタンを少し小さくして1画面に多く表示する
+   ・横向き：左に樹形図・表、右に問題文と操作（layout.css の2列レイアウト）
+   ・縦向き：ヘッダーの下に樹形図・表（画面の高さの約40%で固定）、その下に問題文と操作
+   ・どちらも文字・ボタンを少し小さくして1画面に多く表示する
    ========================================================= */
 
-/* ---------- 縦向きの案内 ---------- */
-.rotate-notice { display: none; }
-
-/* タッチ操作の幅の狭い縦長画面＝スマートフォンの縦向き（タブレットの縦向き、パソコンの狭いウィンドウは対象外） */
-@media (orientation: portrait) and (max-width: 599px) and (pointer: coarse) {
-  .rotate-notice {
-    position: fixed;
-    inset: 0;
-    z-index: 1000;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 12px;
-    padding: calc(24px + var(--safe-top)) 24px calc(24px + var(--safe-bottom));
-    background: var(--color-background);
-    text-align: center;
-  }
-  .rotate-notice__icon {
-    font-size: 3.4rem;
-    line-height: 1;
-    animation: rotate-hint 2.4s ease-in-out infinite;
-  }
-  .rotate-notice__title { font-size: 1.2rem; font-weight: 900; color: var(--color-primary-dark); }
-  .rotate-notice__text { font-size: 0.92rem; color: var(--color-text); }
-  /* 案内の裏で画面の状態（解答中の内容）はそのまま保つ。横向きに戻すと続きから操作できる */
-  .app,
-  .modal-backdrop { visibility: hidden; }
-}
-
-@keyframes rotate-hint {
-  0%, 30% { transform: rotate(0deg); }
-  60%, 100% { transform: rotate(-90deg); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .rotate-notice__icon { animation: none; }
-}
-
-/* ---------- スマートフォンの横向き：全体を少し小さく ---------- */
-@media (orientation: landscape) and (max-height: 500px) {
+/* ---------- スマートフォン（横向き・縦向き共通）：全体を少し小さく ---------- */
+@media (orientation: landscape) and (max-height: 500px), (orientation: portrait) and (max-width: 599px) {
   :root { --tap: 40px; }
   html { font-size: 14px; }
   body { font-size: 14px; line-height: 1.5; }
@@ -59,13 +21,6 @@
   .play-header__progress { min-width: 64px; }
   .progress { width: 64px; height: 5px; }
 
-  /* 2列：右の列（問題文・操作）を細めにして、左の作業エリアを広く */
-  .play .play-body {
-    grid-template-columns: minmax(0, 1fr) clamp(230px, 37vw, 340px);
-    column-gap: 8px;
-    row-gap: 6px;
-    padding: 6px 8px 0;
-  }
   .play .play-info { gap: 6px; }
   .play .play-controls { gap: 6px; }
   .play .play-side { gap: 6px; }
@@ -129,7 +84,9 @@
   /* テンキーを開いている間は、パネルの見出し（式）やカードの問いと重なる操作説明・補足を隠す */
   .play.has-numpad .instruction,
   .play.has-numpad .panel__subtitle { display: none; }
-  .play .count-card__question { display: none; }
+  /* 問いは操作の説明と同じなので、説明が出ている間（テンキーを閉じているとき）は省略 */
+  .play:not(.has-numpad) .count-card__question { display: none; }
+  .count-card__value { min-width: 80px; font-size: 1.5rem; border-width: 2px; }
   .play-actions__reason { margin-bottom: 2px; font-size: 0.78rem; }
 
   /* 下部の操作ボタン：「1つ戻す」「リセット」「ヒント」はアイコンだけ（名前は aria-label・title） */
@@ -139,6 +96,24 @@
   .btn--tool .btn__icon { font-size: 1.3rem; }
   .action--check,
   .action--next { min-height: 44px; font-size: 0.98rem; padding: 4px 8px; }
+
+  .option { min-height: 52px; padding: 6px 4px; }
+
+  /* 設定画面・結果画面 */
+  .topbar { padding: calc(4px + var(--safe-top)) 10px 4px; }
+  .setup__body { gap: 14px; padding-top: 12px; }
+  .result { gap: 12px; padding-top: calc(12px + var(--safe-top)); }
+}
+
+/* ---------- スマートフォンの横向き ---------- */
+@media (orientation: landscape) and (max-height: 500px) {
+  /* 2列：右の列（問題文・操作）を細めにして、左の作業エリアを広く */
+  .play .play-body {
+    grid-template-columns: minmax(0, 1fr) clamp(230px, 37vw, 340px);
+    column-gap: 8px;
+    row-gap: 6px;
+    padding: 6px 8px 0;
+  }
 
   /* タイトル画面（ロゴと左右に並べたメニューが1画面に収まるように） */
   .title { gap: 8px 24px; padding-top: calc(8px + var(--safe-top)); padding-bottom: calc(8px + var(--safe-bottom)); }
@@ -156,10 +131,41 @@
   .menu-card__title { font-size: 1.15rem; }
   .menu-card__desc { font-size: 0.82rem; }
   .menu-card__arrow { font-size: 1.5rem; }
-  .option { min-height: 52px; padding: 6px 4px; }
+}
 
-  /* 設定画面・結果画面 */
-  .topbar { padding: calc(4px + var(--safe-top)) 10px 4px; }
-  .setup__body { gap: 14px; padding-top: 12px; }
-  .result { gap: 12px; padding-top: calc(12px + var(--safe-top)); }
+/* ---------- スマートフォンの縦向き（幅600px未満の縦長画面） ---------- */
+@media (orientation: portrait) and (max-width: 599px) {
+  /* 上から：樹形図・表（高さ約40%で固定）→ 問題文・説明・パネル類（まとめてスクロール）→ 操作ボタン */
+  .play .play-body {
+    overflow: hidden;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "work"
+      "side"
+      "actions";
+    grid-template-rows: 40vh minmax(0, 1fr) auto;
+    grid-template-rows: 40dvh minmax(0, 1fr) auto;
+    gap: 6px;
+    padding: 6px 8px 0;
+  }
+  .play .play-side {
+    grid-area: side;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-bottom: 4px;
+  }
+  .play .play-info,
+  .play .play-controls { flex: none; }
+  .play .play-info .qcard__text { max-height: none; }
+  .play .play-actions {
+    position: static;
+    margin: 0;
+    background: transparent;
+    border-top: 1px solid var(--color-border);
+  }
 }

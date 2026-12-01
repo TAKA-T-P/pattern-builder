@@ -99,20 +99,38 @@
 .menu-card__arrow { font-size: 2rem; font-weight: 300; }
 
 /* ---------- 設定 ---------- */
-.setup__label { font-size: 1.05rem; color: var(--color-primary-dark); margin-bottom: 8px; display: flex; align-items: center; gap: 8px; }
+.setup__head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 14px; margin-bottom: 8px; }
+.setup__label { font-size: 1.05rem; color: var(--color-primary-dark); display: flex; align-items: center; gap: 8px; flex: none; }
+.setup__note { font-size: 0.9rem; font-weight: 700; color: var(--color-selected-dark); }
+.setup__note.setup__available { color: var(--color-muted); }
 .setup__label::before { content: ""; width: 6px; height: 18px; border-radius: 3px; background: var(--color-primary); }
 .option-row { display: grid; gap: 10px; }
 .option-row--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .option-row--4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+/* 幅の狭い画面では、3択のボタンの幅を文字の長さに合わせて配分し、1行に収める */
+@media (max-width: 599px) {
+  .option-row--3 { display: flex; gap: 6px; }
+  .option-row--3 .option { flex: 1 1 auto; min-width: 0; padding-left: 4px; padding-right: 4px; gap: 3px; }
+  .option-row--3 .option__title { font-size: 0.8rem; }
+  .option-row--3 .option__icon { font-size: 1rem; }
+  /* ✓ は文字と重ならないよう、ボタンの角に少しはみ出して表示 */
+  .option-row .option.is-selected::after { top: -7px; right: -5px; z-index: 1; box-shadow: 0 0 0 2px var(--color-surface); }
+  .topbar__title { font-size: 1.02rem; white-space: nowrap; }
+}
+@media (max-width: 360px) {
+  .option-row--3 .option__title { font-size: 0.74rem; letter-spacing: -0.02em; }
+  .option-row--3 .option__stars { font-size: 0.8rem; }
+}
 .option {
   position: relative;
   display: flex;
-  flex-direction: column;
+  flex-direction: row; /* アイコンと項目名を横に並べて1行で表示 */
   align-items: center;
   justify-content: center;
-  gap: 2px;
-  min-height: 64px;
-  padding: 10px 6px;
+  gap: 6px;
+  min-height: 56px;
+  padding: 8px 6px;
+  white-space: nowrap;
   border: 2px solid var(--color-border);
   border-radius: var(--radius);
   background: var(--color-surface);
@@ -128,24 +146,22 @@
 .option.is-selected::after {
   content: "✓";
   position: absolute;
-  top: 4px;
-  right: 6px;
-  width: 22px;
-  height: 22px;
+  top: 3px;
+  right: 4px;
+  width: 18px;
+  height: 18px;
   border-radius: 50%;
   background: var(--color-selected);
   color: #fff;
-  font-size: 0.8rem;
+  font-size: 0.7rem;
   font-weight: 800;
-  line-height: 22px;
+  line-height: 18px;
 }
 .option:disabled { opacity: 0.4; cursor: not-allowed; background: var(--color-surface-alt); }
-.option__icon { font-size: 1.5rem; line-height: 1.1; }
+.option__icon { font-size: 1.3rem; line-height: 1; }
 .option__stars { color: var(--color-hint); font-size: 1.1rem; letter-spacing: 0.05em; }
 .option__title { font-weight: 800; font-size: 0.98rem; color: var(--color-heading); }
-.option__desc { font-size: 0.75rem; color: var(--color-muted); }
 .option__count { font: 800 1.2rem var(--font-number); }
-.setup__available { margin-top: 8px; font-size: 0.92rem; color: var(--color-muted); }
 .setup__start { margin-top: 4px; }
 
 /* ---------- プレイ画面のヘッダー ---------- */
@@ -402,6 +418,22 @@
   gap: 8px;
 }
 .count-card__question { font-weight: 800; color: var(--color-primary-dark); text-align: center; }
+.count-card__answer { display: flex; align-items: baseline; justify-content: center; flex-wrap: wrap; gap: 8px; }
+.count-card__value {
+  min-width: 96px;
+  padding: 0 14px;
+  border-radius: var(--radius);
+  border: 3px solid var(--color-selected);
+  background: var(--color-selected-light);
+  font: 900 1.9rem var(--font-number);
+  text-align: center;
+  color: var(--color-heading);
+}
+.count-card__answer.is-empty .count-card__value { color: var(--color-subtle); border-style: dashed; background: #fff; }
+.count-card__unit { font-size: 1.1rem; font-weight: 800; }
+.count-card__open { align-self: center; }
+/* 画面下のパネル（操作ボタンの場所）に置いたとき */
+.play-actions .panel { box-shadow: 0 -2px 10px rgba(15, 23, 42, 0.08); }
 .numpad { display: flex; flex-direction: column; align-items: center; gap: 8px; width: min(300px, 100%); }
 .numpad__display {
   display: flex;
@@ -628,7 +660,11 @@
   .play-header__mode-text { display: none; }
 }
 @media (max-width: 360px) {
-  .option__desc { display: none; }
+  /* 1行に収まるよう、設定のボタンの文字を少し小さく */
+  .option { gap: 3px; padding: 6px 3px; }
+  .option__title { font-size: 0.82rem; }
+  .option__icon { font-size: 1.05rem; }
+  .option__stars { font-size: 0.9rem; letter-spacing: 0; }
   .play-header__diff { display: none; }
   .btn--tool { font-size: 0.7rem; }
   .qcard__text { font-size: 0.98rem; }
