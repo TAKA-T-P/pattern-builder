@@ -12,7 +12,7 @@ import { REVEAL_AFTER_INCORRECT, STEP_STATUS, STEP_TYPES } from '../config.js';
 import { HistoryManager } from './history-manager.js';
 import {
   validateCount, validateTableSelection, validateTableValues, validateTree, validateTreeSelection,
-  getCorrectTreeOutcomes,
+  getCorrectTreeOutcomes, getOutcomeKeyFn,
 } from './answer-validator.js';
 import { buildQuestionResult } from './session-manager.js';
 import { computeTreeOutcomeSets, createItemContext } from './question-validator.js';
@@ -146,7 +146,7 @@ export class QuestionRun {
     const { tree, table, count } = this.answer;
     switch (this.step.type) {
       case STEP_TYPES.BUILD_TREE: return validateTree(tree, this.question);
-      case STEP_TYPES.SELECT_OUTCOMES: return validateTreeSelection(tree, this.outcomeSets.target);
+      case STEP_TYPES.SELECT_OUTCOMES: return validateTreeSelection(tree, this.outcomeSets.target, getOutcomeKeyFn(this.question));
       case STEP_TYPES.FILL_TABLE: return validateTableValues(this.model, table);
       case STEP_TYPES.MARK_VALID_CELLS: return validateTableSelection(this.model, table, this.model.validOutcomeKeys);
       case STEP_TYPES.SELECT_CELLS: return validateTableSelection(this.model, table, this.model.targetOutcomeKeys);
@@ -191,9 +191,10 @@ export class QuestionRun {
         answer.tree = createTreeFromOutcomes(getCorrectTreeOutcomes(this.question), this.question.treeConfig.depth);
         break;
       case STEP_TYPES.SELECT_OUTCOMES: {
-        const targets = new Set(this.outcomeSets.target.map(outcomeKey));
+        const keyOf = getOutcomeKeyFn(this.question);
+        const targets = new Set(this.outcomeSets.target.map(keyOf));
         answer.tree.selectedOutcomeNodeIds = getCompletedOutcomes(answer.tree)
-          .filter((o) => targets.has(outcomeKey(o.path)))
+          .filter((o) => targets.has(keyOf(o.path)))
           .map((o) => o.nodeId);
         break;
       }

@@ -4,6 +4,7 @@
     "type": "table",
     "difficulty": 1,
     "category": "dice-sum",
+    "categoryGroup": "dice",
     "grade": ["junior2"],
     "question": "大小2個のサイコロを同時に投げます。出る目の数の和が7になる場合は何通りありますか。",
     "tableConfig": {
@@ -47,6 +48,7 @@
     "type": "table",
     "difficulty": 1,
     "category": "dice-sum",
+    "categoryGroup": "dice",
     "grade": ["junior2"],
     "question": "大小2個のサイコロを同時に投げます。出る目の数の和が8になる場合は何通りありますか。",
     "tableConfig": {
@@ -100,6 +102,7 @@
     "type": "table",
     "difficulty": 1,
     "category": "dice-same",
+    "categoryGroup": "dice",
     "grade": ["junior2"],
     "question": "大小2個のサイコロを同時に投げます。2つのサイコロの目が同じ数になる場合は何通りありますか。",
     "tableConfig": {
@@ -143,6 +146,7 @@
     "type": "table",
     "difficulty": 1,
     "category": "menu-choice",
+    "categoryGroup": "menu",
     "grade": ["elementary6", "junior2"],
     "question": "メロンパン、カレーパン、クリームパンの3種類のパンから1つと、牛乳、お茶の2種類の飲み物から1つを選びます。選び方は全部で何通りありますか。表を完成させて考えましょう。",
     "countUnit": "通り",
@@ -194,6 +198,7 @@
     "type": "table",
     "difficulty": 1,
     "category": "person-combination",
+    "categoryGroup": "combination",
     "grade": ["elementary6", "junior2"],
     "question": "A、B、C、Dの4人の中から代表者を2人選びます。選び方は全部で何通りありますか。表の対角線（同じ人どうしの×のマス）より右上の部分を使って、組み合わせを整理しましょう。",
     "feedback": {
@@ -241,6 +246,7 @@
     "type": "table",
     "difficulty": 2,
     "category": "dice-difference",
+    "categoryGroup": "dice",
     "grade": ["junior2"],
     "question": "大小2個のサイコロを同時に投げます。出る目の数の差が2になる場合は何通りありますか。ただし、差は大きい方の目から小さい方の目をひいた数とします。",
     "tableConfig": {
@@ -294,6 +300,7 @@
     "type": "table",
     "difficulty": 2,
     "category": "dice-product",
+    "categoryGroup": "dice",
     "grade": ["junior2"],
     "question": "大小2個のサイコロを同時に投げます。出る目の数の積が偶数になる場合は何通りありますか。",
     "tableConfig": {
@@ -348,6 +355,7 @@
     "type": "table",
     "difficulty": 2,
     "category": "dice-sum",
+    "categoryGroup": "dice",
     "grade": ["junior2"],
     "question": "大小2個のサイコロを同時に投げます。出る目の数の和が10以上になる場合は何通りありますか。",
     "tableConfig": {
@@ -391,6 +399,7 @@
     "type": "table",
     "difficulty": 2,
     "category": "round-robin",
+    "categoryGroup": "match",
     "grade": ["elementary6", "junior2"],
     "question": "A、B、C、D、Eの5人で、卓球の総当たり戦（リーグ戦）をします。どの人とも1回ずつ試合をするとき、試合は全部で何試合ありますか。",
     "countUnit": "試合",
@@ -439,6 +448,7 @@
     "type": "table",
     "difficulty": 2,
     "category": "role-assignment",
+    "categoryGroup": "people",
     "grade": ["elementary6", "junior2"],
     "question": "A、B、C、Dの4人の中から、委員長と副委員長を1人ずつ選びます。選び方は全部で何通りありますか。ただし、1人が委員長と副委員長を兼ねることはできません。",
     "feedback": {
@@ -485,6 +495,7 @@
     "type": "table",
     "difficulty": 3,
     "category": "dice-product",
+    "categoryGroup": "dice",
     "grade": ["junior2"],
     "question": "大小2個のサイコロを同時に投げます。出る目の数の積が6の倍数になる場合は何通りありますか。",
     "tableConfig": {
@@ -528,6 +539,7 @@
     "type": "table",
     "difficulty": 3,
     "category": "dice-sum",
+    "categoryGroup": "dice",
     "grade": ["junior2"],
     "question": "大小2個のサイコロを同時に投げます。出る目の数の和が素数になる場合は何通りありますか。",
     "tableConfig": {
@@ -571,6 +583,7 @@
     "type": "table",
     "difficulty": 3,
     "category": "dice-max",
+    "categoryGroup": "dice",
     "grade": ["junior2"],
     "question": "大小2個のサイコロを同時に投げます。出た2つの目のうち、大きい方の数が4となる場合は何通りありますか。ただし、2つの目が同じ数のときは、その数を大きい方の数と考えます（4と4の場合もふくみます）。",
     "tableConfig": {
@@ -614,6 +627,7 @@
     "type": "table",
     "difficulty": 3,
     "category": "dice-product",
+    "categoryGroup": "dice",
     "grade": ["junior2"],
     "question": "大小2個のサイコロを同時に投げます。出る目の数の積が平方数（ある整数を2回かけた数）になる場合は何通りありますか。",
     "tableConfig": {
@@ -657,6 +671,7 @@
     "type": "table",
     "difficulty": 3,
     "category": "dice-compound",
+    "categoryGroup": "dice",
     "grade": ["junior2"],
     "question": "大小2個のサイコロを同時に投げます。出る目の数の和が偶数で、かつ、2つの目が異なる場合は何通りありますか。",
     "tableConfig": {
@@ -700,5 +715,558 @@
     "totalCount": 36,
     "targetCount": 12,
     "explanation": "和が偶数になるのは、どちらも奇数の3×3＝9（通り）と、どちらも偶数の3×3＝9（通り）で、合わせて18通りです。このうち同じ目の6通りを除くと、18−6＝12（通り）です。"
+  },
+  {
+    "id": "table-016",
+    "type": "table",
+    "difficulty": 1,
+    "category": "person-combination",
+    "categoryGroup": "combination",
+    "grade": ["elementary6", "junior2"],
+    "question": "Aさん、Bさん、Cさんの3人の中から、代表者を2人選びます。選び方は全部で何通りありますか。",
+    "tableConfig": {
+      "rows": ["A", "B", "C"],
+      "columns": ["A", "B", "C"],
+      "rowTitle": "1人目",
+      "columnTitle": "2人目",
+      "cornerLabel": "",
+      "cellOperation": "pair",
+      "showCellValues": true,
+      "invalidCellPolicy": "diagonal",
+      "showInvalidCells": true,
+      "orderMatters": false,
+      "pairJoiner": "",
+      "selectionRule": "upper-triangle",
+      "blankCells": [["A", "B"], ["A", "C"]],
+      "fillInput": {
+        "choices": ["AB", "AC", "BC"]
+      }
+    },
+    "steps": [
+      {
+        "type": "fill-table",
+        "instruction": "表の空欄をタップして、できる組み合わせを入れよう。",
+        "hints": [
+          { "text": "行と列のものを組み合わせよう。" },
+          { "text": "行がA、列がBなら「AB」だね。" },
+          {
+            "text": "Aの行を見てみよう。",
+            "highlightCells": [["A", "B"], ["A", "C"]]
+          }
+        ]
+      },
+      {
+        "type": "mark-valid-cells",
+        "instruction": "表の右上の部分（×の右上）を使って、組み合わせを表すマスを1つずつ選ぼう。",
+        "hints": [
+          { "text": "同じ人を2回選ぶマス（×）は使わないよ。" },
+          { "text": "「AB」と「BA」は同じ組み合わせだから、右上の「AB」だけを選ぼう。" },
+          {
+            "text": "Aをふくむ組み合わせはこのマスだね。",
+            "highlightCells": [["A", "B"], ["A", "C"]]
+          }
+        ]
+      },
+      {
+        "type": "count-outcomes",
+        "countTarget": "all",
+        "instruction": "選び方は全部で何通りあるかな？",
+        "hints": [
+          { "text": "選んだマスの数を数えよう。" },
+          { "text": "同じ組み合わせを2回数えていないか確かめよう。" }
+        ]
+      }
+    ],
+    "totalCount": 3,
+    "explanation": "順番を区別して2人を選ぶと、3 × 2 ＝ 6（通り）になります。しかし、選ぶ順番は関係ないので、Aさん・BさんとBさん・Aさんは同じ組み合わせです。それぞれの組み合わせを2回ずつ数えているので、6 ÷ 2 ＝ 3（通り）です。表では、×以外の6マスのうち、同じ組み合わせが2マスずつあります。",
+    "outcomeNoun": "組み合わせ",
+    "feedback": { "duplicate-cell": "同じ組み合わせを2回選んでいるよ。AさんとBさん、BさんとAさんは同じ組み合わせだね。" }
+  },
+  {
+    "id": "table-017",
+    "type": "table",
+    "difficulty": 1,
+    "category": "card-permutation",
+    "categoryGroup": "permutation",
+    "grade": ["elementary6", "junior2"],
+    "question": "A、B、Cの3枚のカードから2枚を取り出し、横一列に並べます。並べ方は全部で何通りありますか。ただし、同じカードを2回使うことはできません。",
+    "tableConfig": {
+      "rows": ["A", "B", "C"],
+      "columns": ["A", "B", "C"],
+      "rowTitle": "1枚目",
+      "columnTitle": "2枚目",
+      "cornerLabel": "1枚目＼2枚目",
+      "cellOperation": "pair",
+      "showCellValues": true,
+      "invalidCellPolicy": "diagonal",
+      "showInvalidCells": true,
+      "orderMatters": true,
+      "pairJoiner": "",
+      "blankCells": [["B", "A"], ["B", "C"]],
+      "fillInput": {
+        "choices": ["BA", "BC", "AB", "AC"]
+      }
+    },
+    "steps": [
+      {
+        "type": "fill-table",
+        "instruction": "表の空欄をタップして、できる並べ方を入れよう。",
+        "hints": [
+          { "text": "行のカードが1枚目、列のカードが2枚目だよ。" },
+          { "text": "1枚目がA、2枚目がBなら「AB」だね。" },
+          {
+            "text": "1枚目がAの行を見てみよう。",
+            "highlightCells": [["A", "B"], ["A", "C"]]
+          }
+        ]
+      },
+      {
+        "type": "mark-valid-cells",
+        "instruction": "並べ方を表すマスをすべてタップして選ぼう。",
+        "hints": [
+          { "text": "同じカードを2回使うマスは、並べ方にならないよ。" },
+          { "text": "「AA」のように同じカードが並ぶマスは選ばないよ。" },
+          {
+            "text": "1枚目がAの並べ方はこのマスだね。",
+            "highlightCells": [["A", "B"], ["A", "C"]]
+          }
+        ]
+      },
+      {
+        "type": "count-outcomes",
+        "countTarget": "all",
+        "instruction": "並べ方は全部で何通りあるかな？",
+        "hints": [
+          { "text": "選んだマスの数を数えよう。" },
+          { "text": "1行ずつ数えて、たし合わせよう。" }
+        ]
+      }
+    ],
+    "totalCount": 6,
+    "explanation": "1枚目には3枚のどれでも使うことができます。2枚目には、それまでに使ったものを除いた残りの2枚を使うことができます。したがって、全部で 3 × 2 ＝ 6（通り）です。表では、同じカードが並ぶ×のマスを除いた6マスになります。",
+    "outcomeNoun": "並べ方"
+  },
+  {
+    "id": "table-018",
+    "type": "table",
+    "difficulty": 1,
+    "category": "coin-toss",
+    "categoryGroup": "coin",
+    "grade": ["junior2"],
+    "question": "1枚のコインを2回続けて投げます。表がちょうど1回出る場合は何通りありますか。ただし、1回目と2回目は区別して考えます。",
+    "tableConfig": {
+      "rows": ["表", "裏"],
+      "columns": ["表", "裏"],
+      "rowTitle": "1回目",
+      "columnTitle": "2回目",
+      "cornerLabel": "1回目＼2回目",
+      "cellOperation": "pair",
+      "showCellValues": true,
+      "invalidCellPolicy": "none",
+      "showInvalidCells": true,
+      "orderMatters": true,
+      "pairJoiner": "",
+      "blankCells": [["表", "表"], ["裏", "裏"]],
+      "fillInput": {
+        "choices": ["表表", "裏裏", "表裏", "裏表"]
+      }
+    },
+    "steps": [
+      {
+        "type": "fill-table",
+        "instruction": "表の空欄をタップして、表と裏の出方を入れよう。",
+        "hints": [
+          { "text": "行が1回目、列が2回目の出方だよ。" },
+          { "text": "1回目が表、2回目が裏なら「表裏」だね。" },
+          {
+            "text": "1回目が裏の行を見てみよう。",
+            "highlightCells": [["裏", "表"], ["裏", "裏"]]
+          }
+        ]
+      },
+      {
+        "type": "select-cells",
+        "instruction": "表がちょうど1回出るマスをすべてタップして選ぼう。",
+        "hints": [
+          { "text": "表が1回だけ出ているマスを探そう。" },
+          { "text": "「表表」は表が2回、「裏裏」は0回だね。" },
+          {
+            "text": "「表裏」は表がちょうど1回だね。",
+            "highlightCells": [["表", "裏"]]
+          }
+        ]
+      },
+      {
+        "type": "count-outcomes",
+        "countTarget": "target",
+        "instruction": "表がちょうど1回出る場合は何通りあるかな？",
+        "hints": [
+          { "text": "選んだマスの数を数えよう。" },
+          { "text": "1回目だけが表の場合と、2回目だけが表の場合があるね。" }
+        ]
+      }
+    ],
+    "totalCount": 4,
+    "explanation": "出方は、表表、表裏、裏表、裏裏の4通りです。このうち、表がちょうど1回出るのは、表裏と裏表の2通りです。1回目と2回目を区別するので、表裏と裏表は別の場合として数えます。",
+    "outcomeNoun": "出方",
+    "condition": { "operation": "countItem", "item": "表", "comparison": "equal", "value": 1 },
+    "targetCount": 2
+  },
+  {
+    "id": "table-019",
+    "type": "table",
+    "difficulty": 2,
+    "category": "number-making",
+    "categoryGroup": "number",
+    "grade": ["elementary6", "junior2"],
+    "question": "0、1、2、3の4枚の数字カードから2枚を取り出して並べ、2けたの整数を作ります。2けたの整数は全部で何通りできますか。ただし、同じカードを2回使うことはできません。",
+    "tableConfig": {
+      "rows": [0, 1, 2, 3],
+      "columns": [0, 1, 2, 3],
+      "rowTitle": "十の位",
+      "columnTitle": "一の位",
+      "cornerLabel": "十＼一",
+      "cellOperation": "number",
+      "showCellValues": true,
+      "invalidCellPolicy": "diagonal",
+      "showInvalidCells": true,
+      "orderMatters": true,
+      "invalidCellRules": [
+        { "axis": "row", "disallowValues": [0] }
+      ],
+      "blankCells": [[1, 0], [1, 2], [2, 0], [2, 1], [2, 3]],
+      "fillInput": { "type": "numpad" }
+    },
+    "steps": [
+      {
+        "type": "fill-table",
+        "instruction": "表の空欄をタップして、できる整数をテンキーで入れよう。",
+        "hints": [
+          { "text": "行の数字が十の位、列の数字が一の位だよ。" },
+          { "text": "十の位が1、一の位が0なら10だね。" },
+          {
+            "text": "十の位が1の行を見てみよう。",
+            "highlightCells": [[1, 0], [1, 2], [1, 3]]
+          }
+        ]
+      },
+      {
+        "type": "mark-valid-cells",
+        "instruction": "2けたの整数になるマスをすべてタップして選ぼう。",
+        "hints": [
+          { "text": "同じカードを2回使うマスは選べないよ。" },
+          { "text": "十の位が0のマスは、2けたの整数にならないよ。" },
+          {
+            "text": "十の位が1の整数はこのマスだね。",
+            "highlightCells": [[1, 0], [1, 2], [1, 3]]
+          }
+        ]
+      },
+      {
+        "type": "count-outcomes",
+        "countTarget": "all",
+        "instruction": "2けたの整数は全部で何通りあるかな？",
+        "hints": [
+          { "text": "選んだマスの数を数えよう。" },
+          { "text": "十の位ごと（1行ずつ）に数えて、たし合わせよう。" }
+        ]
+      }
+    ],
+    "totalCount": 9,
+    "explanation": "十の位には0を使えないので3通り、一の位は残りの3通り（0も使える）あります。だから、3 × 3 ＝ 9（通り）です。表では、同じ数字が並ぶマスと、十の位が0のマスを除いた9マスになります。",
+    "outcomeNoun": "整数"
+  },
+  {
+    "id": "table-020",
+    "type": "table",
+    "difficulty": 2,
+    "category": "item-combination",
+    "categoryGroup": "combination",
+    "grade": ["elementary6", "junior2"],
+    "question": "りんご、みかん、ぶどう、もも、なしの5種類の果物から、2種類を選んでかごに入れます。選び方は全部で何通りありますか。",
+    "tableConfig": {
+      "rows": ["りんご", "みかん", "ぶどう", "もも", "なし"],
+      "columns": ["りんご", "みかん", "ぶどう", "もも", "なし"],
+      "rowTitle": "1つ目",
+      "columnTitle": "2つ目",
+      "cornerLabel": "",
+      "cellOperation": "pair",
+      "showCellValues": true,
+      "invalidCellPolicy": "diagonal",
+      "showInvalidCells": true,
+      "orderMatters": false,
+      "pairJoiner": "・",
+      "selectionRule": "any-orientation",
+      "blankCells": [["みかん", "りんご"], ["みかん", "もも"], ["みかん", "なし"], ["もも", "なし"], ["なし", "みかん"], ["なし", "もも"]],
+      "fillInput": {
+        "choices": ["みかん・りんご", "みかん・もも", "みかん・なし", "もも・なし", "なし・みかん", "なし・もも", "ぶどう・もも", "りんご・みかん"]
+      }
+    },
+    "steps": [
+      {
+        "type": "fill-table",
+        "instruction": "表の空欄をタップして、できる組み合わせを入れよう。",
+        "hints": [
+          { "text": "行と列のものを組み合わせよう。" },
+          { "text": "行がりんご、列がみかんなら「りんご・みかん」だね。" },
+          {
+            "text": "りんごの行を見てみよう。",
+            "highlightCells": [["りんご", "みかん"], ["りんご", "ぶどう"], ["りんご", "もも"]]
+          }
+        ]
+      },
+      {
+        "type": "mark-valid-cells",
+        "instruction": "組み合わせを表すマスを、1つの組み合わせにつき1マスずつ選ぼう。",
+        "hints": [
+          { "text": "同じものを2回選ぶマス（×）は使わないよ。" },
+          { "text": "選ぶ順番は関係ないよ。りんごとみかんを選ぶのと、みかんとりんごを選ぶのは同じ選び方だね。" },
+          {
+            "text": "りんごをふくむ組み合わせはこのマスだね。",
+            "highlightCells": [["りんご", "みかん"], ["りんご", "ぶどう"], ["りんご", "もも"], ["りんご", "なし"]]
+          }
+        ]
+      },
+      {
+        "type": "count-outcomes",
+        "countTarget": "all",
+        "instruction": "選び方は全部で何通りあるかな？",
+        "hints": [
+          { "text": "選んだマスの数を数えよう。" },
+          { "text": "同じ組み合わせを2回数えていないか確かめよう。" }
+        ]
+      }
+    ],
+    "totalCount": 10,
+    "explanation": "順番を区別して2種類を選ぶと、5 × 4 ＝ 20（通り）になります。しかし、選ぶ順番は関係ないので、りんご・みかんとみかん・りんごは同じ組み合わせです。それぞれの組み合わせを2回ずつ数えているので、20 ÷ 2 ＝ 10（通り）です。表では、×以外の20マスのうち、同じ組み合わせが2マスずつあります。",
+    "outcomeNoun": "組み合わせ",
+    "feedback": { "duplicate-cell": "同じ組み合わせを2回選んでいるよ。りんごとみかん、みかんとりんごは同じ組み合わせだね。" }
+  },
+  {
+    "id": "table-021",
+    "type": "table",
+    "difficulty": 2,
+    "category": "round-robin",
+    "categoryGroup": "match",
+    "grade": ["elementary6", "junior2"],
+    "question": "A、B、C、Dの4チームで、サッカーの総当たり戦（リーグ戦）をします。どのチームとも1回ずつ試合をします。試合は全部で何試合ありますか。",
+    "tableConfig": {
+      "rows": ["A", "B", "C", "D"],
+      "columns": ["A", "B", "C", "D"],
+      "rowTitle": "チーム",
+      "columnTitle": "対戦相手",
+      "cornerLabel": "",
+      "cellOperation": "pair",
+      "showCellValues": true,
+      "invalidCellPolicy": "diagonal",
+      "showInvalidCells": true,
+      "orderMatters": false,
+      "pairJoiner": "",
+      "selectionRule": "any-orientation",
+      "blankCells": [["A", "C"], ["B", "D"], ["C", "A"], ["C", "B"], ["C", "D"], ["D", "B"]],
+      "fillInput": {
+        "choices": ["AC", "BD", "CA", "CB", "CD", "DB", "AB", "BA"]
+      }
+    },
+    "steps": [
+      {
+        "type": "fill-table",
+        "instruction": "表の空欄をタップして、試合の組み合わせを入れよう。",
+        "hints": [
+          { "text": "行のチームと列のチームの試合だよ。" },
+          { "text": "AとBの試合は「AB」だね。" },
+          {
+            "text": "Aの行を見てみよう。",
+            "highlightCells": [["A", "B"], ["A", "C"], ["A", "D"]]
+          }
+        ]
+      },
+      {
+        "type": "mark-valid-cells",
+        "instruction": "試合を表すマスを、1試合につき1マスずつ選ぼう。",
+        "hints": [
+          { "text": "自分のチームとは試合をしないので、×のマスは使わないよ。" },
+          { "text": "「AB」と「BA」は同じ試合だね。どちらか一方だけを選ぼう。" },
+          {
+            "text": "Aの試合はこのマスだね。",
+            "highlightCells": [["A", "B"], ["A", "C"], ["A", "D"]]
+          }
+        ]
+      },
+      {
+        "type": "count-outcomes",
+        "countTarget": "all",
+        "instruction": "試合は全部で何試合あるかな？",
+        "hints": [
+          { "text": "選んだマスの数を数えよう。" },
+          { "text": "同じ試合を2回数えていないか確かめよう。" }
+        ]
+      }
+    ],
+    "totalCount": 6,
+    "explanation": "表の×以外の12マスでは、「AB」と「BA」のように同じ試合を2回ずつ数えているので、12 ÷ 2 ＝ 6（試合）です。",
+    "outcomeNoun": "試合",
+    "countUnit": "試合",
+    "feedback": { "duplicate-cell": "同じ試合を2回選んでいるよ。「AB」と「BA」は同じ試合だね。" }
+  },
+  {
+    "id": "table-022",
+    "type": "table",
+    "difficulty": 3,
+    "category": "number-making",
+    "categoryGroup": "number",
+    "grade": ["elementary6", "junior2"],
+    "question": "0、2、4、7の4枚の数字カードから2枚を取り出して並べ、2けたの整数を作ります。このうち、偶数になるものは何通りありますか。ただし、同じカードを2回使うことはできません。",
+    "tableConfig": {
+      "rows": [0, 2, 4, 7],
+      "columns": [0, 2, 4, 7],
+      "rowTitle": "十の位",
+      "columnTitle": "一の位",
+      "cornerLabel": "十＼一",
+      "cellOperation": "number",
+      "showCellValues": false,
+      "invalidCellPolicy": "diagonal",
+      "showInvalidCells": false,
+      "orderMatters": true,
+      "invalidCellRules": [
+        { "axis": "row", "disallowValues": [0] }
+      ]
+    },
+    "steps": [
+      {
+        "type": "select-cells",
+        "instruction": "偶数になる整数のマスをすべてタップして選ぼう。",
+        "hints": [
+          { "text": "偶数は2でわり切れる数だよ。一の位を見ればわかるね。" },
+          { "text": "一の位が0、2、4、6、8のどれかなら偶数だね。" },
+          {
+            "text": "例えば、このマスの整数は条件に合うね。",
+            "highlightCells": [[2, 0]]
+          }
+        ]
+      },
+      {
+        "type": "count-outcomes",
+        "countTarget": "target",
+        "instruction": "偶数になる整数は何通りあるかな？",
+        "hints": [
+          { "text": "選んだマスの数を数えよう。" },
+          { "text": "十の位ごと（1行ずつ）に数えて、たし合わせよう。" }
+        ]
+      }
+    ],
+    "totalCount": 9,
+    "explanation": "できる2けたの整数は全部で9通りです。このうち、偶数になるものは、20、24、40、42、70、72、74の7通りです。",
+    "outcomeNoun": "整数",
+    "condition": { "operation": "number", "comparison": "isEven" },
+    "targetCount": 7
+  },
+  {
+    "id": "table-023",
+    "type": "table",
+    "difficulty": 3,
+    "category": "round-robin",
+    "categoryGroup": "match",
+    "grade": ["elementary6", "junior2"],
+    "question": "A、B、C、D、E、Fの6チームで、バレーボールの総当たり戦（リーグ戦）をします。どのチームとも1回ずつ試合をします。このうち、Aチームが出ない試合は何試合ありますか。",
+    "tableConfig": {
+      "rows": ["A", "B", "C", "D", "E", "F"],
+      "columns": ["A", "B", "C", "D", "E", "F"],
+      "rowTitle": "チーム",
+      "columnTitle": "対戦相手",
+      "cornerLabel": "",
+      "cellOperation": "pair",
+      "showCellValues": false,
+      "invalidCellPolicy": "diagonal",
+      "showInvalidCells": false,
+      "orderMatters": false,
+      "pairJoiner": "",
+      "selectionRule": "any-orientation"
+    },
+    "steps": [
+      {
+        "type": "select-cells",
+        "instruction": "Aチームが出ない試合のマスを、1試合につき1マスずつ選ぼう。",
+        "hints": [
+          { "text": "Aチームが出ない試合は、A以外の5チームどうしの試合だね。" },
+          { "text": "Aの行とAの列のマスは選ばないよ。" },
+          {
+            "text": "例えば、このマスの試合は条件に合うね。",
+            "highlightCells": [["B", "C"]]
+          }
+        ]
+      },
+      {
+        "type": "count-outcomes",
+        "countTarget": "target",
+        "instruction": "Aチームが出ない試合は何試合あるかな？",
+        "hints": [
+          { "text": "選んだマスの数を数えよう。" },
+          { "text": "同じ試合を2回数えていないか確かめよう。" }
+        ]
+      }
+    ],
+    "totalCount": 15,
+    "explanation": "試合は全部で15試合あります。このうち、Aチームが出ない試合は10試合です。A以外の5チームの総当たり戦と同じなので、20 ÷ 2 ＝ 10（試合）と求めることもできます。",
+    "outcomeNoun": "試合",
+    "countUnit": "試合",
+    "condition": { "operation": "countItem", "item": "A", "comparison": "equal", "value": 0 },
+    "targetCount": 10,
+    "feedback": { "duplicate-cell": "同じ試合を2回選んでいるよ。「AB」と「BA」は同じ試合だね。" }
+  },
+  {
+    "id": "table-024",
+    "type": "table",
+    "difficulty": 3,
+    "category": "number-making",
+    "categoryGroup": "number",
+    "grade": ["elementary6", "junior2"],
+    "question": "1、2、3、4の4枚の数字カードから2枚を取り出して並べ、2けたの整数を作ります。このうち、30以上の偶数であるものは何通りありますか。ただし、同じカードを2回使うことはできません。",
+    "tableConfig": {
+      "rows": [1, 2, 3, 4],
+      "columns": [1, 2, 3, 4],
+      "rowTitle": "十の位",
+      "columnTitle": "一の位",
+      "cornerLabel": "十＼一",
+      "cellOperation": "number",
+      "showCellValues": false,
+      "invalidCellPolicy": "diagonal",
+      "showInvalidCells": false,
+      "orderMatters": true
+    },
+    "steps": [
+      {
+        "type": "select-cells",
+        "instruction": "30以上の偶数である整数のマスをすべてタップして選ぼう。",
+        "hints": [
+          { "text": "「30以上」と「偶数」の2つの条件に、両方とも合う整数を探そう。" },
+          { "text": "まず十の位が3か4の行を見て、その中から一の位が偶数のものを選ぼう。" },
+          {
+            "text": "例えば、このマスの整数は条件に合うね。",
+            "highlightCells": [[3, 2]]
+          }
+        ]
+      },
+      {
+        "type": "count-outcomes",
+        "countTarget": "target",
+        "instruction": "30以上の偶数である整数は何通りあるかな？",
+        "hints": [
+          { "text": "選んだマスの数を数えよう。" },
+          { "text": "十の位ごと（1行ずつ）に数えて、たし合わせよう。" }
+        ]
+      }
+    ],
+    "totalCount": 12,
+    "explanation": "できる2けたの整数は全部で12通りです。このうち、30以上の偶数であるものは、32、34、42の3通りです。",
+    "outcomeNoun": "整数",
+    "condition": {
+      "logic": "and",
+      "conditions": [
+        { "operation": "number", "comparison": "greaterThanOrEqual", "value": 30 },
+        { "operation": "number", "comparison": "isEven" }
+      ]
+    },
+    "targetCount": 3
   }
 ]

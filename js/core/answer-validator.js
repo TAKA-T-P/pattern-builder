@@ -8,13 +8,28 @@ import {
 } from '../builders/tree-builder.js';
 import { CELL_KINDS, getBlankCellKeys } from '../builders/table-builder.js';
 import {
-  createOutcomeFrequencyMap, generateTreeOutcomes, isItemAllowedAtLevel, outcomeKey,
+  combinationKey, createItemOrder, generateTreeOutcomes, isAscendingPath, isItemAllowedAtLevel, outcomeKey,
 } from '../utils/combinatorics.js';
 
 export const TREE_ERROR_TYPES = Object.freeze([
   'missing-outcome', 'extra-outcome', 'duplicate-outcome', 'duplicate-sibling',
   'incomplete-path', 'blank-node', 'invalid-reuse', 'invalid-position', 'invalid-structure',
+  // 順番を区別しない樹形図
+  'duplicate-combination', // 同じ組み合わせを別の順番で2回以上作った（AB と BA）
+  'order-violation', // 指定された整理方法（項目の並び順どおり）に従っていない（ascending の問題で BA と作った）
 ]);
+
+/**
+ * 経路を比較するときのキーを作る関数。
+ * - 順番を区別する問題、または ascending（並び順どおりに整理）の問題：経路そのもの
+ * - any-orientation（どの順番で作ってもよい）の問題：項目の並び順に並べ替えたキー（AB と BA は同じ）
+ */
+export function getOutcomeKeyFn(question) {
+  const cfg = question.treeConfig;
+  if (!cfg || cfg.orderMatters !== false || (cfg.combinationRule ?? 'ascending') !== 'any-orientation') return outcomeKey;
+  const itemOrder = createItemOrder(cfg);
+  return (path) => combinationKey(path, itemOrder);
+}
 
 export const TABLE_ERROR_TYPES = Object.freeze([
   'blank-cell', 'wrong-value', 'missing-cell', 'extra-cell', 'invalid-cell', 'duplicate-cell', 'outside-area',
@@ -86,37 +101,54 @@ export function validateTree(treeState, question) {
   }
 
   // 完成した経路を出現回数で比較する（Setだけでは重複が消えるため Map を使う）
+  // 順番を区別しない any-orientation の問題では、経路を正規化したキーで数える（AB と BA は同じ組み合わせ）
+  const keyOf = getOutcomeKeyFn(question);
+  const unordered = cfg.orderMatters === false;
+  const ascendingRule = unordered && (cfg.combinationRule ?? 'ascending') === 'ascending';
+  const itemOrder = unordered ? createItemOrder(cfg) : null;
   const correctOutcomes = getCorrectTreeOutcomes(question);
-  const correctKeys = new Set(correctOutcomes.map(outcomeKey));
+  const correctKeys = new Set(correctOutcomes.map(keyOf));
+  const correctCombinationKeys = unordered ? new Set(correctOutcomes.map((o) => combinationKey(o, itemOrder))) : null;
   const completed = getCompletedOutcomes(treeState);
-  const frequency = createOutcomeFrequencyMap(completed.map((o) => o.path));
+  const frequency = new Map();
+  const pathsByKey = new Map();
   const nodeIdsByKey = new Map();
   for (const { nodeId, path } of completed) {
-    const key = outcomeKey(path);
+    const key = keyOf(path);
+    frequency.set(key, (frequency.get(key) ?? 0) + 1);
+    if (!pathsByKey.has(key)) pathsByKey.set(key, []);
+    pathsByKey.get(key).push(path);
     if (!nodeIdsByKey.has(key)) nodeIdsByKey.set(key, []);
     nodeIdsByKey.get(key).push(nodeId);
   }
 
   const wrongOutcomeKeys = [];
   for (const [key, count] of frequency) {
-    const path = JSON.parse(key);
+    const paths = pathsByKey.get(key);
+    const path = paths[0];
     const nodeIds = nodeIdsByKey.get(key);
     if (correctKeys.has(key)) {
       if (count > 1) {
-        errors.push({ type: 'duplicate-outcome', path, count, nodeIds });
+        // 同じ経路を2回なら duplicate-outcome、AB と BA のように順番違いなら duplicate-combination
+        const sameOrder = paths.every((p) => outcomeKey(p) === outcomeKey(path));
+        errors.push({ type: sameOrder ? 'duplicate-outcome' : 'duplicate-combination', path, paths, count, nodeIds });
       }
     } else {
       wrongOutcomeKeys.push(key);
       // 再使用・位置違反として既に報告済みの経路は extra-outcome として二重に数えない
       const explained = (!cfg.allowReuse && new Set(path).size !== path.length)
         || path.some((itemId, level) => !isItemAllowedAtLevel(cfg, level, itemId));
-      if (!explained) {
+      if (explained) continue;
+      if (ascendingRule && correctCombinationKeys.has(combinationKey(path, itemOrder)) && !isAscendingPath(path, itemOrder)) {
+        // 組み合わせとしては正しいが、指定された順番（A・B・C…の順）で整理されていない
+        errors.push({ type: 'order-violation', path, count, nodeIds });
+      } else {
         errors.push({ type: 'extra-outcome', path, count, nodeIds });
       }
     }
   }
   for (const outcome of correctOutcomes) {
-    if (!frequency.has(outcomeKey(outcome))) {
+    if (!frequency.has(keyOf(outcome))) {
       errors.push({ type: 'missing-outcome', path: outcome });
     }
   }
@@ -127,8 +159,10 @@ export function validateTree(treeState, question) {
     // 余分な結果：正解にない完成経路の種類数（再使用・位置違反を含む）
     extraCount: wrongOutcomeKeys.length,
     duplicateCount: errors
-      .filter((e) => e.type === 'duplicate-outcome')
+      .filter((e) => e.type === 'duplicate-outcome' || e.type === 'duplicate-combination')
       .reduce((sum, e) => sum + e.count - 1, 0),
+    duplicateCombinationCount: count('duplicate-combination'),
+    orderViolationCount: count('order-violation'),
     duplicateSiblingCount: count('duplicate-sibling'),
     incompleteCount: count('incomplete-path'),
     blankCount: count('blank-node'),
@@ -144,18 +178,18 @@ export function validateTree(treeState, question) {
 /**
  * 条件に合う結果の選択を判定する（選択順は無関係）。
  */
-export function validateTreeSelection(treeState, targetOutcomes) {
-  const targetKeys = new Set(targetOutcomes.map(outcomeKey));
+export function validateTreeSelection(treeState, targetOutcomes, keyOf = outcomeKey) {
+  const targetKeys = new Set(targetOutcomes.map(keyOf));
   const selectedKeys = new Map();
   for (const leafId of treeState.selectedOutcomeNodeIds) {
     if (!treeState.nodes[leafId]) continue;
-    selectedKeys.set(outcomeKey(getNodePath(treeState, leafId)), leafId);
+    selectedKeys.set(keyOf(getNodePath(treeState, leafId)), leafId);
   }
   const errors = [];
   for (const [key, nodeId] of selectedKeys) {
     if (!targetKeys.has(key)) errors.push({ type: 'extra-outcome', path: JSON.parse(key), nodeId });
   }
-  const leafByKey = new Map(getCompletedOutcomes(treeState).map((o) => [outcomeKey(o.path), o.nodeId]));
+  const leafByKey = new Map(getCompletedOutcomes(treeState).map((o) => [keyOf(o.path), o.nodeId]));
   for (const key of targetKeys) {
     if (!selectedKeys.has(key)) {
       errors.push({ type: 'missing-outcome', path: JSON.parse(key), nodeId: leafByKey.get(key) ?? null });

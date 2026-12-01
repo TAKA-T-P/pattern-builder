@@ -1,0 +1,62 @@
+{
+  "grades": [
+    { "id": "elementary6", "label": "小学6年生", "description": "並べ方・組み合わせ方" },
+    { "id": "junior2", "label": "中学2年生", "description": "確率の準備！ 場合の数を整理しよう" },
+    { "id": "all", "label": "すべて", "description": "全学年の問題から出題" }
+  ],
+  "groups": [
+    {
+      "id": "permutation", "label": "カードの並べ方", "icon": "🃏",
+      "grades": ["elementary6", "junior2"], "types": ["tree", "table"]
+    },
+    {
+      "id": "number", "label": "整数づくり", "icon": "🔢",
+      "grades": ["elementary6", "junior2"], "types": ["tree", "table"]
+    },
+    {
+      "id": "people", "label": "人の並び方・役割", "icon": "👥",
+      "grades": ["elementary6", "junior2"], "types": ["tree", "table"]
+    },
+    {
+      "id": "menu", "label": "メニュー・服装", "icon": "👕",
+      "grades": ["elementary6", "junior2"], "types": ["tree", "table"]
+    },
+    {
+      "id": "combination", "label": "組み合わせ方", "icon": "🤝",
+      "grades": ["elementary6", "junior2"], "types": ["tree", "table"]
+    },
+    {
+      "id": "match", "label": "試合の組み合わせ", "icon": "🏆",
+      "grades": ["elementary6", "junior2"], "types": ["table"]
+    },
+    {
+      "id": "coin", "label": "コイン", "icon": "🪙",
+      "grades": ["junior2"], "types": ["tree", "table"]
+    },
+    {
+      "id": "dice", "label": "サイコロ", "icon": "🎲",
+      "grades": ["junior2"], "types": ["table"]
+    }
+  ],
+  "legacyCategoryMap": {
+    "card-permutation": "permutation",
+    "number-making": "number",
+    "coin-toss": "coin",
+    "menu-choice": "menu",
+    "role-assignment": "people",
+    "person-permutation": "people",
+    "person-combination": "combination",
+    "round-robin": "match",
+    "dice-sum": "dice",
+    "dice-same": "dice",
+    "dice-difference": "dice",
+    "dice-product": "dice",
+    "dice-max": "dice",
+    "dice-compound": "dice"
+  },
+  "comparison": {
+    "description": "同じ人物やカードを使った2種類の問題に連続して挑戦します。",
+    "orderedGroups": ["people", "permutation"],
+    "unorderedGroup": "combination"
+  }
+}

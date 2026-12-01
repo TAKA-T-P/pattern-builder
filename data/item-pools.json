@@ -1,0 +1,88 @@
+{
+  "colors": ["#EF4444", "#2563EB", "#16A34A", "#A855F7", "#EA580C", "#0891B2"],
+  "digitColor": "#0F766E",
+  "cardSets": [
+    { "id": "letters", "noun": "カード", "describe": "{list}の{n}枚のカード", "items": ["A", "B", "C", "D", "E"] },
+    { "id": "colors", "noun": "カード", "describe": "{list}の{n}枚の色のカード", "items": ["赤", "青", "黄", "緑", "白"] },
+    { "id": "shapes", "noun": "カード", "describe": "{list}の{n}枚の図形のカード", "items": ["○", "△", "□", "☆", "◇"] },
+    { "id": "animals", "noun": "カード", "describe": "{list}の{n}枚の動物のカード", "items": ["ねこ", "いぬ", "うさぎ", "くま", "さる"] }
+  ],
+  "people": ["A", "B", "C", "D", "E", "F"],
+  "teams": ["A", "B", "C", "D", "E", "F"],
+  "roleSets": [
+    {
+      "id": "committee", "roles": ["委員長", "副委員長", "書記"], "context": "クラスの{roles}を1人ずつ選びます",
+      "ask": "選び方", "noun": "選び方"
+    },
+    {
+      "id": "ranking", "roles": ["1位", "2位", "3位"], "context": "かけっこで{roles}になる人を考えます（同じ順位の人はいません）",
+      "ask": "順位のつき方", "noun": "順位のつき方"
+    },
+    {
+      "id": "relay", "roles": ["第1走者", "第2走者", "第3走者", "第4走者"], "context": "リレーの{roles}を決めます",
+      "ask": "走る順番の決め方", "noun": "走順"
+    }
+  ],
+  "combinationThemes": [
+    { "id": "representatives", "kind": "people", "intro": "{list}の{n}人の中から、代表者を{k}人選びます", "unit": "人", "noun": "選び方" },
+    { "id": "fruits", "kind": "things", "items": ["りんご", "みかん", "ぶどう", "もも", "なし", "いちご"], "intro": "{list}の{n}種類の果物から、{k}種類を選んでかごに入れます", "unit": "種類", "noun": "選び方" },
+    { "id": "sweets", "kind": "things", "items": ["あめ", "ガム", "グミ", "せんべい", "クッキー", "チョコ"], "intro": "{list}の{n}種類のお菓子から、{k}種類を選んで買います", "unit": "種類", "noun": "選び方" },
+    { "id": "flowers", "kind": "things", "items": ["バラ", "ユリ", "キク", "ラン", "ハス", "ウメ"], "intro": "{list}の{n}種類の花から、{k}種類を選んで花束を作ります", "unit": "種類", "noun": "選び方" },
+    { "id": "books", "kind": "things", "items": ["国語", "算数", "理科", "社会", "英語", "音楽"], "intro": "{list}の{n}冊の問題集から、{k}冊を選んで持ち帰ります", "unit": "冊", "noun": "選び方" }
+  ],
+  "menuThemes": [
+    {
+      "id": "meal", "title": "食事",
+      "groups": [
+        { "name": "主食", "items": [{ "label": "ごはん", "full": "ごはん" }, { "label": "パン", "full": "パン" }, { "label": "めん", "full": "めん" }, { "label": "もち", "full": "おもち" }] },
+        { "name": "おかず", "items": [{ "label": "魚", "full": "焼き魚" }, { "label": "肉", "full": "ハンバーグ" }, { "label": "たまご", "full": "たまご焼き" }, { "label": "やさい", "full": "やさい炒め" }] },
+        { "name": "飲み物", "items": [{ "label": "牛乳", "full": "牛乳" }, { "label": "お茶", "full": "お茶" }, { "label": "水", "full": "水" }, { "label": "ジュース", "full": "ジュース" }] }
+      ]
+    },
+    {
+      "id": "snack", "title": "おやつ",
+      "groups": [
+        { "name": "お菓子", "items": [{ "label": "ケーキ", "full": "ケーキ" }, { "label": "プリン", "full": "プリン" }, { "label": "ゼリー", "full": "ゼリー" }, { "label": "だんご", "full": "だんご" }] },
+        { "name": "飲み物", "items": [{ "label": "紅茶", "full": "紅茶" }, { "label": "牛乳", "full": "牛乳" }, { "label": "ココア", "full": "ココア" }, { "label": "お茶", "full": "お茶" }] }
+      ]
+    },
+    {
+      "id": "clothes", "title": "服装",
+      "groups": [
+        { "name": "上着", "items": [{ "label": "赤", "full": "赤い上着" }, { "label": "白", "full": "白い上着" }, { "label": "青", "full": "青い上着" }, { "label": "黄", "full": "黄色い上着" }] },
+        { "name": "ズボン", "items": [{ "label": "黒", "full": "黒いズボン" }, { "label": "茶", "full": "茶色のズボン" }, { "label": "紺", "full": "紺色のズボン" }, { "label": "灰", "full": "灰色のズボン" }] },
+        { "name": "くつ", "items": [{ "label": "運動", "full": "運動ぐつ" }, { "label": "長", "full": "長ぐつ" }, { "label": "サンダル", "full": "サンダル" }] }
+      ]
+    },
+    {
+      "id": "stationery", "title": "文房具",
+      "groups": [
+        { "name": "ペン", "items": [{ "label": "黒", "full": "黒のペン" }, { "label": "赤", "full": "赤のペン" }, { "label": "青", "full": "青のペン" }, { "label": "緑", "full": "緑のペン" }] },
+        { "name": "ノート", "items": [{ "label": "大", "full": "大きいノート" }, { "label": "中", "full": "中くらいのノート" }, { "label": "小", "full": "小さいノート" }] }
+      ]
+    },
+    {
+      "id": "icecream", "title": "アイスクリーム",
+      "groups": [
+        { "name": "味", "items": [{ "label": "バニラ", "full": "バニラ" }, { "label": "いちご", "full": "いちご" }, { "label": "抹茶", "full": "抹茶" }, { "label": "チョコ", "full": "チョコ" }] },
+        { "name": "トッピング", "items": [{ "label": "ナッツ", "full": "ナッツ" }, { "label": "コーン", "full": "コーンフレーク" }, { "label": "ソース", "full": "ソース" }, { "label": "ジャム", "full": "ジャム" }] }
+      ]
+    },
+    {
+      "id": "bento", "title": "お弁当",
+      "groups": [
+        { "name": "主食", "items": [{ "label": "白飯", "full": "白いごはん" }, { "label": "おにぎり", "full": "おにぎり" }, { "label": "サンド", "full": "サンドイッチ" }] },
+        { "name": "おかず", "items": [{ "label": "からあげ", "full": "からあげ" }, { "label": "えび", "full": "えびフライ" }, { "label": "ウインナー", "full": "ウインナー" }] },
+        { "name": "デザート", "items": [{ "label": "りんご", "full": "りんご" }, { "label": "いちご", "full": "いちご" }, { "label": "みかん", "full": "みかん" }] }
+      ]
+    },
+    {
+      "id": "present", "title": "プレゼント",
+      "groups": [
+        { "name": "商品", "items": [{ "label": "本", "full": "本" }, { "label": "花", "full": "花" }, { "label": "ペン", "full": "ペン" }] },
+        { "name": "包装紙", "items": [{ "label": "赤", "full": "赤の包装紙" }, { "label": "青", "full": "青の包装紙" }, { "label": "金", "full": "金の包装紙" }] },
+        { "name": "リボン", "items": [{ "label": "白", "full": "白のリボン" }, { "label": "黄", "full": "黄色のリボン" }] }
+      ]
+    }
+  ]
+}

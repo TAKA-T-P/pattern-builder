@@ -15,6 +15,10 @@ const DEFAULT_TIPS = {
   'duplicate-sibling': '同じところから、同じ内容の枝が2本以上出ていないかな？',
   'invalid-structure': '樹形図の形を確認しよう。',
   'invalid-cell': '存在しない場合（×のマスや、同じ人どうしのマス）を選んでいないかな？',
+  'invalid-cell-rule': '十の位が0のマスは、2けたの整数にならないよ（「03」は3のことだね）。',
+  'duplicate-combination': '同じ組み合わせを2回作っているよ。「AとB」と「BとA」は同じ組み合わせだね。',
+  'order-violation': '並び順（A・B・C…の順）に整理しよう。前に出てきたものを後ろに書かないよ。',
+  'duplicate-outcome': '同じ結果が2回出てくる枝があるよ。',
   'duplicate-cell': '同じ組み合わせを2回選んでいるよ。ABとBAは同じ組み合わせだね。',
   'outside-area': '指定された部分（対角線より右上）のマスだけを使おう。',
 };
@@ -85,6 +89,7 @@ function treeBuildFeedback({ result, question, tree, labelOf }, level) {
   const counts = [];
   if (s.missingCount > 0) counts.push(`足りない${noun}が${s.missingCount}通り`);
   if (s.extraCount > 0) counts.push(`余分な${noun}が${s.extraCount}通り`);
+  if (s.duplicateCount > 0) counts.push(`重なっている${noun}が${s.duplicateCount}通り`);
   if (counts.length) lines.push(`${counts.join('、')}あります。`);
   if (s.blankCount > 0) lines.push(`まだ空欄（？）が${s.blankCount}個あるよ。`);
   if (s.incompleteCount > 0) {
@@ -93,7 +98,8 @@ function treeBuildFeedback({ result, question, tree, labelOf }, level) {
   }
   // 誤りの理由を1つだけ添える（優先度順）
   const types = new Set(result.errors.map((e) => e.type));
-  const tipType = ['invalid-reuse', 'invalid-position', 'duplicate-sibling', 'invalid-structure'].find((t) => types.has(t));
+  const tipType = ['invalid-reuse', 'invalid-position', 'duplicate-sibling', 'invalid-structure',
+    'duplicate-combination', 'order-violation', 'duplicate-outcome'].find((t) => types.has(t));
   if (tipType) lines.push(tipFor(tipType, question));
   else if (s.missingCount > 0 && s.extraCount === 0) lines.push('もれがないように、1つずつ順番に調べよう。');
   if (lines.length === 0) lines.push('樹形図をもう一度確認しよう。');
@@ -190,7 +196,15 @@ function tableSelectFeedback({ result, model, question }, level) {
   if (s.extraCount > 0) counts.push(`条件に合わないマスが${s.extraCount}個`);
   if (counts.length) lines.push(`${counts.join('、')}あります。`);
   for (const type of ['invalid-cell', 'duplicate-cell', 'outside-area']) {
-    if (result.errors.some((e) => e.type === type)) lines.push(tipFor(type, question));
+    if (!result.errors.some((e) => e.type === type)) continue;
+    // 無効マスの理由：同じものどうし（対角線）と、十の位が0（位置の規則）を区別して説明する
+    if (type === 'invalid-cell') {
+      const reasons = new Set(result.errors.filter((e) => e.type === type).map((e) => model.cells[e.cellKey]?.invalidReason));
+      if (reasons.has('rule')) lines.push(tipFor('invalid-cell-rule', question));
+      if (reasons.has('diagonal') || reasons.size === 0) lines.push(tipFor(type, question));
+    } else {
+      lines.push(tipFor(type, question));
+    }
   }
   if (lines.length === 0) lines.push('もう一度確認しよう。');
   const focus = {};

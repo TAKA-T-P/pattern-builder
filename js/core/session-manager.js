@@ -1,18 +1,28 @@
 /**
- * トレーニングセッション（出題順・成績・時間）の管理。
- * 第1段階ではメモリ上でのみ保持する（永続保存はしない）。
+ * トレーニングセッション（出題順・問題・成績・時間）の管理。
+ * メモリ上でのみ保持する（永続保存はしない）。
+ *
+ * 出題する問題はセッション開始時に確定した問題オブジェクト（自動生成問題を含む）をそのまま保持する。
+ * 解説の表示や「間違えた問題に再挑戦」では、この問題オブジェクトを使う（生成し直さない）。
+ * 問題データは解答状態と分けて扱い、プレイ中に変更しない。
  */
 import { RESULT_CLASSIFICATION } from '../config.js';
 import { createUniqueId } from '../utils/helpers.js';
 
-export function createSession(settings, questionIds, options = {}) {
+/**
+ * @param {object} settings
+ * @param {Array<object|string>} questions 問題オブジェクト（テスト用に問題IDの文字列も可）
+ */
+export function createSession(settings, questions, options = {}) {
   const now = options.now ?? Date.now;
+  const list = questions.map((q) => (typeof q === 'string' ? { id: q } : q));
   return {
     id: createUniqueId('session'),
-    settings: { ...settings, questionCount: questionIds.length },
+    settings: { ...settings, questionCount: list.length },
     isRetry: Boolean(options.isRetry),
     parentSessionId: options.parentSessionId ?? null,
-    questionIds: questionIds.slice(),
+    questions: list.map((q) => Object.freeze(q)),
+    questionIds: list.map((q) => q.id),
     currentQuestionIndex: 0,
     startedAt: now(),
     completedAt: null,
@@ -22,6 +32,14 @@ export function createSession(settings, questionIds, options = {}) {
 
 export function getCurrentQuestionId(session) {
   return session.questionIds[session.currentQuestionIndex] ?? null;
+}
+
+export function getCurrentQuestion(session) {
+  return session.questions[session.currentQuestionIndex] ?? null;
+}
+
+export function getSessionQuestion(session, id) {
+  return session.questions.find((q) => q.id === id) ?? null;
 }
 
 export function isLastQuestion(session) {
@@ -88,11 +106,30 @@ export function summarizeSession(session) {
     perQuestion: results.map((r, index) => ({
       index,
       questionId: session.questionIds[index],
+      categoryGroup: session.questions[index]?.categoryGroup ?? null,
       classification: r ? classifyQuestionResult(r) : null,
       hintCount: r?.hintCount ?? 0,
       result: r,
     })),
+    byCategory: summarizeByCategory(session, results),
   };
+}
+
+/** カテゴリ別の結果（出題されたカテゴリだけ、出題順に） */
+export function summarizeByCategory(session, results = session.questionIds.map((id) => session.questionResults.find((r) => r.questionId === id) ?? null)) {
+  const map = new Map();
+  session.questions.forEach((q, i) => {
+    const group = q.categoryGroup ?? null;
+    if (!group) return;
+    if (!map.has(group)) map.set(group, { categoryGroup: group, questionCount: 0, firstTryCount: 0 });
+    const entry = map.get(group);
+    entry.questionCount += 1;
+    if (results[i]?.isFirstTryCorrect) entry.firstTryCount += 1;
+  });
+  return [...map.values()].map((e) => ({
+    ...e,
+    firstTryRate: e.questionCount ? Math.round((e.firstTryCount / e.questionCount) * 100) : 0,
+  }));
 }
 
 /** 初回正解できなかった問題（再挑戦で正解・解説確認）のID */
@@ -101,4 +138,10 @@ export function getRetryQuestionIds(session) {
     const r = session.questionResults.find((x) => x.questionId === id);
     return r && !r.isFirstTryCorrect;
   });
+}
+
+/** 再挑戦する問題（出題したときと同じ問題オブジェクト。数字・条件・初期状態・空欄位置もそのまま） */
+export function getRetryQuestions(session) {
+  const ids = new Set(getRetryQuestionIds(session));
+  return session.questions.filter((q) => ids.has(q.id));
 }

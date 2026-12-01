@@ -86,9 +86,11 @@ export function generateTreeOutcomes(config) {
   };
   walk(0);
   if (config.orderMatters === false) {
+    // 順番を区別しない：同じ組み合わせは最初に現れた経路（項目の並び順どおり）だけを残す
+    const itemOrder = createItemOrder(config);
     const seen = new Set();
     return outcomes.filter((o) => {
-      const key = outcomeKey([...o].sort());
+      const key = combinationKey(o, itemOrder);
       if (seen.has(key)) return false;
       seen.add(key);
       return true;
@@ -110,7 +112,7 @@ export function generateTableOutcomes(tableConfig) {
   const seen = new Set();
   for (const r of rows) {
     for (const c of columns) {
-      if (tableConfig.invalidCellPolicy === 'diagonal' && r === c) continue;
+      if (getTableInvalidReason(tableConfig, r, c)) continue;
       const key = tableOutcomeKey(r, c, tableConfig.orderMatters !== false);
       if (seen.has(key)) continue;
       seen.add(key);
@@ -118,6 +120,49 @@ export function generateTableOutcomes(tableConfig) {
     }
   }
   return result;
+}
+
+/**
+ * 表のマスが「存在しない場合」かどうかと、その理由。
+ * - invalidCellPolicy "diagonal": 行と列が同じ値（同じものを2回使う）→ 'diagonal'
+ * - invalidCellRules [{ axis: 'row' | 'column', disallowValues: [...] }]: 指定した行・列の値 → 'rule'
+ *   （例：十の位が0 → 2けたの整数にならない）
+ * 値の比較は行・列の値（value）どうしで行い、表示ラベルは使わない。
+ */
+export function getTableInvalidReason(tableConfig, rowValue, colValue) {
+  if (tableConfig.invalidCellPolicy === 'diagonal' && rowValue === colValue) return 'diagonal';
+  for (const rule of tableConfig.invalidCellRules ?? []) {
+    const v = rule.axis === 'row' ? rowValue : colValue;
+    if ((rule.disallowValues ?? []).includes(v)) return 'rule';
+  }
+  return null;
+}
+
+/**
+ * 順番を区別しない場合の判定用キー（項目の並び順 itemOrder に従って並べ替える）。
+ * 元の経路は変更しない。表示ラベルではなく項目IDを使う。
+ */
+export function combinationKey(path, itemOrder) {
+  const order = (id) => (itemOrder?.has(id) ? itemOrder.get(id) : Number.MAX_SAFE_INTEGER);
+  const sorted = [...path].sort((a, b) => order(a) - order(b) || (String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0));
+  return JSON.stringify(sorted);
+}
+
+/** 樹形図の設定から項目の並び順（選択肢に初めて出てくる順）を作る */
+export function createItemOrder(treeConfig) {
+  const order = new Map();
+  for (const choices of treeConfig.choicesByLevel ?? []) {
+    for (const id of choices) if (!order.has(id)) order.set(id, order.size);
+  }
+  return order;
+}
+
+/** 経路が項目の並び順どおり（昇順）になっているか */
+export function isAscendingPath(path, itemOrder) {
+  for (let i = 1; i < path.length; i += 1) {
+    if (!(itemOrder.get(path[i - 1]) < itemOrder.get(path[i]))) return false;
+  }
+  return true;
 }
 
 export function axisValue(entry) {

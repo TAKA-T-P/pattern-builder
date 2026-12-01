@@ -12,7 +12,7 @@
  * - invalid:   無効マス（そもそも存在しない場合。例：同じ人を2回選ぶ）
  * - duplicate: 重複マス（場合としては存在するが、別のマスで数える。例：右上を使う指定がある組み合わせの左下）
  */
-import { filterOutcomes, tableOutcomeKey } from '../utils/combinatorics.js';
+import { filterOutcomes, getTableInvalidReason, tableOutcomeKey } from '../utils/combinatorics.js';
 
 export const CELL_KINDS = Object.freeze({
   VALID: 'valid',
@@ -28,6 +28,8 @@ export const CELL_OPERATIONS = Object.freeze({
   min: { symbol: null, compute: (r, c) => Math.min(r.value, c.value) },
   pair: { symbol: null, compute: (r, c, cfg) => `${r.label}${cfg.pairJoiner ?? ''}${c.label}` },
   tuple: { symbol: null, compute: (r, c) => `${r.label},${c.label}` },
+  // 数字を順に並べて整数を作る（行＝十の位、列＝一の位）。行が2・列が3 → 23
+  number: { symbol: null, compute: (r, c) => Number(`${r.value}${c.value}`) },
   none: { symbol: null, compute: () => null },
 });
 
@@ -68,9 +70,9 @@ export function buildTableModel(question) {
   for (const row of rows) {
     for (const column of columns) {
       const key = cellKey(row.id, column.id);
-      const isDiagonal = row.value === column.value;
+      const invalidReason = getTableInvalidReason(cfg, row.value, column.value);
       let kind = CELL_KINDS.VALID;
-      if (cfg.invalidCellPolicy === 'diagonal' && isDiagonal) {
+      if (invalidReason) {
         kind = CELL_KINDS.INVALID;
       } else if (!orderMatters && selectionRule === 'upper-triangle' && row.index > column.index) {
         kind = CELL_KINDS.DUPLICATE;
@@ -84,7 +86,12 @@ export function buildTableModel(question) {
         outcome: [row.value, column.value],
         outcomeKey: tableOutcomeKey(row.value, column.value, orderMatters),
         kind,
+        invalidReason,
         expectedValue: kind === CELL_KINDS.INVALID ? null : operation.compute(row, column, cfg),
+        // 無効マスを × で示さない問題で表示する内容。整数づくりでは「03」「22」のように、
+        // 先頭の0が消えて1けたの数に見えないよう、数字をそのまま並べた文字列にする
+        displayValue: kind === CELL_KINDS.INVALID && cfg.cellOperation === 'number'
+          ? `${row.label}${column.label}` : null,
         isBlankTarget: blankRefs.has(JSON.stringify([row.value, column.value])),
       };
       cellOrder.push(key);
@@ -186,7 +193,11 @@ export function getFillInputType(model) {
 /** マスに表示する文字列（生徒の入力 → 固定表示の値の順） */
 export function getCellDisplay(model, state, key, { revealAll = false } = {}) {
   const cell = model.cells[key];
-  if (cell.kind === CELL_KINDS.INVALID) return null;
+  if (cell.kind === CELL_KINDS.INVALID) {
+    // 無効マスを × で示さない問題では、整数づくりのマスは「03」のように並べた数字を表示する
+    if (!revealAll && !model.config.showInvalidCells && model.config.showCellValues) return cell.displayValue;
+    return null;
+  }
   if (cell.isBlankTarget) {
     if (revealAll) return cell.expectedValue === null ? null : String(cell.expectedValue);
     return state.cells[key].inputValue;

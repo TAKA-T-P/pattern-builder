@@ -13,6 +13,20 @@ import { sameMultiset } from '../utils/helpers.js';
 import { CELL_OPERATIONS } from '../builders/table-builder.js';
 
 export const TREE_EDIT_MODES = Object.freeze(['fill-blank', 'free']);
+/** 順番を区別しない樹形図の整理方法 */
+export const COMBINATION_RULES = Object.freeze(['ascending', 'any-orientation']);
+export const QUESTION_SOURCES = Object.freeze(['fixed', 'generated']);
+
+/** 条件に含まれる itemAt の index（入れ子の条件も含む） */
+function collectItemAtIndexes(condition, out = []) {
+  if (!condition) return out;
+  if ('logic' in condition) {
+    for (const c of condition.conditions ?? []) collectItemAtIndexes(c, out);
+  } else if (condition.operation === 'itemAt') {
+    out.push(condition.index);
+  }
+  return out;
+}
 const SELECT_STEPS = [STEP_TYPES.SELECT_OUTCOMES, STEP_TYPES.SELECT_CELLS];
 
 export function createItemContext(question) {
@@ -73,6 +87,16 @@ export function validateQuestion(question) {
 
   if (question.condition) {
     for (const e of validateCondition(question.condition)) err(e);
+    const length = question.type === 'tree' ? question.treeConfig?.depth : 2;
+    for (const index of collectItemAtIndexes(question.condition)) {
+      if (Number.isInteger(index) && index >= (length ?? 0)) err(`condition の itemAt の index ${index} が範囲外です`);
+    }
+  }
+  if (question.source !== undefined && !QUESTION_SOURCES.includes(question.source)) err(`未対応の source "${question.source}"`);
+  if (question.grade !== undefined && (!Array.isArray(question.grade) || question.grade.length === 0)) err('grade は学年の配列です');
+  if (question.categoryGroup !== undefined && typeof question.categoryGroup !== 'string') err('categoryGroup が不正です');
+  if (question.comparisonRole !== undefined && !['ordered', 'unordered'].includes(question.comparisonRole)) {
+    err(`未対応の comparisonRole "${question.comparisonRole}"`);
   }
   if (errors.length > 0) return errors;
 
@@ -101,6 +125,10 @@ function validateTreeQuestion(question, err) {
     return;
   }
   if (!TREE_EDIT_MODES.includes(cfg.editMode)) err(`未対応の editMode "${cfg.editMode}"`);
+  if (cfg.combinationRule !== undefined) {
+    if (!COMBINATION_RULES.includes(cfg.combinationRule)) err(`未対応の combinationRule "${cfg.combinationRule}"`);
+    if (cfg.orderMatters !== false) err('combinationRule は orderMatters: false の問題でのみ使用できます');
+  }
   if (!Array.isArray(cfg.choicesByLevel) || cfg.choicesByLevel.length !== cfg.depth) {
     err('choicesByLevel の階層数が depth と一致しません');
     return;
@@ -162,6 +190,14 @@ function validateTreeQuestion(question, err) {
     const leafCount = countInitialLeaves(cfg.initialTree, 1, cfg.depth);
     if (leafCount !== all.length) err(`空欄補充型の initialTree の経路数 ${leafCount} が正解数 ${all.length} と一致しません`);
   }
+  // ヒントで強調する経路は、正しい樹形図に実際にある経路（またはその途中まで）であること
+  for (const step of question.steps) {
+    for (const hint of step.hints ?? []) {
+      for (const path of hint.highlightPaths ?? []) {
+        if (!correctPrefixes.has(outcomeKey(path))) err(`highlightPaths に正しい樹形図にない経路 ${JSON.stringify(path)}`);
+      }
+    }
+  }
 }
 
 function countTreeNodes(outcomes) {
@@ -193,6 +229,7 @@ function validateTableQuestion(question, err) {
   }
   if (!Object.hasOwn(CELL_OPERATIONS, cfg.cellOperation ?? 'none')) err(`未対応の cellOperation "${cfg.cellOperation}"`);
   if (!['none', 'diagonal'].includes(cfg.invalidCellPolicy ?? 'none')) err(`未対応の invalidCellPolicy "${cfg.invalidCellPolicy}"`);
+  if (cfg.invalidCellRules !== undefined && !Array.isArray(cfg.invalidCellRules)) err('invalidCellRules は配列です');
   if (!['any-orientation', 'upper-triangle'].includes(cfg.selectionRule ?? 'any-orientation')) {
     err(`未対応の selectionRule "${cfg.selectionRule}"`);
   }
@@ -200,8 +237,23 @@ function validateTableQuestion(question, err) {
   const colValues = cfg.columns.map((c) => (typeof c === 'object' ? c.value ?? c.id : c));
   if (new Set(rowValues).size !== rowValues.length) err('行の値が重複しています');
   if (new Set(colValues).size !== colValues.length) err('列の値が重複しています');
+  for (const rule of cfg.invalidCellRules ?? []) {
+    if (!['row', 'column'].includes(rule.axis)) err(`invalidCellRules の axis が不正です: ${rule.axis}`);
+    const axisValues = rule.axis === 'row' ? rowValues : colValues;
+    if (!Array.isArray(rule.disallowValues) || rule.disallowValues.length === 0) err('invalidCellRules に disallowValues がありません');
+    for (const v of rule.disallowValues ?? []) {
+      if (!axisValues.includes(v)) err(`invalidCellRules に存在しない${rule.axis === 'row' ? '行' : '列'}の値 ${JSON.stringify(v)}`);
+    }
+  }
+  const invalidRef = (ref) => {
+    const r = ref[0];
+    const c = ref[1];
+    return (cfg.invalidCellPolicy === 'diagonal' && r === c)
+      || (cfg.invalidCellRules ?? []).some((rule) => (rule.disallowValues ?? []).includes(rule.axis === 'row' ? r : c));
+  };
   for (const ref of cfg.blankCells ?? []) {
     if (!rowValues.includes(ref[0]) || !colValues.includes(ref[1])) err(`blankCells に存在しないマス ${JSON.stringify(ref)}`);
+    else if (invalidRef(ref)) err(`blankCells に無効マス ${JSON.stringify(ref)} が含まれています`);
   }
   const hasFill = question.steps.some((s) => s.type === STEP_TYPES.FILL_TABLE);
   if (hasFill && !(cfg.blankCells ?? []).length) err('fill-table ステップには blankCells が必要です');

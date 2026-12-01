@@ -32,6 +32,13 @@ export const OPERATIONS = Object.freeze({
   countItem: (values, raw, condition, context) => raw.filter((id) => (
     id === condition.item || context?.itemsById?.[id]?.group === condition.item
   )).length,
+  // 指定した位置（0始まり）の項目（樹形図では項目ID、表では行・列の値）。例) 先頭が A
+  itemAt: (values, raw, condition) => {
+    if (!Number.isInteger(condition.index) || condition.index < 0 || condition.index >= raw.length) {
+      throw new Error(`itemAt の index が範囲外です: ${condition.index}`);
+    }
+    return raw[condition.index];
+  },
   same: (values) => values.every((v) => v === values[0]),
 });
 
@@ -110,6 +117,9 @@ export function validateCondition(condition, path = 'condition') {
   }
   if (condition.operation === 'countItem' && typeof condition.item !== 'string') {
     errors.push(`${path}.item: countItem には item（項目IDまたはグループ）が必要です`);
+  }
+  if (condition.operation === 'itemAt' && (!Number.isInteger(condition.index) || condition.index < 0)) {
+    errors.push(`${path}.index: itemAt には0以上の整数の index が必要です`);
   }
   return errors;
 }
