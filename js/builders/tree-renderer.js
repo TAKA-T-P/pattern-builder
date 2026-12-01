@@ -401,7 +401,7 @@ export class TreeView {
   }
 }
 
-/** スクロールしても見える階層の見出し（1枚目・2枚目…）。文字は倍率に関係なく読める大きさで表示 */
+/** 階層の見出し（1枚目・2枚目…）。図と一緒にスクロールする。文字は倍率に関係なく読める大きさで表示 */
 function buildStickyHeaders(layout, cfg, scale = 1) {
   const last = layout.columns[layout.columns.length - 1];
   return h('div', {

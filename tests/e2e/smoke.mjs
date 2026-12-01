@@ -210,7 +210,7 @@ async function scenarioTitleSetupHelp(browser) {
   await check('タイトル：トレーニング・あそびかたのみ表示、バージョン表記', async () => {
     const buttons = await page.locator('.title button').allTextContents();
     assert(buttons.length === 2, `ボタン数 ${buttons.length}`);
-    assert((await page.locator('.title__footer').textContent()).includes('Ver. 0.1.3'), 'バージョン');
+    assert((await page.locator('.title__footer').textContent()).includes('Ver. 0.1.4'), 'バージョン');
   });
   await check('あそびかた：6ページのスライド（前へ・次へ・閉じる・ページ番号）', async () => {
     await page.locator('[data-action="help"]').click();
@@ -357,6 +357,14 @@ async function scenarioTreeFree(browser, viewport, tag) {
     await assertInViewport(page, '[data-action="check"]', tag);
     await assertNoHorizontalOverflow(page, tag);
     await page.screenshot({ path: path.join(shotDir, `tree013-built-${tag}.png`) });
+    // 階層の見出しは上部に固定せず、図と一緒にスクロールする
+    const vp = page.locator('.work-viewport');
+    await vp.evaluate((el) => { el.scrollTop = 0; });
+    const y0 = await page.locator('.tree-headers__label').first().evaluate((e) => e.getBoundingClientRect().top);
+    await vp.evaluate((el) => { el.scrollTop = 200; });
+    const y1 = await page.locator('.tree-headers__label').first().evaluate((e) => e.getBoundingClientRect().top);
+    assert(Math.abs((y0 - y1) - 200) < 2, `見出しが図と一緒に動かない (${y0} → ${y1})`);
+    await vp.evaluate((el) => { el.scrollTop = 0; });
   });
   await check(`[${tag}] 誤った枝（同じ人の再使用・途中で終わる枝）→ 不正解の詳細フィードバック／追加してもスクロール位置を維持`, async () => {
     const st = await getRunState(page);
