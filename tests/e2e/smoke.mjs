@@ -222,7 +222,7 @@ async function scenarioTitleSetupHelp(browser) {
   await check('タイトル：トレーニング・あそびかたのみ表示、バージョン表記', async () => {
     const buttons = await page.locator('.title button').allTextContents();
     assert(buttons.length === 2, `ボタン数 ${buttons.length}`);
-    assert((await page.locator('.title__footer').textContent()).includes('Ver. 0.2.0'), 'バージョン');
+    assert((await page.locator('.title__footer').textContent()).includes('Ver. 0.2.1'), 'バージョン');
   });
   await check('あそびかた：8ページのスライド（前へ・次へ・閉じる・ページ番号）', async () => {
     await page.locator('[data-action="help"]').click();
@@ -386,6 +386,7 @@ async function scenarioTreeFill(browser) {
     await page.keyboard.press('0');
     await page.keyboard.press('7');
     assert((await page.locator('.numpad__value').textContent()) === '7', '先頭の0を整理');
+    assert((await page.locator('.panel [data-panel-action="close"]').textContent()) === '決定', '数を入れると「決定」');
     await page.keyboard.press('Backspace');
     assert((await page.locator('.numpad__value').textContent()) === '?', 'Backspace');
     await page.keyboard.press('5');
@@ -402,8 +403,20 @@ async function scenarioTreeFill(browser) {
   await check('解説：完成した樹形図とすべての結果を読み取り専用で表示', async () => {
     await page.locator('[data-action="explain"]').click();
     await page.waitForSelector('.explain .tree-svg');
+    // 解説の図も拡大・縮小できる
+    const figWidth = () => page.locator('.explain .tree-svg').evaluate((e) => e.getBoundingClientRect().width);
+    const w100 = await figWidth();
+    await page.locator('.modal [data-action="zoom-out"]').click();
+    assert(Math.abs((await figWidth()) - w100 * 0.75) < 3, '解説の図を縮小');
+    await page.locator('.modal [data-action="zoom-in"]').click();
+    await page.locator('.modal [data-action="zoom-in"]').click();
+    assert(Math.abs((await figWidth()) - w100 * 1.25) < 3, '解説の図を拡大');
+    await page.locator('.modal [data-action="zoom-fit"]').click();
+    const fig = await page.locator('.explain__figure').evaluate((el) => ({ sw: el.scrollWidth, cw: el.clientWidth, sh: el.scrollHeight, ch: el.clientHeight }));
+    assert(fig.sw <= fig.cw + 1 && fig.sh <= fig.ch + 1, `解説の図の全体表示 ${JSON.stringify(fig)}`);
+    await page.locator('.modal [data-action="zoom-fit"]').click();
     assert(await page.locator('.explain .outcome-chip').count() === 6, '6通りの結果');
-    assert(await page.locator('.explain [data-action]').count() === 0, '解説の図は操作できない');
+    assert(await page.locator('.explain__figure [data-action]').count() === 0, '解説の図は操作できない');
     await page.screenshot({ path: path.join(shotDir, 'explain-768x1024.png') });
     // 横長の画面では、左に図・右に解説文
     for (const [w, hgt] of [[1024, 768], [844, 390]]) {
@@ -1131,6 +1144,14 @@ async function scenarioResponsive(browser) {
         sw: el.scrollWidth, cw: el.clientWidth, sh: el.scrollHeight, ch: el.clientHeight,
       }));
       assert(fitTree.sw <= fitTree.cw + 1 && fitTree.sh <= fitTree.ch + 1, `${tag}: 全体表示で収まらない ${JSON.stringify(fitTree)}`);
+      // 全体表示で図の上に大きな空白を作らない（見出しの分だけ）。高さか幅のどちらかいっぱいに表示する
+      const fitGap = await page.evaluate(() => {
+        const vp = document.querySelector('.work-viewport').getBoundingClientRect();
+        const svg = document.querySelector('.tree-svg').getBoundingClientRect();
+        return { top: svg.top - vp.top, fillH: svg.height / vp.height, fillW: svg.width / vp.width };
+      });
+      assert(fitGap.top <= 36, `${tag}: 全体表示の上の空白 ${fitGap.top}px`);
+      assert(fitGap.fillH > 0.85 || fitGap.fillW > 0.9, `${tag}: 全体表示の図が小さい ${JSON.stringify(fitGap)}`);
       await assertNoHorizontalOverflow(page, `${tag} fit`);
       await page.screenshot({ path: path.join(shotDir, `play-tree013-fit-${tag}.png`) });
       await page.locator('[data-action="zoom-fit"]').click();

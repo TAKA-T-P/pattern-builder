@@ -743,3 +743,6 @@
 .help-chips.is-course .help-chip { border-color: var(--color-primary); color: var(--color-primary-dark); }
 .help-chips.is-wide { flex-wrap: wrap; justify-content: center; }
 .help-chips.is-wide .help-chip { width: auto; height: 36px; padding: 0 10px; font: 800 0.85rem var(--font-family); }
+/* 解説の図の倍率ボタン */
+.explain__zoom { display: flex; justify-content: flex-end; }
+.explain__zoom .zoom { margin-left: 0; }

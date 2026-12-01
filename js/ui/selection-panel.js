@@ -19,6 +19,8 @@ const REASON_TEXT = {
  * @param {function} p.onChoose
  * @param {Array<{label,onClick,variant,disabled,id}>} [p.actions]
  * @param {function} [p.onClose] 「閉じる」を表示する
+ * @param {string} [p.closeLabel] 「閉じる」の代わりの文字（例：数を入れたら「決定」）
+ * @param {string} [p.closeVariant] そのボタンの見た目（例：'primary'）
  * @param {'head'|'actions'} [p.closePlacement] 「閉じる」の位置。既定は 'actions'（下のボタン列の先頭）、'head' は見出しの右
  * @param {string} [p.message] 上限到達などの説明
  * @param {HTMLElement} [p.extra] テンキーなど追加の要素
@@ -39,7 +41,7 @@ export function renderSelectionPanel(p) {
 
   const closeInActions = p.onClose && p.closePlacement !== 'head';
   const actions = [
-    closeInActions ? { label: '閉じる', id: 'close', onClick: p.onClose } : null,
+    closeInActions ? { label: p.closeLabel ?? '閉じる', id: 'close', variant: p.closeVariant, onClick: p.onClose } : null,
     ...(p.actions ?? []),
   ].filter(Boolean);
   const showHead = p.title || p.subtitle || (p.onClose && !closeInActions);

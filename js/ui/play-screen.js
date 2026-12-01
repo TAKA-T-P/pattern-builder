@@ -654,6 +654,9 @@ export class PlayScreen {
         compact: true,
         onKey: (k) => this.onCountKey(k),
       })),
+      // 数を入れたら「決定」（テンキーを閉じて、答え合わせなどのボタンに戻る）。未入力のときは「閉じる」
+      closeLabel: this.run.answer.count === '' ? '閉じる' : '決定',
+      closeVariant: this.run.answer.count === '' ? undefined : 'primary',
       onClose: () => this.closePanel(),
     });
   }

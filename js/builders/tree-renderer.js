@@ -95,20 +95,25 @@ export class TreeView {
     else if (action === 'outcome') this.handlers.onOutcomeTap?.(id);
   }
 
-  /** 倍率 1 未満のとき、見出しの分の余白（paddingTop）を画面上で保つためのずれ */
+  /**
+   * 縮小したとき、階層の見出し（1枚目・2枚目…）と最初のノードが重ならないように図の上に足す余白（画面上のpx）。
+   * 見出しを表示しない倍率（40%未満）では余白を足さない（全体表示で図をできるだけ大きくするため）。
+   */
   topOffset(scale, layout = this.layout) {
-    return Math.max(0, (1 - scale) * layout.constants.paddingTop);
+    return Math.max(0, headerSpace(scale) - layout.constants.paddingTop * scale);
   }
 
-  /** 作業エリアに全体が収まる倍率 */
+  /** 作業エリアに全体が収まる倍率（上の余白も含めて収まるように、数回くり返して求める） */
   fitScale(layout) {
     const W = this.viewport.clientWidth - 8;
     const H = this.viewport.clientHeight - 4;
     if (W <= 0 || H <= 0) return 1;
-    const pt = layout.constants.paddingTop;
     const byWidth = W / layout.width;
-    const byHeight = layout.height > pt ? (H - pt) / (layout.height - pt) : 1;
-    return clampFitScale(Math.min(byWidth, byHeight));
+    let scale = Math.min(byWidth, H / layout.height);
+    for (let i = 0; i < 4; i += 1) {
+      scale = Math.min(byWidth, (H - this.topOffset(scale, layout)) / layout.height);
+    }
+    return clampFitScale(scale);
   }
 
   /**
@@ -222,7 +227,8 @@ export class TreeView {
     });
     svg.dataset.scale = String(scale);
     // 縮小しても見出し（1枚目・2枚目…）と最初のノードが重ならないよう、上の余白を画面上で保つ
-    if (scale < 1) svg.style.marginTop = `${Math.max(0, (1 - scale) * L.paddingTop)}px`;
+    const offset = Math.max(0, headerSpace(scale) - L.paddingTop * scale);
+    if (offset > 0) svg.style.marginTop = `${offset}px`;
     // 縮小時も「＋」を押しやすいよう、当たり判定を少し広げる（ノードと重ならない範囲）
     const plusHit = Math.min(L.plusHitRadius / Math.min(scale, 1), Math.max(L.plusHitRadius, L.branchGap - 2));
 
@@ -444,6 +450,17 @@ function buildStickyHeaders(layout, cfg, scale = 1) {
     class: 'tree-headers__label is-result',
     style: { left: `${(last.x + layout.nodeWidth / 2 + layout.constants.resultGap + layout.resultWidth / 2) * scale}px` },
   }, '結果') : null);
+}
+
+/**
+ * 階層の見出しに必要な高さ（画面上のpx）。見出しの文字は倍率に関係なく読める大きさなので、
+ * 倍率に応じて3段階の大きさ（通常・小・極小）、40%未満は非表示（buildStickyHeaders と対応）。
+ */
+export function headerSpace(scale) {
+  if (scale < 0.4) return 0;
+  if (scale < 0.6) return 24;
+  if (scale < 0.9) return 28;
+  return 34;
 }
 
 /** 読み取り専用の樹形図を描画する（解説・ヒント用） */

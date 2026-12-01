@@ -2,15 +2,34 @@
  * 問題全体の解説。既存の描画エンジンを読み取り専用で再利用する（画像ファイルは使わない）。
  * 全ステップ終了後にだけ表示する。
  */
-import { h } from '../utils/helpers.js';
+import { h, clearElement } from '../utils/helpers.js';
 import { createTreeFromOutcomes, getCompletedOutcomes } from '../builders/tree-builder.js';
-import { renderStaticTree, formatOutcome } from '../builders/tree-renderer.js';
+import { TreeView, formatOutcome } from '../builders/tree-renderer.js';
 import { buildTableModel, createTableState, getCanonicalSelection } from '../builders/table-builder.js';
-import { buildTable } from '../builders/table-renderer.js';
+import { TableView } from '../builders/table-renderer.js';
+import { defaultZoom, renderZoomControl } from './zoom-control.js';
 import { getCorrectTreeOutcomes } from '../core/answer-validator.js';
 import { computeTreeOutcomeSets, createItemContext } from '../core/question-validator.js';
 import { outcomeKey } from '../utils/combinatorics.js';
 import { STEP_TYPES } from '../config.js';
+
+/**
+ * 解説の図（樹形図・表）に、プレイ画面と同じ倍率ボタン（－・倍率・＋・全体）を付ける。
+ * 倍率は解説を開いている間だけ保持する（初期は100%）。
+ * @param {function} draw (zoom) => 表示した倍率
+ */
+function addZoomableFigure(visual, figure, draw) {
+  let zoom = defaultZoom();
+  const bar = h('div', { class: 'explain__zoom' });
+  const render = () => {
+    const scale = draw(zoom);
+    clearElement(bar);
+    bar.append(renderZoomControl({ zoom, scale, onChange: (z) => { zoom = z; render(); } }));
+  };
+  visual.append(bar, figure);
+  // 図の大きさ（「全体」の倍率）を正しく測るため、画面に置かれてから描画する
+  queueMicrotask(render);
+}
 
 export function buildExplanation(question) {
   const unit = question.countUnit ?? '通り';
@@ -33,8 +52,13 @@ export function buildExplanation(question) {
       tree.selectedOutcomeNodeIds = getCompletedOutcomes(tree).filter((o) => keys.has(outcomeKey(o.path))).map((o) => o.nodeId);
     }
     const figure = h('div', { class: 'explain__figure explain__figure--tree' });
-    visual.append(figure);
-    queueMicrotask(() => renderStaticTree(figure, tree, { items, treeConfig: cfg, ariaLabel: '正しい樹形図' }));
+    const view = new TreeView(figure);
+    addZoomableFigure(visual, figure, (zoom) => {
+      view.render(tree, {
+        items, treeConfig: cfg, ariaLabel: '正しい樹形図', mode: 'readonly', zoom,
+      });
+      return view.scale;
+    });
     const outcomes = getCompletedOutcomes(tree);
     const targetKeys = new Set(target.map(outcomeKey));
     body.append(h('div', { class: 'explain__label' }, hasCondition ? `すべての場合（${question.totalCount}通り）と、条件に合う場合（✓）` : `すべての場合（${question.totalCount}通り）`));
@@ -51,7 +75,12 @@ export function buildExplanation(question) {
       const keys = question.condition ? model.targetOutcomeKeys : model.validOutcomeKeys;
       for (const k of getCanonicalSelection(model, keys)) state.cells[k].isSelected = true;
     }
-    visual.append(h('div', { class: 'explain__figure explain__figure--table' }, buildTable(model, state, { mode: 'readonly', revealAll: true })));
+    const figure = h('div', { class: 'explain__figure explain__figure--table' });
+    const view = new TableView(figure);
+    addZoomableFigure(visual, figure, (zoom) => {
+      view.render(model, state, { mode: 'readonly', revealAll: true, zoom });
+      return view.scale;
+    });
     if (usesSelection) {
       visual.append(h('div', { class: 'explain__label' }, question.condition ? '✓ は条件に合うマス' : '✓ は数えるマス'));
     }
