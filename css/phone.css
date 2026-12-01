@@ -68,6 +68,7 @@
   }
   .play .play-info { gap: 6px; }
   .play .play-controls { gap: 6px; }
+  .play .play-side { gap: 6px; }
   .play .play-work { padding-bottom: calc(6px + var(--safe-bottom)); }
   .play .play-actions { padding: 6px 0 calc(6px + var(--safe-bottom)); }
 

@@ -10,7 +10,7 @@ import {
   ADD_BLOCK_REASONS, ROOT_ID, addNode, canAddChild, canEditNode, getBlankNodeIds, getChoiceStates,
   getDescendantIds, removeNode, toggleOutcomeSelection, traverse, updateNode,
 } from '../builders/tree-builder.js';
-import { TreeView, findNodesByPaths } from '../builders/tree-renderer.js';
+import { GHOST_ID, TreeView, findNodesByPaths } from '../builders/tree-renderer.js';
 import { TableView } from '../builders/table-renderer.js';
 import {
   findCellKeyByValues, getFillChoices, getFillInputType, getSelectedCellKeys, getUnfilledCellKeys,
@@ -122,6 +122,8 @@ export class PlayScreen {
           type: 'button', class: 'btn btn--ghost btn--icon play-header__help', 'aria-label': 'あそびかた', onClick: () => openHelp(this.opts.screens),
         }, '？')),
       h('main', { class: 'play-body' },
+        // 右側の列（問題文・説明・パネル・ヒント・テンキー・正解表示）は、まとめて1つのスクロール領域にする
+        this.sideEl = h('div', { class: 'play-side' },
         h('div', { class: 'play-info' },
           this.stepsEl,
           this.qcardEl = h('section', { class: 'qcard', 'aria-labelledby': 'qcard-label' },
@@ -136,8 +138,8 @@ export class PlayScreen {
               }, '×')),
             h('p', { class: 'qcard__text' }, q.question)),
           this.instructionEl),
+        this.controlsEl),
         this.workEl,
-        this.controlsEl,
         this.actionsEl));
 
     if (q.type === 'tree') {
@@ -329,6 +331,8 @@ export class PlayScreen {
         deletePreviewId: mode === 'free' && this.ui.activeNodeId && getDescendantIds(tree, this.ui.activeNodeId).length > 0
           ? this.ui.activeNodeId : null,
         hintNodeIds: hintIds,
+        // 枝の追加中は、追加される場所に空欄の枠を表示する
+        ghostParentId: this.isAddingBranch() && canAddChild(tree, this.ui.activeParentId).ok ? this.ui.activeParentId : null,
         zoom,
         blockedPlusIds: blocked,
         ariaLabel: `${this.question.outcomeNoun ?? ''}の樹形図`,
@@ -366,7 +370,9 @@ export class PlayScreen {
     if (fb && !fb.hidden) parts.push(this.renderFeedbackCard(fb));
     if (this.ui.notice) parts.push(h('div', { class: 'notice', role: 'status' }, this.ui.notice));
     const panel = this.buildPanel();
-    if (panel) parts.push(panel);
+    // 枝を追加するパネルは、画面右下（操作ボタンの場所）に一時的に置く（renderActions で表示）
+    this.footerPanel = panel && this.isAddingBranch() ? panel : null;
+    if (panel && !this.footerPanel) parts.push(panel);
     if (this.stepType === STEP_TYPES.COUNT_OUTCOMES) parts.push(this.buildCountPad());
     if (this.ui.hintOpen) {
       parts.push(renderHintCard({
@@ -388,7 +394,8 @@ export class PlayScreen {
     // パネルやテンキーが新しく開いたときは、画面外にあれば見える位置までスクロールする（縦向きのスマートフォン向け）
     const target = panel ? `panel:${this.ui.activeNodeId ?? this.ui.activeParentId ?? this.ui.activeCellKey}`
       : (this.stepType === STEP_TYPES.COUNT_OUTCOMES ? `count:${this.run.stepIndex}` : null);
-    if (target && target !== this.lastRevealed) {
+    this.revealPanel = target && target !== this.lastRevealed;
+    if (this.revealPanel && !this.footerPanel) {
       const el = this.controlsEl.querySelector('.panel, .count-card');
       el?.classList.add('is-new'); // 開いたときだけ表示アニメーション（再描画のたびには動かさない）
       requestAnimationFrame(() => el?.scrollIntoView?.({ block: 'nearest' }));
@@ -460,6 +467,13 @@ export class PlayScreen {
       });
     }
     clearElement(this.actionsEl);
+    this.actionsEl.classList.toggle('has-panel', Boolean(this.footerPanel));
+    if (this.footerPanel) {
+      // 枝の追加中は、ヒント・答え合わせなどのボタンの代わりに選択パネルを表示する（「閉じる」で元に戻る）
+      if (this.revealPanel) this.footerPanel.classList.add('is-new');
+      this.actionsEl.append(this.footerPanel);
+      return;
+    }
     if (editable && !avail.ok) this.actionsEl.append(h('p', { class: 'play-actions__reason' }, avail.reason));
     this.actionsEl.append(
       h('div', { class: 'play-actions__row' },
@@ -486,6 +500,13 @@ export class PlayScreen {
     if (this.question.type === 'tree') return this.buildTreePanel();
     if (this.stepType === STEP_TYPES.FILL_TABLE && this.ui.activeCellKey) return this.buildTablePanel();
     return null;
+  }
+
+  /** 自由作成で、枝の追加先（「＋」）を選んでいる状態か */
+  isAddingBranch() {
+    return this.question.type === 'tree' && this.run.isEditable && this.stepType === STEP_TYPES.BUILD_TREE
+      && this.treeMode() === 'free' && !this.ui.activeNodeId
+      && Boolean(this.ui.activeParentId && this.run.answer.tree.nodes[this.ui.activeParentId]);
   }
 
   choiceView(states, selectedId) {
@@ -544,11 +565,12 @@ export class PlayScreen {
       const check = canAddChild(tree, parent.id);
       const parentLabel = parent.id === ROOT_ID ? null : this.items[parent.itemId]?.label;
       const nextTarget = this.findNextEmptyParent(parent.id);
+      // 見出しの文は出さず、樹形図の中の空欄の枠（追加される場所）で示す。名前は読み上げ用に残す
       return renderSelectionPanel({
-        title: parentLabel
-          ? `「${parentLabel}」の次（${this.levelLabel(parent.depth)}）を選ぼう`
-          : `${this.levelLabel(0)}を選ぼう`,
-        subtitle: '続けてタップすると、同じところに枝が増えるよ',
+        ariaLabel: parentLabel
+          ? `「${parentLabel}」の次（${this.levelLabel(parent.depth)}）を選ぶ`
+          : `${this.levelLabel(0)}を選ぶ`,
+        closePlacement: 'actions',
         message: check.ok ? null : ADD_BLOCK_REASONS[check.reason],
         choices: this.choiceView(states, null).map((c) => ({ ...c, disabled: c.disabled || !check.ok })),
         onChoose: (itemId) => this.addChild(parent.id, itemId),
@@ -655,6 +677,7 @@ export class PlayScreen {
     if (check.ok || check.reason === 'max-children' || check.reason === 'max-nodes') {
       this.ui.activeParentId = id;
       this.ui.activeNodeId = null;
+      this.ui.scrollToId = GHOST_ID;
     }
     this.render();
   }
@@ -669,7 +692,7 @@ export class PlayScreen {
     this.ui.activeParentId = id;
     this.ui.activeNodeId = null;
     this.ui.notice = null;
-    if (scroll) this.ui.scrollToId = id;
+    if (scroll) this.ui.scrollToId = GHOST_ID;
     this.render();
   }
 
@@ -698,6 +721,7 @@ export class PlayScreen {
       return r.ok;
     });
     this.ui.notice = reason ? ADD_BLOCK_REASONS[reason] : null;
+    this.ui.scrollToId = GHOST_ID; // 次に追加される場所（空欄の枠）が見えるように
     this.render();
   }
 

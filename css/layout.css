@@ -113,6 +113,8 @@
   scroll-padding-bottom: 96px;
 }
 
+/* 1列のときは中身（問題文・パネル）をそれぞれ grid に並べる。2列のときは右の列として1つにまとめてスクロール */
+.play-side { display: contents; }
 .play-info { grid-area: info; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .play-work { grid-area: work; min-width: 0; min-height: 0; }
 .play-controls { grid-area: controls; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
@@ -141,13 +143,24 @@
     overflow: hidden;
     grid-template-columns: minmax(0, 1fr) clamp(300px, 34vw, 420px);
     grid-template-areas:
-      "work info"
-      "work controls"
+      "work side"
       "work actions";
-    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-rows: minmax(0, 1fr) auto;
     column-gap: 14px;
     row-gap: 10px;
     padding: 12px 14px 0;
+  }
+
+  .play-side {
+    grid-area: side;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-bottom: 4px;
   }
 
   .play-info .qcard__text {
@@ -156,17 +169,7 @@
 
   .play-info,
   .play-controls {
-    overflow-y: auto;
-    min-height: 0;
-  }
-
-  .play-controls {
-    align-content: start;
-    padding-bottom: 4px;
-  }
-
-  .play-controls.is-empty {
-    display: flex;
+    flex: none;
   }
 
   .play-work {

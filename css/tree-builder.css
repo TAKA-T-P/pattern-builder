@@ -80,6 +80,24 @@
 }
 .tree-node.is-blank .tree-node__label { fill: var(--color-hint-dark); }
 .tree-node.is-tappable { cursor: pointer; }
+/* 枝の追加先を示す空欄の枠（選択中の「＋」と同じ青） */
+.tree-node.is-ghost { pointer-events: none; }
+.tree-node.is-ghost .tree-node__box {
+  fill: var(--color-selected-light);
+  stroke: var(--color-selected);
+  stroke-width: 2.5;
+  stroke-dasharray: 6 4;
+  animation: ghost-pulse 1.4s ease-in-out infinite;
+}
+.tree-node.is-ghost .tree-node__label { fill: var(--color-selected); }
+.tree-edge.is-ghost { stroke: var(--color-selected); stroke-dasharray: 5 5; }
+@keyframes ghost-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tree-node.is-ghost .tree-node__box { animation: none; }
+}
 .tree-node.is-tappable:hover .tree-node__box { stroke-width: 3; }
 .tree-node.is-active .tree-node__box,
 .tree-node.is-active-parent .tree-node__box {

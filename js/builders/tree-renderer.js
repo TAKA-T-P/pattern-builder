@@ -30,6 +30,21 @@ export function measureTree(items, treeConfig) {
   return { nodeWidth, resultWidth };
 }
 
+/** 枝の追加先に表示する空欄の枠（描画だけに使う仮のノード。解答状態には入れない） */
+export const GHOST_ID = '__ghost__';
+
+function withGhost(state, parentId) {
+  const parent = parentId && state.nodes[parentId];
+  if (!parent || parent.depth >= state.maxDepth) return state;
+  const ghost = {
+    id: GHOST_ID, parentId, depth: parent.depth + 1, itemId: null, isFixed: false, isGhost: true, children: [],
+  };
+  return {
+    ...state,
+    nodes: { ...state.nodes, [parentId]: { ...parent, children: [...parent.children, GHOST_ID] }, [GHOST_ID]: ghost },
+  };
+}
+
 export function formatOutcome(path, items, joiner = '') {
   return path.map((id) => (id === null ? '？' : items[id]?.label ?? id)).join(joiner);
 }
@@ -101,10 +116,12 @@ export class TreeView {
    * @param {object} o 表示オプション
    *   items, treeConfig, mode ('fill'|'free'|'select'|'readonly'),
    *   activeNodeId, activeParentId, anchorId, focusTopIds, deletePreviewId,
-   *   hintNodeIds(Set), zoom({level, fit}), blockedPlusIds(Set), ariaLabel
+   *   hintNodeIds(Set), zoom({level, fit}), blockedPlusIds(Set), ariaLabel,
+   *   ghostParentId（枝の追加先。そこに空欄の枠を表示する）
    */
-  render(state, o) {
+  render(answerState, o) {
     this.options = o;
+    const state = withGhost(answerState, o.ghostParentId);
     const items = o.items;
     const cfg = o.treeConfig;
     const { nodeWidth, resultWidth } = measureTree(items, cfg);
@@ -264,7 +281,7 @@ export class TreeView {
       for (const cid of node.children) {
         const c = layout.nodes[cid];
         edges.append(s('line', {
-          class: `tree-edge ${selectedPath.has(cid) ? 'is-selected' : ''}`,
+          class: `tree-edge ${selectedPath.has(cid) ? 'is-selected' : ''} ${cid === GHOST_ID ? 'is-ghost' : ''}`,
           x1: branch.x, y1: branch.y, x2: c.x - w / 2, y2: c.y,
         }));
       }
@@ -285,6 +302,18 @@ export class TreeView {
         });
         g.append(s('circle', { r: L.rootRadius }));
         g.append(s('text', { class: 'tree-root__label', y: L.rootRadius + 16, 'text-anchor': 'middle' }, 'スタート'));
+        nodesGroup.append(g);
+        continue;
+      }
+      if (node.isGhost) {
+        // 追加される場所を示す空欄の枠（タップの対象にはしない）
+        const g = s('g', { class: 'tree-node is-ghost', transform: `translate(${p.x} ${p.y})`, 'aria-hidden': 'true' });
+        g.append(s('rect', {
+          class: 'tree-node__box', x: -w / 2, y: -hh, width: w, height: layout.nodeHeight, rx: 10,
+        }));
+        g.append(s('text', {
+          class: 'tree-node__label', y: 1, 'text-anchor': 'middle', 'dominant-baseline': 'central',
+        }, '？'));
         nodesGroup.append(g);
         continue;
       }
@@ -341,7 +370,7 @@ export class TreeView {
     const resultsGroup = s('g', { class: 'tree-results' });
     for (const [id, r] of Object.entries(layout.results)) {
       const node = state.nodes[id];
-      if (node.children.length > 0) continue;
+      if (node.children.length > 0 || node.isGhost) continue;
       const path = getNodePath(state, id);
       const complete = path.every((x) => x !== null);
       const selected = selectedLeaves.has(id);

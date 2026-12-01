@@ -12,12 +12,14 @@ const REASON_TEXT = {
 
 /**
  * @param {object} p
- * @param {string} p.title
+ * @param {string} [p.title] 見出し（省略すると見出しの行を出さない）
+ * @param {string} [p.ariaLabel] パネルの名前（読み上げ用。省略時は title）
  * @param {string} [p.subtitle]
  * @param {Array<{id,label,color,disabled,reason,selected}>} p.choices
  * @param {function} p.onChoose
  * @param {Array<{label,onClick,variant,disabled,id}>} [p.actions]
- * @param {function} [p.onClose] 見出しの右に「閉じる」を表示する
+ * @param {function} [p.onClose] 「閉じる」を表示する（既定は見出しの右）
+ * @param {'head'|'actions'} [p.closePlacement] 'actions' なら「閉じる」を下のボタン列の先頭に置く
  * @param {string} [p.message] 上限到達などの説明
  * @param {HTMLElement} [p.extra] テンキーなど追加の要素
  */
@@ -35,19 +37,26 @@ export function renderSelectionPanel(p) {
   h('span', { class: 'choice__label' }, c.label),
   c.disabled && c.reason ? h('span', { class: 'choice__reason' }, REASON_TEXT[c.reason] ?? '') : null));
 
-  return h('section', { class: 'panel', 'aria-label': p.title },
-    h('div', { class: 'panel__head' },
+  const closeInActions = p.onClose && p.closePlacement === 'actions';
+  const actions = [
+    closeInActions ? { label: '閉じる', id: 'close', onClick: p.onClose } : null,
+    ...(p.actions ?? []),
+  ].filter(Boolean);
+  const showHead = p.title || p.subtitle || (p.onClose && !closeInActions);
+
+  return h('section', { class: 'panel', 'aria-label': p.ariaLabel ?? p.title },
+    showHead ? h('div', { class: 'panel__head' },
       h('div', { class: 'panel__heading' },
-        h('div', { class: 'panel__title' }, p.title),
+        p.title ? h('div', { class: 'panel__title' }, p.title) : null,
         p.subtitle ? h('div', { class: 'panel__subtitle' }, p.subtitle) : null),
-      p.onClose ? h('button', {
+      p.onClose && !closeInActions ? h('button', {
         type: 'button', class: 'btn btn--small btn--ghost panel__close', dataset: { panelAction: 'close' }, onClick: p.onClose,
-      }, '閉じる') : null),
+      }, '閉じる') : null) : null,
     p.message ? h('div', { class: 'panel__message', role: 'alert' }, p.message) : null,
     choiceButtons.length ? h('div', { class: 'panel__choices' }, choiceButtons) : null,
     p.extra ?? null,
-    (p.actions ?? []).length
-      ? h('div', { class: 'panel__actions' }, p.actions.map((a) => h('button', {
+    actions.length
+      ? h('div', { class: 'panel__actions' }, actions.map((a) => h('button', {
         type: 'button',
         class: `btn btn--small ${a.variant ? `btn--${a.variant}` : 'btn--ghost'}`,
         disabled: a.disabled,

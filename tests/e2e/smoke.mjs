@@ -153,7 +153,12 @@ async function buildTreeByTaps(page, { useNextButton = false } = {}) {
       if (n.depth >= tree.maxDepth || n.children.length > 0) return false;
       return id === 'root' || n.itemId !== null;
     });
-    if (!parentId) return;
+    if (!parentId) {
+      // 作り終えたらパネルを閉じる（開いている間は答え合わせボタンが隠れる）
+      const close = page.locator('.panel [data-panel-action="close"]');
+      if (await close.count()) await close.click();
+      return;
+    }
     if (!(useNextButton && st.ui.activeParentId === parentId)) {
       await page.locator(`[data-action="plus"][data-id="${parentId}"]`).click();
     }
@@ -162,7 +167,12 @@ async function buildTreeByTaps(page, { useNextButton = false } = {}) {
     }
     if (useNextButton) {
       const next = page.locator('[data-panel-action="next-plus"]');
-      if (await next.count()) await next.click();
+      if (await next.count()) {
+        // 「閉じる」は「次の「＋」へ」の左隣
+        const order = await page.locator('.panel__actions button').evaluateAll((els) => els.map((e) => e.dataset.panelAction));
+        assert(order.indexOf('close') === order.indexOf('next-plus') - 1, `ボタンの順 ${order}`);
+        await next.click();
+      }
     }
   }
   throw new Error('樹形図の作成が終わりません');
@@ -210,7 +220,7 @@ async function scenarioTitleSetupHelp(browser) {
   await check('タイトル：トレーニング・あそびかたのみ表示、バージョン表記', async () => {
     const buttons = await page.locator('.title button').allTextContents();
     assert(buttons.length === 2, `ボタン数 ${buttons.length}`);
-    assert((await page.locator('.title__footer').textContent()).includes('Ver. 0.1.4'), 'バージョン');
+    assert((await page.locator('.title__footer').textContent()).includes('Ver. 0.1.5'), 'バージョン');
   });
   await check('あそびかた：6ページのスライド（前へ・次へ・閉じる・ページ番号）', async () => {
     await page.locator('[data-action="help"]').click();
@@ -335,6 +345,17 @@ async function scenarioTreeFill(browser) {
     assert(await page.locator('.explain .outcome-chip').count() === 6, '6通りの結果');
     assert(await page.locator('.explain [data-action]').count() === 0, '解説の図は操作できない');
     await page.screenshot({ path: path.join(shotDir, 'explain-768x1024.png') });
+    // 横長の画面では、左に図・右に解説文
+    for (const [w, hgt] of [[1024, 768], [844, 390]]) {
+      await page.setViewportSize({ width: w, height: hgt });
+      await page.waitForTimeout(100);
+      const fig = await page.locator('.explain__visual').boundingBox();
+      const body = await page.locator('.explain__body').boundingBox();
+      assert(fig.x + fig.width <= body.x + 1 && Math.abs(fig.y - body.y) < 4, `${w}x${hgt}: 図が左・文が右になっていない`);
+      await assertInViewport(page, '.modal--explain .modal__actions .btn', `${w}x${hgt} 解説のとじる`);
+      await page.screenshot({ path: path.join(shotDir, `explain-${w}x${hgt}.png`) });
+    }
+    await page.setViewportSize({ width: 768, height: 1024 });
     await page.keyboard.press('Escape');
     await page.locator('[data-action="next-question"]').click();
     await page.waitForSelector('.screen--play[data-question-id="tree-002"]');
@@ -365,6 +386,32 @@ async function scenarioTreeFree(browser, viewport, tag) {
     const y1 = await page.locator('.tree-headers__label').first().evaluate((e) => e.getBoundingClientRect().top);
     assert(Math.abs((y0 - y1) - 200) < 2, `見出しが図と一緒に動かない (${y0} → ${y1})`);
     await vp.evaluate((el) => { el.scrollTop = 0; });
+  });
+  await check(`[${tag}] 枝の追加パネル：見出しの文なし・下部に表示・「閉じる」は「次の＋へ」の左・追加先に空欄の枠`, async () => {
+    const st = await getRunState(page);
+    const a = st.tree.nodes.root.children[0];
+    await page.locator(`[data-action="plus"][data-id="${a}"]`).click();
+    await page.waitForSelector('.play-actions .panel');
+    assert(await page.locator('.panel__title').count() === 0, '見出しの文を表示しない');
+    assert(await page.locator('[data-action="check"]').count() === 0 && await page.locator('[data-action="hint"]').count() === 0, '答え合わせ・ヒントを隠す');
+    const labels = await page.locator('.panel__actions button').evaluateAll((els) => els.map((e) => e.dataset.panelAction));
+    assert(labels[0] === 'close', `「閉じる」が先頭（左）にない ${labels}`);
+    // 空欄の枠は、選んだ親の子の最後に表示される
+    const ghost = page.locator('.tree-node.is-ghost');
+    assert(await ghost.count() === 1, '空欄の枠');
+    const lastChild = st.tree.nodes[a].children.at(-1);
+    const gy = await ghost.evaluate((e) => e.getBoundingClientRect().top);
+    const cy = await page.locator(`.tree-node[data-id="${lastChild}"]`).evaluate((e) => e.getBoundingClientRect().top);
+    const gx = await ghost.evaluate((e) => e.getBoundingClientRect().left);
+    const cx = await page.locator(`.tree-node[data-id="${lastChild}"]`).evaluate((e) => e.getBoundingClientRect().left);
+    assert(gy > cy && Math.abs(gx - cx) < 2, `空欄の枠の位置 (${cx},${cy}) → (${gx},${gy})`);
+    await page.screenshot({ path: path.join(shotDir, `tree013-ghost-${tag}.png`) });
+    // 枠は解答状態に含めない
+    const after = await getRunState(page);
+    assert(JSON.stringify(after.tree) === JSON.stringify(st.tree), '解答状態は変わらない');
+    await page.locator('.panel [data-panel-action="close"]').click();
+    assert(await page.locator('.tree-node.is-ghost').count() === 0, '閉じると枠は消える');
+    assert(await page.locator('[data-action="check"]').count() === 1, '閉じると答え合わせが戻る');
   });
   await check(`[${tag}] 誤った枝（同じ人の再使用・途中で終わる枝）→ 不正解の詳細フィードバック／追加してもスクロール位置を維持`, async () => {
     const st = await getRunState(page);
@@ -500,7 +547,7 @@ async function scenarioTreeFree(browser, viewport, tag) {
       for (const k of keys) {
         const visible = await page.locator(`.count-card .numpad__key[data-key="${k.key}"]`).evaluate((el) => {
           const r = el.getBoundingClientRect();
-          const c = el.closest('.play-controls').getBoundingClientRect();
+          const side = el.closest('.play-side'); const c = getComputedStyle(side).display === 'contents' ? { top: 0, bottom: window.innerHeight } : side.getBoundingClientRect();
           return r.top >= c.top - 1 && r.bottom <= c.bottom + 1 && r.bottom <= window.innerHeight;
         });
         assert(visible, `キー ${k.key} がスクロールしないと見えない`);
@@ -780,24 +827,30 @@ async function scenarioResponsive(browser) {
       });
       await page.waitForTimeout(150); // パネルの自動スクロールを待つ
       await assertNoHorizontalOverflow(page, `${tag} play`);
-      await assertInViewport(page, '[data-action="check"]', `${tag} play`);
       await assertInViewport(page, '.panel', `${tag} panel`);
+      for (const sel of ['.panel [data-choice="A"]', '.panel [data-panel-action="close"]']) await assertInViewport(page, sel, `${tag} ${sel}`);
       await assertTreeNodesDoNotOverlap(page);
       const vp = await page.locator('.work-viewport').boundingBox();
       assert(vp.height >= 200, `${tag}: 樹形図エリアが低すぎる (${vp.height})`);
       await page.screenshot({ path: path.join(shotDir, `play-tree013-${tag}.png`) });
-      // 選択パネル（スクロール領域内で見えている部分）が「答え合わせ」ボタンや樹形図エリアと重ならない
-      const panel = await page.locator('.panel').evaluate((el) => {
-        const r = el.getBoundingClientRect();
-        const c = el.closest('.play-controls').getBoundingClientRect();
-        const top = Math.max(r.top, c.top);
-        const bottom = Math.min(r.bottom, c.bottom);
-        return { x: r.x, y: top, width: r.width, height: Math.max(0, bottom - top) };
+      // 2列表示では、右の列（問題文・説明・パネル類）が1つのスクロール領域になっている
+      const sideInfo = await page.evaluate(() => {
+        const side = document.querySelector('.play-side');
+        const cs = getComputedStyle(side);
+        const own = (sel) => getComputedStyle(document.querySelector(sel)).overflowY;
+        return { display: cs.display, overflow: cs.overflowY, info: own('.play-info'), controls: own('.play-controls') };
       });
-      assert(panel.height >= 100, `${tag}: パネルの見えている高さが小さい (${panel.height})`);
-      const actions = await page.locator('.play-actions__row').boundingBox();
-      assert(panel.y + panel.height <= actions.y + 1 || panel.x + panel.width <= actions.x + 1 || actions.x + actions.width <= panel.x + 1, `${tag}: パネルと操作ボタンが重なる`);
+      if (sideInfo.display !== 'contents') {
+        assert(sideInfo.overflow === 'auto' && sideInfo.info === 'visible' && sideInfo.controls === 'visible', `${tag}: 右の列のスクロール ${JSON.stringify(sideInfo)}`);
+      }
+      // 枝を追加するパネルは画面下（操作ボタンの場所）に表示し、その間は答え合わせなどのボタンを隠す
+      assert(await page.locator('.play-actions .panel').count() === 1, `${tag}: パネルが下部にない`);
+      assert(await page.locator('[data-action="check"]').count() === 0, `${tag}: パネル表示中に答え合わせボタンがある`);
+      const panel = await page.locator('.panel').boundingBox();
       assert(panel.y >= vp.y + vp.height - 1 || panel.x >= vp.x + vp.width - 1, `${tag}: パネルが樹形図に重なる`);
+      await page.locator('.panel [data-panel-action="close"]').click();
+      await assertInViewport(page, '[data-action="check"]', `${tag} 閉じた後の答え合わせ`);
+      await page.evaluate(() => { const { play } = window.__patternBuilder; play.ui.activeParentId = 'root'; play.render(); });
       // 倍率ボタンが画面内にあり、「全体」で樹形図がエリアに収まる
       await assertInViewport(page, '[data-action="zoom-fit"]', `${tag} 全体ボタン`);
       await page.locator('[data-action="zoom-fit"]').click();
@@ -819,15 +872,15 @@ async function scenarioResponsive(browser) {
       await assertInViewport(page, '[data-panel-action="enter"]', `${tag} 入力ボタン`);
       const enterVisible = await page.locator('[data-panel-action="enter"]').evaluate((el) => {
         const r = el.getBoundingClientRect();
-        const c = el.closest('.play-controls').getBoundingClientRect();
+        const side = el.closest('.play-side'); const c = getComputedStyle(side).display === 'contents' ? { top: 0, bottom: window.innerHeight } : side.getBoundingClientRect();
         return r.top >= c.top - 1 && r.bottom <= c.bottom + 1;
       });
-      assert(enterVisible, `${tag}: 入力ボタンがパネルのスクロール領域外`);
+      assert(enterVisible, `${tag}: 入力ボタンが右の列のスクロール領域外`);
       if (height <= 500) {
         // スマートフォン横向き：テンキーの全キーがスクロールせずに見える
         const keysVisible = await page.locator('.panel .numpad__key').evaluateAll((els) => els.every((el) => {
           const r = el.getBoundingClientRect();
-          const c = el.closest('.play-controls').getBoundingClientRect();
+          const side = el.closest('.play-side'); const c = getComputedStyle(side).display === 'contents' ? { top: 0, bottom: window.innerHeight } : side.getBoundingClientRect();
           return r.top >= c.top - 1 && r.bottom <= c.bottom + 1 && r.bottom <= window.innerHeight;
         }));
         assert(keysVisible, `${tag}: テンキーのキーがスクロールしないと見えない`);
