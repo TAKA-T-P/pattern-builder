@@ -13,7 +13,7 @@ import { generateTreeOutcomes, filterOutcomes } from '../js/utils/combinatorics.
 import { buildTableModel } from '../js/builders/table-builder.js';
 import { createTreeFromSpec, getBlankNodeIds } from '../js/builders/tree-builder.js';
 
-// 実装指示書 15章の表（全場合・答え）
+// 実装指示書の表（全場合・答え）。第1段階15章の30問＋第2段階16章の18問
 const SPEC = {
   'tree-001': [6, 6], 'tree-002': [6, 6], 'tree-003': [4, 4], 'tree-004': [6, 6], 'tree-005': [6, 6],
   'tree-006': [6, 6], 'tree-007': [12, 12], 'tree-008': [8, 8], 'tree-009': [6, 2], 'tree-010': [9, 9],
@@ -21,15 +21,32 @@ const SPEC = {
   'table-001': [36, 6], 'table-002': [36, 5], 'table-003': [36, 6], 'table-004': [6, 6], 'table-005': [6, 6],
   'table-006': [36, 8], 'table-007': [36, 27], 'table-008': [36, 6], 'table-009': [10, 10], 'table-010': [12, 12],
   'table-011': [36, 15], 'table-012': [36, 15], 'table-013': [36, 7], 'table-014': [36, 8], 'table-015': [36, 12],
+  // 第2段階 16章
+  'tree-016': [3, 3], 'tree-017': [6, 6], 'tree-018': [4, 4], 'tree-019': [10, 10], 'tree-020': [4, 4],
+  'tree-021': [9, 7], 'tree-022': [10, 10], 'tree-023': [12, 12], 'tree-024': [24, 12],
+  'table-016': [3, 3], 'table-017': [6, 6], 'table-018': [4, 2], 'table-019': [9, 9], 'table-020': [10, 10],
+  'table-021': [6, 6], 'table-022': [9, 7], 'table-023': [15, 10], 'table-024': [12, 3],
+};
+
+// 大カテゴリ（設定画面で使う）と対象学年
+const GROUPS = {
+  permutation: ['tree-001', 'tree-006', 'tree-007', 'table-017'],
+  number: ['tree-002', 'tree-009', 'tree-011', 'tree-012', 'tree-015', 'tree-021', 'tree-024', 'table-019', 'table-022', 'table-024'],
+  people: ['tree-005', 'tree-013', 'table-010'],
+  menu: ['tree-004', 'tree-010', 'tree-018', 'tree-023', 'table-004'],
+  combination: ['tree-016', 'tree-017', 'tree-019', 'tree-020', 'tree-022', 'table-005', 'table-016', 'table-020'],
+  match: ['table-009', 'table-021', 'table-023'],
+  coin: ['tree-003', 'tree-008', 'tree-014', 'table-018'],
+  dice: ['table-001', 'table-002', 'table-003', 'table-006', 'table-007', 'table-008', 'table-011', 'table-012', 'table-013', 'table-014', 'table-015'],
 };
 
 const all = loadAllQuestions();
 
-test('固定問題30問（各形式・各難易度5問ずつ）が搭載されている', () => {
-  assert.equal(all.length, 30);
+test('固定問題48問（各形式・各難易度8問ずつ）が搭載されている', () => {
+  assert.equal(all.length, 48);
   for (const type of ['tree', 'table']) {
     for (const d of [1, 2, 3]) {
-      assert.equal(all.filter((q) => q.type === type && q.difficulty === d).length, 5, `${type} ★${d}`);
+      assert.equal(all.filter((q) => q.type === type && q.difficulty === d).length, 8, `${type} ★${d}`);
     }
   }
   assert.deepEqual(all.map((q) => q.id).sort(), Object.keys(SPEC).sort());
@@ -39,10 +56,50 @@ test('問題IDが重複していない・全問題がデータ検証を通過す
   assert.equal(new Set(all.map((q) => q.id)).size, all.length);
   const { validQuestions, errors } = validateQuestionSet(all);
   assert.deepEqual(errors, []);
-  assert.equal(validQuestions.length, 30);
+  assert.equal(validQuestions.length, 48);
 });
 
-test('全場合の数・答えが実装指示書15章の値と一致する', () => {
+test('学年・大カテゴリの分類（既存30問のIDは変えず、categoryGroup で分類）', () => {
+  const expected = Object.fromEntries(Object.entries(GROUPS).flatMap(([g, ids]) => ids.map((id) => [id, g])));
+  assert.equal(Object.keys(expected).length, 48);
+  for (const q of all) {
+    assert.equal(q.categoryGroup, expected[q.id], q.id);
+    const juniorOnly = ['coin', 'dice'].includes(q.categoryGroup);
+    assert.deepEqual(q.grade, juniorOnly ? ['junior2'] : ['elementary6', 'junior2'], `${q.id} grade`);
+    assert.ok(typeof q.category === 'string' && q.category.length > 0, `${q.id} category（個別カテゴリ）`);
+  }
+});
+
+test('第2段階の固定問題：組み合わせの樹形図の整理方法・初期状態', () => {
+  const byId = Object.fromEntries(all.map((q) => [q.id, q]));
+  for (const id of ['tree-016', 'tree-017']) assert.equal(byId[id].treeConfig.combinationRule, 'ascending', id);
+  assert.equal(byId['tree-022'].treeConfig.combinationRule, 'any-orientation');
+  assert.equal(byId['tree-022'].treeConfig.initialTree.length, 0, 'tree-022 はスタートのみ');
+  // tree-019・020：第1階層は正解の樹形図に出てくる項目だけ（最後の項目から始まる不要な枝を作らない）
+  assert.deepEqual(byId['tree-019'].treeConfig.initialTree.map((n) => n.itemId), ['A', 'B', 'C', 'D']);
+  assert.deepEqual(byId['tree-020'].treeConfig.initialTree.map((n) => n.itemId), byId['tree-020'].items.slice(0, 2).map((i) => i.id));
+  // 独立した期待値：A〜Eの5人から3人の組み合わせ
+  const people = ['A', 'B', 'C', 'D', 'E'];
+  const combos = [];
+  for (let i = 0; i < 5; i += 1) for (let j = i + 1; j < 5; j += 1) for (let k = j + 1; k < 5; k += 1) combos.push([people[i], people[j], people[k]]);
+  assert.deepEqual(byId['tree-022'].correctOutcomes, combos);
+  // tree-021：0・2・4・7の2けたの偶数（独立に計算）
+  const evens = [];
+  for (const a of [2, 4, 7]) for (const b of [0, 2, 4, 7]) if (a !== b && b % 2 === 0) evens.push(a * 10 + b);
+  assert.equal(evens.length, 7);
+  assert.deepEqual(byId['tree-021'].targetOutcomes.map((o) => Number(o.join(''))).sort((x, y) => x - y), evens.sort((x, y) => x - y));
+  // tree-024：1・2・3・4の3けたで3の倍数
+  let m3 = 0;
+  for (const a of [1, 2, 3, 4]) for (const b of [1, 2, 3, 4]) for (const c of [1, 2, 3, 4]) if (a !== b && b !== c && a !== c && (a + b + c) % 3 === 0) m3 += 1;
+  assert.equal(byId['tree-024'].targetCount, m3);
+  // table-024：1・2・3・4の2けたで30以上の偶数（32, 34, 42）
+  assert.equal(byId['table-024'].targetCount, 3);
+  // table-019：0・1・2・3 の2けたの整数（十の位が0の行も無効）
+  assert.deepEqual(byId['table-019'].tableConfig.invalidCellRules, [{ axis: 'row', disallowValues: [0] }]);
+  assert.equal(byId['table-019'].tableConfig.cellOperation, 'number');
+});
+
+test('全場合の数・答えが実装指示書（15章・16章）の値と一致する', () => {
   for (const q of all) {
     const [total, answer] = SPEC[q.id];
     assert.equal(q.totalCount, total, `${q.id} totalCount`);

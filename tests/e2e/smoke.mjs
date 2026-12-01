@@ -222,64 +222,93 @@ async function scenarioTitleSetupHelp(browser) {
   await check('タイトル：トレーニング・あそびかたのみ表示、バージョン表記', async () => {
     const buttons = await page.locator('.title button').allTextContents();
     assert(buttons.length === 2, `ボタン数 ${buttons.length}`);
-    assert((await page.locator('.title__footer').textContent()).includes('Ver. 0.1.7'), 'バージョン');
+    assert((await page.locator('.title__footer').textContent()).includes('Ver. 0.2.0'), 'バージョン');
   });
-  await check('あそびかた：6ページのスライド（前へ・次へ・閉じる・ページ番号）', async () => {
+  await check('あそびかた：8ページのスライド（前へ・次へ・閉じる・ページ番号）', async () => {
     await page.locator('[data-action="help"]').click();
     await page.waitForSelector('.modal--help');
-    assert((await page.locator('.help__page-number').textContent()).trim() === '1 / 6', '1ページ目');
+    assert((await page.locator('.help__page-number').textContent()).trim() === '1 / 8', '1ページ目');
     assert(await page.locator('[data-action="prev"]').isDisabled(), '1ページ目で前へは無効');
-    for (let i = 0; i < 5; i += 1) await page.locator('[data-action="next"]').click();
-    assert((await page.locator('.help__page-number').textContent()).trim() === '6 / 6', '6ページ目');
+    await page.locator('[data-action="next"]').click();
+    assert((await page.locator('.modal--help').textContent()).includes('学習コース'), '2ページ目：学習コース・カテゴリ');
+    for (let i = 0; i < 6; i += 1) await page.locator('[data-action="next"]').click();
+    assert((await page.locator('.help__page-number').textContent()).trim() === '8 / 8', '8ページ目');
     assert(await page.locator('[data-action="next"]').isDisabled(), '最後のページで次へは無効');
     await page.locator('[data-action="prev"]').click();
-    assert((await page.locator('.help__page-number').textContent()).trim() === '5 / 6', '前へ');
+    assert((await page.locator('.help__page-number').textContent()).trim() === '7 / 8', '前へ');
+    assert((await page.locator('.modal--help').textContent()).includes('並べ方と組み合わせ方'), '7ページ目：並べ方と組み合わせ方のちがい');
     await page.screenshot({ path: path.join(shotDir, 'help-1024x768.png') });
     await page.locator('[data-action="close-help"]').click();
     assert(await page.locator('.modal').count() === 0, '閉じる');
   });
-  await check('設定：初期値（樹形図・入門・5問）と問題数不足時の選択制限', async () => {
+  await check('設定：初期値（小6・ミックス・全カテゴリ・入門・5問）、カテゴリの複数選択・すべて選択／解除', async () => {
     await page.locator('[data-action="training"]').click();
     await page.waitForSelector('.setup');
     const pressed = await page.locator('.option[aria-pressed="true"]').evaluateAll((els) => els.map((e) => `${e.dataset.group}=${e.dataset.value}`));
-    assert(pressed.join(',') === 'mode=tree,difficulty=1,questionCount=5', pressed.join(','));
-    assert(await page.locator('[data-group="questionCount"][data-value="10"]').isDisabled(), '樹形図で10問は選べない');
-    assert((await page.locator('.setup__available').textContent()).includes('5問'), '出題可能数');
-    // 「出題可能な問題」と選んだ項目の説明は、見出しの右に表示する。ボタンはアイコンと項目名の1行
+    assert(pressed.join(',') === 'grade=elementary6,mode=mix,category=permutation,category=number,category=people,category=menu,category=combination,category=match,difficulty=1,questionCount=5', pressed.join(','));
+    const note = (id) => page.locator(`[aria-labelledby="${id}"] .setup__note`).textContent();
+    assert((await note('setup-grade')) === '並べ方・組み合わせ方', '学習コースの説明');
+    assert((await note('setup-category')) === '6/6カテゴリ', 'カテゴリ数');
+    assert((await page.locator('[aria-labelledby="setup-count"] .setup__available').textContent()).includes('10問以上'), '出題可能数（自動生成）');
+    // 見出しの右に説明、ボタンはアイコンと項目名の1行
     const sameRow = async (sel) => {
       const l = await page.locator(`${sel} .setup__label`).boundingBox();
       const n = await page.locator(`${sel} .setup__note`).boundingBox();
       return n.x > l.x + l.width && Math.abs((n.y + n.height / 2) - (l.y + l.height / 2)) < 10;
     };
-    for (const sel of ['[aria-labelledby="setup-mode"]', '[aria-labelledby="setup-difficulty"]', '[aria-labelledby="setup-count"]']) {
-      assert(await sameRow(sel), `${sel}: 説明が見出しの右にない`);
+    for (const id of ['setup-grade', 'setup-mode', 'setup-category', 'setup-difficulty', 'setup-count']) {
+      assert(await sameRow(`[aria-labelledby="${id}"]`), `${id}: 説明が見出しの右にない`);
     }
-    assert((await page.locator('[aria-labelledby="setup-mode"] .setup__note').textContent()) === '枝を組み立てて整理', '形式の説明');
-    assert((await page.locator('[aria-labelledby="setup-difficulty"] .setup__note').textContent()) === '空欄をうめる', '難易度の説明');
-    const one = await page.locator('[data-group="mode"][data-value="tree"]').evaluate((el) => {
+    const one = await page.locator('[data-group="category"][data-value="combination"]').evaluate((el) => {
       const [i, t] = [el.querySelector('.option__icon'), el.querySelector('.option__title')].map((x) => x.getBoundingClientRect());
       return Math.abs((i.top + i.height / 2) - (t.top + t.height / 2)) < 6 && i.right <= t.left + 1;
     });
     assert(one, 'アイコンと項目名が横並びでない');
-    await page.locator('[data-group="difficulty"][data-value="3"]').click();
-    assert((await page.locator('[aria-labelledby="setup-difficulty"] .setup__note').textContent()) === 'はじめから作る', '選んだ難易度の説明に変わる');
-    await page.locator('[data-group="difficulty"][data-value="1"]').click();
-    await page.locator('[data-group="mode"][data-value="mix"]').click();
-    assert(!(await page.locator('[data-group="questionCount"][data-value="10"]').isDisabled()), 'ミックスでは10問を選べる');
-    await page.locator('[data-group="questionCount"][data-value="10"]').click();
-    assert((await page.locator('[data-action="start"]').textContent()).includes('10問'), '開始ボタンの表示');
+    // 比較問題のチェックボックス（人の並び方・役割 と 組み合わせ方 が選ばれているとき）
+    assert(await page.locator('[data-action="include-comparison"]').isChecked(), '比較問題は初期値 ON');
+    await page.locator('[data-action="categories-none"]').click();
+    assert((await note('setup-category')) === '0/6カテゴリ', 'すべて解除');
+    assert(await page.locator('[data-action="start"]').isDisabled(), 'カテゴリなしでは開始できない');
+    assert(await page.locator('[data-action="include-comparison"]').count() === 0, '比較問題の欄は出ない');
+    await page.locator('[data-group="category"][data-value="people"]').click();
+    await page.locator('[data-group="category"][data-value="combination"]').click();
+    assert((await note('setup-category')) === '2/6カテゴリ', '複数選択');
+    assert(await page.locator('[data-action="include-comparison"]').count() === 1, '比較問題の欄が出る');
+    assert(!(await page.locator('[data-action="start"]').isDisabled()), '開始できる');
+    await page.locator('[data-group="category"][data-value="people"]').click();
+    assert(await page.locator('[data-action="include-comparison"]').count() === 0, '片方だけでは出ない');
+    await page.locator('[data-action="categories-all"]').click();
+    assert((await note('setup-category')) === '6/6カテゴリ', 'すべて選択');
+    // 中学2年生：コイン・サイコロが加わる。学習コースを変えるとすべて選択に戻る
+    await page.locator('[data-group="category"][data-value="menu"]').click();
+    await page.locator('[data-group="grade"][data-value="junior2"]').click();
+    assert((await note('setup-grade')).includes('確率の準備'), '中2コースの説明');
+    assert((await note('setup-category')) === '8/8カテゴリ', '中2は8カテゴリ・すべて選択');
+    // 固定問題だけのカテゴリ（サイコロ・表・★）は出題可能数で問題数を制限する
     await page.locator('[data-group="mode"][data-value="table"]').click();
-    assert((await page.locator('[data-action="start"]').textContent()).includes('5問'), '表に切り替えると5問に調整');
-    await page.screenshot({ path: path.join(shotDir, 'setup-1024x768.png') });
+    await page.locator('[data-action="categories-none"]').click();
+    await page.locator('[data-group="category"][data-value="dice"]').click();
+    assert((await page.locator('[aria-labelledby="setup-count"] .setup__available').textContent()).includes('3問'), 'サイコロ★は3問');
+    assert(await page.locator('[data-group="questionCount"][data-value="5"]').isDisabled(), '5問は選べない');
+    assert((await page.locator('[data-action="start"]').textContent()).includes('3問'), '3問に調整');
+    await page.screenshot({ path: path.join(shotDir, 'setup-1024x768.png'), fullPage: true });
+    // 開始ボタンは画面の下に固定
+    await assertInViewport(page, '[data-action="start"]', '1024x768 開始ボタン');
   });
-  await check('設定から開始 → 中断確認（続ける／中断してもどる）', async () => {
+  await check('設定から開始（選んだ学年・カテゴリ・難易度で出題）→ 中断確認（続ける／中断してもどる）→ もう一度で設定を保持', async () => {
+    await page.locator('[data-group="grade"][data-value="elementary6"]').click();
     await page.locator('[data-group="mode"][data-value="tree"]').click();
+    await page.locator('[data-action="categories-none"]').click();
+    await page.locator('[data-group="category"][data-value="number"]').click();
     await page.locator('[data-group="difficulty"][data-value="2"]').click();
     await page.locator('[data-group="questionCount"][data-value="3"]').click();
     await page.locator('[data-action="start"]').click();
     await page.waitForSelector('.play');
-    const qid = await page.locator('.screen--play').getAttribute('data-question-id');
-    assert(/^tree-0(0[6-9]|10)$/.test(qid), `★★の樹形図問題 ${qid}`);
+    const qs = await page.evaluate(() => window.__patternBuilder.app.session.questions.map((q) => ({
+      type: q.type, d: q.difficulty, g: q.categoryGroup, grade: q.grade,
+    })));
+    assert(qs.length === 3, `問題数 ${qs.length}`);
+    assert(qs.every((q) => q.type === 'tree' && q.d === 2 && q.g === 'number' && q.grade.includes('elementary6')), JSON.stringify(qs));
     assert((await page.locator('.play-header__count').textContent()).includes('/ 3問'), '問題数');
     await page.locator('[data-action="quit"]').click();
     await page.waitForSelector('.modal--confirm');
@@ -288,6 +317,10 @@ async function scenarioTitleSetupHelp(browser) {
     await page.locator('[data-action="quit"]').click();
     await page.locator('.modal [data-action="ok"]').click();
     await page.waitForSelector('.title');
+    await page.locator('[data-action="training"]').click();
+    await page.waitForSelector('.setup');
+    const pressed = await page.locator('.option[aria-pressed="true"]').evaluateAll((els) => els.map((e) => `${e.dataset.group}=${e.dataset.value}`));
+    assert(pressed.join(',') === 'grade=elementary6,mode=tree,category=number,difficulty=2,questionCount=3', `直前の設定を保持 ${pressed.join(',')}`);
   });
   await page.context().close();
 }
@@ -788,6 +821,157 @@ async function scenarioTable(browser) {
   await page.context().close();
 }
 
+/** 第2段階：自動生成問題・比較問題・カテゴリ別結果・生成問題の再挑戦 */
+async function scenarioStage2(browser, viewport, tag) {
+  const page = await newPage(browser, viewport);
+  // 比較問題の2問（並べ方 → 組み合わせ方）を作り、その2問だけで開始する
+  const pair = await page.evaluate(async () => {
+    const pb = window.__patternBuilder;
+    const qs = await pb.startWithSettings({
+      grade: 'elementary6', mode: 'tree', categories: ['people', 'combination'], difficulty: 2, questionCount: 3, includeComparison: true,
+    }, 4242);
+    const i = qs.findIndex((q) => q.comparisonRole === 'ordered');
+    return [qs[i], qs[i + 1]];
+  });
+  await page.evaluate((list) => window.__patternBuilder.startQuestions(list, { ...window.__patternBuilder.app.settings, questionCount: 2 }), pair);
+  await page.waitForSelector('.play');
+  await check(`[${tag}] 比較問題1/2（並べ方・自動生成）：樹形図を作って数える`, async () => {
+    assert(pair[0].comparisonRole === 'ordered' && pair[1].comparisonRole === 'unordered', '並べ方→組み合わせ方の順');
+    assert((await page.locator('.qcard__badge').textContent()).includes('1/2'), '比較問題の表示');
+    await buildTreeByTaps(page);
+    await page.locator('[data-action="check"]').click();
+    await page.waitForSelector('.feedback--success');
+    await waitReady(page);
+    await page.locator('[data-action="next-step"]').click();
+    await countStep(page, pair[0].totalCount);
+    await page.waitForSelector('.feedback--success');
+    await waitReady(page);
+    await page.locator('[data-action="next-question"]').click();
+    await page.waitForSelector('.qcard__badge');
+    assert((await page.locator('.qcard__badge').textContent()).includes('2/2'), '続けて2問目');
+  });
+  await check(`[${tag}] 比較問題2/2（組み合わせ方の樹形図）：BA と作ると整理方法の誤り → 直して正解 → 比較解説`, async () => {
+    const st = await getRunState(page);
+    assert(st.question.treeConfig.orderMatters === false && st.question.treeConfig.combinationRule === 'ascending', '順番を区別しない樹形図');
+    await buildTreeByTaps(page);
+    // 「A→B」を「B」の下に「A」を付けた形に変える：A の下の B を消して、B の下に A を追加
+    let tree = (await getRunState(page)).tree;
+    const top = (id) => tree.nodes.root.children.find((c) => tree.nodes[c].itemId === id);
+    const ab = tree.nodes[top('A')].children.find((c) => tree.nodes[c].itemId === 'B');
+    await page.locator(`.tree-node[data-id="${ab}"]`).click();
+    await page.locator('.panel [data-panel-action="delete"]').click();
+    await page.locator(`[data-action="plus"][data-id="${top('B')}"]`).click();
+    await page.locator('.panel [data-choice="A"]').click();
+    await page.locator('.panel [data-panel-action="close"]').click();
+    await page.locator('[data-action="check"]').click();
+    await page.waitForSelector('.feedback--error');
+    const text = await page.locator('.feedback--error').textContent();
+    assert(text.includes('順に整理'), `整理方法のフィードバック：${text}`);
+    await page.screenshot({ path: path.join(shotDir, `stage2-combination-error-${tag}.png`) });
+    // 1つ戻す・もう1つ戻すで元の正しい形に戻して正解
+    await page.locator('[data-action="undo"]').click();
+    await page.locator('[data-action="undo"]').click();
+    tree = (await getRunState(page)).tree;
+    await page.locator('[data-action="check"]').click();
+    await page.waitForSelector('.feedback--success');
+    await waitReady(page);
+    await page.locator('[data-action="next-step"]').click();
+    await countStep(page, pair[1].totalCount);
+    await page.waitForSelector('.feedback--success');
+    await waitReady(page);
+    await page.locator('[data-action="explain"]').click();
+    await page.waitForSelector('.cmp');
+    const cmp = await page.locator('.cmp').textContent();
+    assert(cmp.includes(`${pair[0].totalCount} ÷ 2 ＝ ${pair[1].totalCount}`), `比較解説の計算：${cmp}`);
+    assert(cmp.includes('2通り') && cmp.includes('1通り'), '並べ方2通り・組み合わせ方1通り');
+    await assertInViewport(page, '.modal--explain .modal__actions .btn', `${tag} 解説のとじる`);
+    await page.locator('.cmp').scrollIntoViewIfNeeded();
+    await page.screenshot({ path: path.join(shotDir, `stage2-comparison-${tag}.png`) });
+    await assertNoHorizontalOverflow(page, `${tag} 比較解説`);
+    await page.keyboard.press('Escape');
+  });
+  await check(`[${tag}] 結果画面：カテゴリ別結果・生成問題の解説と再挑戦は出題時と同じ内容`, async () => {
+    await page.locator('[data-action="next-question"]').click();
+    await page.waitForSelector('.result');
+    const cats = await page.locator('.cresult').evaluateAll((els) => els.map((e) => e.textContent));
+    assert(cats.length === 2, `カテゴリ別結果 ${cats.join(' / ')}`);
+    assert(cats.some((c) => c.includes('人の並び方・役割') && c.includes('1/1問') && c.includes('100%')), cats.join(' / '));
+    assert(cats.some((c) => c.includes('組み合わせ方') && c.includes('0/1問') && c.includes('0%')), cats.join(' / '));
+    await page.screenshot({ path: path.join(shotDir, `stage2-result-${tag}.png`), fullPage: true });
+    // 2問目の解説を結果画面から開いても、比較解説が表示される
+    await page.locator('.qresult__explain').nth(1).click();
+    await page.waitForSelector('.cmp');
+    await page.keyboard.press('Escape');
+    const before = await page.evaluate(() => JSON.stringify(window.__patternBuilder.app.session.questions[1]));
+    await page.locator('[data-action="retry"]').click();
+    await page.waitForSelector('.play');
+    const after = await page.evaluate(() => JSON.stringify(window.__patternBuilder.app.session.questions[0]));
+    assert(before === after, '再挑戦の問題は出題時と完全に同じ');
+    const st = await getRunState(page);
+    assert(st.tree.nodes.root.children.length === st.question.treeConfig.initialTree.length, '解答状態は初期化');
+  });
+  await page.context().close();
+}
+
+/** 第2段階：表の整数づくり（十の位が0の行も無効）と、長い名前のメニューの樹形図 */
+async function scenarioStage2Tables(browser) {
+  const page = await newPage(browser, { width: 844, height: 390 });
+  await startQuestions(page, ['table-019']);
+  await page.waitForSelector('.play');
+  await check('[844x390] table-019：十の位が0の行は×、整数をテンキーで入れる → 2けたの整数のマスを選ぶ', async () => {
+    const st = await getRunState(page);
+    const zeroRow = Object.values(st.model.cells).filter((c) => c.rowValue === 0);
+    assert(zeroRow.every((c) => c.kind === 'invalid'), '十の位0は無効');
+    const invalidShown = await page.locator('.tcell.is-invalid').count();
+    assert(invalidShown === 4 + 3, `×のマス ${invalidShown}`);
+    const blanks = st.model.cellOrder.filter((k) => st.model.cells[k].isBlankTarget);
+    await page.locator(`[data-cell="${blanks[0]}"]`).click();
+    for (const k of blanks) {
+      for (const ch of String(st.model.cells[k].expectedValue)) await page.locator(`.panel .numpad__key[data-key="${ch}"]`).click();
+      await page.locator('[data-panel-action="enter"]').click();
+    }
+    await page.locator('[data-action="check"]').click();
+    await page.waitForSelector('.feedback--success');
+    await waitReady(page);
+    await page.locator('[data-action="next-step"]').click();
+    // ×（無効マス）は選べないので、有効なマスを1つずつ選ぶ
+    const keys = st.model.validOutcomeKeys.map((k) => st.model.canonicalCellByOutcome[k]);
+    for (const k of keys) await page.locator(`[data-cell="${k}"]`).click();
+    await page.locator('[data-action="check"]').click();
+    await page.waitForSelector('.feedback--success');
+    await page.screenshot({ path: path.join(shotDir, 'stage2-number-table-844x390.png') });
+  });
+  await page.context().close();
+  // 長い名前（サンドイッチ・ウインナー 等）のメニューの樹形図がノードからはみ出さない
+  for (const viewport of [{ width: 390, height: 844 }, { width: 1024, height: 768 }]) {
+    const tag = `${viewport.width}x${viewport.height}`;
+    const p2 = await newPage(browser, viewport);
+    await check(`[${tag}] 自動生成のメニュー（3グループ・長い名前）：文字がノードからはみ出さない`, async () => {
+      await p2.evaluate(async () => {
+        const pb = window.__patternBuilder;
+        const qs = await pb.startWithSettings({ grade: 'elementary6', mode: 'tree', categories: ['menu'], difficulty: 1, questionCount: 1 }, 7);
+        return qs.length;
+      });
+      await p2.waitForSelector('.play');
+      // 正解の樹形図を表示して確認
+      await p2.evaluate(() => {
+        const { run, play } = window.__patternBuilder;
+        run.answer.tree = (() => { const t = structuredClone(run.answer.tree); return t; })();
+        play.render();
+      });
+      const fits = await p2.locator('.tree-node').evaluateAll((els) => els.every((g) => {
+        const box = g.querySelector('.tree-node__box')?.getBoundingClientRect();
+        const label = g.querySelector('.tree-node__label')?.getBoundingClientRect();
+        return !box || !label || (label.left >= box.left - 1 && label.right <= box.right + 1);
+      }));
+      assert(fits, 'ノードの文字がはみ出している');
+      await assertNoHorizontalOverflow(p2, tag);
+      await p2.screenshot({ path: path.join(shotDir, `stage2-menu-${tag}.png`) });
+    });
+    await p2.context().close();
+  }
+}
+
 async function scenarioOrientation(browser) {
   for (const [width, height] of [[390, 844], [360, 740], [320, 568]]) {
     const tag = `${width}x${height}`;
@@ -1005,6 +1189,11 @@ try {
   await scenarioTreeSelect(browser);
   console.log('■ テーブルビルダー・結果画面');
   await scenarioTable(browser);
+  console.log('■ 第2段階（自動生成・比較問題・カテゴリ別結果・再挑戦）');
+  await scenarioStage2(browser, { width: 1024, height: 768 }, '1024x768');
+  await scenarioStage2(browser, { width: 390, height: 844 }, '390x844');
+  await scenarioStage2(browser, { width: 844, height: 390 }, '844x390');
+  await scenarioStage2Tables(browser);
   console.log('■ スマートフォン縦向き');
   await scenarioOrientation(browser);
   console.log('■ レスポンシブ表示');

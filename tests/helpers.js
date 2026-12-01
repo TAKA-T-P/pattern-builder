@@ -27,3 +27,10 @@ export function seededRandom(seed = 1) {
     return s / 2 ** 32;
   };
 }
+
+export function loadJson(file) {
+  return JSON.parse(fs.readFileSync(path.join(root, file), 'utf8'));
+}
+
+export const loadCategories = () => loadJson('data/categories.json');
+export const loadPools = () => loadJson('data/item-pools.json');

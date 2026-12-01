@@ -1,11 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { getQuestion, loadAllQuestions, seededRandom } from './helpers.js';
+import { getQuestion } from './helpers.js';
 import {
   buildQuestionResult, classifyQuestionResult, createSession, getRetryQuestionIds, recordQuestionResult,
   summarizeSession, completeSession, advanceQuestion, getCurrentQuestionId,
 } from '../js/core/session-manager.js';
-import { QuestionBank } from '../js/core/question-manager.js';
 import { QuestionRun } from '../js/core/game-manager.js';
 import { addNode, getCompletedOutcomes, ROOT_ID } from '../js/builders/tree-builder.js';
 import { findCellKeyByValues } from '../js/builders/table-builder.js';
@@ -80,47 +79,7 @@ test('問題の進行', () => {
   assert.equal(advanceQuestion(s), 'b');
 });
 
-// ---- 出題 ----
-const bank = new QuestionBank(loadAllQuestions());
-
-test('同じ問題を重複出題しない・条件に一致する問題のみ出題', () => {
-  for (let seed = 1; seed <= 30; seed += 1) {
-    const ids = bank.pickQuestionIds({ mode: 'tree', difficulty: 2, questionCount: 5 }, seededRandom(seed));
-    assert.equal(ids.length, 5);
-    assert.equal(new Set(ids).size, 5);
-    for (const id of ids) {
-      const q = bank.getById(id);
-      assert.equal(q.type, 'tree');
-      assert.equal(q.difficulty, 2);
-    }
-  }
-});
-
-test('ミックス：樹形図と表をできるだけ均等に（奇数ならどちらかが1問多い）', () => {
-  const seen = new Set();
-  for (let seed = 1; seed <= 40; seed += 1) {
-    const ids = bank.pickQuestionIds({ mode: 'mix', difficulty: 3, questionCount: 5 }, seededRandom(seed));
-    assert.equal(new Set(ids).size, 5);
-    const trees = ids.filter((id) => bank.getById(id).type === 'tree').length;
-    assert.ok(trees === 2 || trees === 3);
-    seen.add(trees);
-    const even = bank.pickQuestionIds({ mode: 'mix', difficulty: 3, questionCount: 10 }, seededRandom(seed));
-    assert.equal(even.filter((id) => bank.getById(id).type === 'tree').length, 5);
-  }
-  assert.equal(seen.size, 2, '奇数のときにどちらが多くなるかがランダム');
-});
-
-test('問題数の選択制限は問題データの件数から算出する', () => {
-  assert.equal(bank.countAvailable('tree', 1), 5);
-  assert.equal(bank.countAvailable('mix', 1), 10);
-  assert.deepEqual(bank.getQuestionCountOptions('tree', 1).map((o) => o.enabled), [true, true, true, false]);
-  assert.deepEqual(bank.getQuestionCountOptions('mix', 1).map((o) => o.enabled), [true, true, true, true]);
-  assert.equal(bank.resolveQuestionCount('tree', 1, 10), 5);
-  const small = new QuestionBank(loadAllQuestions().filter((q) => q.id === 'tree-001' || q.id === 'tree-002'));
-  assert.deepEqual(small.getQuestionCountOptions('tree', 1).map((o) => o.enabled), [true, false, false, false]);
-  assert.equal(small.resolveQuestionCount('tree', 1, 5), 1);
-  assert.equal(small.resolveQuestionCount('table', 1, 5), 0);
-});
+// 出題（カテゴリ・固定問題と自動生成問題の併用）のテストは question-manager.test.js
 
 // ---- 1問の進行（ステップ・履歴・ヒント） ----
 function buildCorrectTree(run) {
