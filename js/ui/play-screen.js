@@ -529,7 +529,6 @@ export class PlayScreen {
       if (mode === 'fill') {
         return renderSelectionPanel({
           title: `${this.levelLabel(node.depth - 1)}に入るものを選ぼう`,
-          subtitle: node.itemId === null ? '選択中の空欄（青い枠）に入ります' : 'タップすると内容が変わります',
           choices: this.choiceView(states, node.itemId),
           onChoose: (itemId) => this.fillNode(node.id, itemId),
           onClose,
@@ -539,7 +538,6 @@ export class PlayScreen {
       const canGrow = node.depth < tree.maxDepth;
       return renderSelectionPanel({
         title: `「${this.items[node.itemId]?.label ?? '？'}」を変更・削除`,
-        subtitle: 'カードをタップすると内容を変更できます',
         choices: this.choiceView(states, node.itemId),
         onChoose: (itemId) => this.changeNode(node.id, itemId),
         actions: [
@@ -615,7 +613,6 @@ export class PlayScreen {
     }
     return renderSelectionPanel({
       title,
-      subtitle: current === null ? '選択中のマス（青い枠）に入ります' : 'タップすると入れ直せます',
       choices: getFillChoices(model).map((v) => ({ id: v, label: v, selected: v === current })),
       onChoose: (value) => this.fillCell(key, value),
       onClose,
