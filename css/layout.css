@@ -85,7 +85,7 @@
 .play-header {
   flex: none;
   display: grid;
-  grid-template-columns: auto 1fr auto auto;
+  grid-template-columns: auto minmax(0, 1fr) auto auto auto;
   align-items: center;
   gap: 8px;
   padding: calc(6px + var(--safe-top)) 10px 6px;

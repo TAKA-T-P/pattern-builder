@@ -78,6 +78,11 @@ h1, h2, h3, p {
   margin: 0;
 }
 
+/* hidden 属性を付けた要素は、display を指定したクラスがあっても隠す */
+[hidden] {
+  display: none !important;
+}
+
 button {
   font: inherit;
   color: inherit;

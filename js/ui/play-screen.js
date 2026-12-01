@@ -113,6 +113,7 @@ export class PlayScreen {
             h('span', { 'aria-hidden': 'true' }, `${mode.icon} `),
             h('span', { class: 'play-header__mode-text', 'aria-hidden': 'true' }, mode.label)),
           h('span', { class: 'play-header__diff', 'aria-label': `難易度 ${diff.label}` }, `${diff.stars} ${diff.label}`)),
+        this.restoreEl = h('div', { class: 'play-header__restore' }),
         h('div', { class: 'play-header__progress', 'aria-label': `${total}問中${index + 1}問目` },
           h('span', { class: 'play-header__count' }, h('strong', {}, String(index + 1)), ` / ${total}問`),
           h('span', { class: 'progress', 'aria-hidden': 'true' },
@@ -123,8 +124,16 @@ export class PlayScreen {
       h('main', { class: 'play-body' },
         h('div', { class: 'play-info' },
           this.stepsEl,
-          h('section', { class: 'qcard', 'aria-labelledby': 'qcard-label' },
-            h('h1', { class: 'qcard__label', id: 'qcard-label', 'data-autofocus': '' }, `第${index + 1}問`),
+          this.qcardEl = h('section', { class: 'qcard', 'aria-labelledby': 'qcard-label' },
+            h('div', { class: 'qcard__head' },
+              h('h1', { class: 'qcard__label', id: 'qcard-label', 'data-autofocus': '' }, `第${index + 1}問`),
+              h('button', {
+                type: 'button',
+                class: 'btn btn--ghost close-x qcard__close',
+                'aria-label': '問題文を閉じる',
+                dataset: { action: 'question-close' },
+                onClick: () => this.setQuestionHidden(true),
+              }, '×')),
             h('p', { class: 'qcard__text' }, q.question)),
           this.instructionEl),
         this.workEl,
@@ -170,6 +179,7 @@ export class PlayScreen {
   // ------------------------------------------------------------------ 描画
   render() {
     this.renderSteps();
+    this.renderQuestionCard();
     this.renderInstruction();
     this.renderWorkspace();
     this.renderControls();
@@ -212,18 +222,9 @@ export class PlayScreen {
       }
     }
     clearElement(this.instructionEl);
-    this.instructionEl.classList.toggle('is-collapsed', this.ui.instructionHidden);
-    if (this.ui.instructionHidden) {
-      // 閉じている間は小さなボタンだけを残し、いつでも開き直せるようにする
-      this.instructionEl.append(h('button', {
-        type: 'button',
-        class: 'btn btn--small btn--ghost instruction__open',
-        'aria-expanded': 'false',
-        dataset: { action: 'instruction-open' },
-        onClick: () => { this.ui.instructionHidden = false; this.renderInstruction(); },
-      }, h('span', { 'aria-hidden': 'true' }, '✎ '), '説明を表示'));
-      return;
-    }
+    this.instructionEl.hidden = this.ui.instructionHidden;
+    this.renderHeaderRestore();
+    if (this.ui.instructionHidden) return;
     this.instructionEl.append(
       h('span', { class: 'instruction__icon', 'aria-hidden': 'true' }, '✎'),
       h('div', { class: 'instruction__body' },
@@ -235,9 +236,45 @@ export class PlayScreen {
         'aria-label': '説明を閉じる',
         'aria-expanded': 'true',
         dataset: { action: 'instruction-close' },
-        onClick: () => { this.ui.instructionHidden = true; this.renderInstruction(); },
+        onClick: () => { this.ui.instructionHidden = true; this.renderInstruction(); this.focusRestore('instruction-open'); },
       }, '×'),
     );
+  }
+
+  /** 問題文の表示・非表示（閉じた状態は同じ問題の次のステップでも保つ） */
+  renderQuestionCard() {
+    this.qcardEl.hidden = Boolean(this.questionHidden);
+    this.renderHeaderRestore();
+  }
+
+  setQuestionHidden(hidden) {
+    this.questionHidden = hidden;
+    this.renderQuestionCard();
+    if (hidden) this.focusRestore('question-open');
+    else this.qcardEl.querySelector('.qcard__close')?.focus({ preventScroll: true });
+  }
+
+  /** 閉じた問題文・説明を開き直すボタン（ヘッダーに置く） */
+  renderHeaderRestore() {
+    if (!this.restoreEl) return;
+    clearElement(this.restoreEl);
+    const btn = (label, action, onClick) => h('button', {
+      type: 'button', class: 'btn btn--small btn--secondary play-header__restore-btn', dataset: { action }, onClick,
+    }, label);
+    if (this.questionHidden) this.restoreEl.append(btn('問題文を表示', 'question-open', () => this.setQuestionHidden(false)));
+    if (this.ui.instructionHidden) {
+      this.restoreEl.append(btn('説明を表示', 'instruction-open', () => {
+        this.ui.instructionHidden = false;
+        this.renderInstruction();
+        this.instructionEl.querySelector('.instruction__close')?.focus({ preventScroll: true });
+      }));
+    }
+    this.restoreEl.hidden = this.restoreEl.childElementCount === 0;
+  }
+
+  /** 閉じた後は、開き直すボタンへフォーカスを移す（キーボード操作で迷わないように） */
+  focusRestore(action) {
+    this.restoreEl.querySelector(`[data-action="${action}"]`)?.focus({ preventScroll: true });
   }
 
   hintHighlights() {
@@ -345,6 +382,8 @@ export class PlayScreen {
     this.controlsEl.append(...parts);
     this.controlsEl.classList.toggle('is-empty', parts.length === 0);
     this.playEl.classList.toggle('has-panel', Boolean(panel) || this.stepType === STEP_TYPES.COUNT_OUTCOMES);
+    // テンキーを開いているか（スマートフォン横向きでは、重複する説明を隠してテンキーを画面内に収める）
+    this.playEl.classList.toggle('has-numpad', Boolean(panel?.querySelector('.numpad')) || this.stepType === STEP_TYPES.COUNT_OUTCOMES);
 
     // パネルやテンキーが新しく開いたときは、画面外にあれば見える位置までスクロールする（縦向きのスマートフォン向け）
     const target = panel ? `panel:${this.ui.activeNodeId ?? this.ui.activeParentId ?? this.ui.activeCellKey}`
@@ -400,8 +439,11 @@ export class PlayScreen {
     const editable = run.isEditable;
     const avail = editable ? run.getCheckAvailability() : { ok: true };
     const isCount = this.stepType === STEP_TYPES.COUNT_OUTCOMES;
-    const btn = (label, icon, attrs) => h('button', { type: 'button', ...attrs },
-      h('span', { class: 'btn__icon', 'aria-hidden': 'true' }, icon), h('span', { class: 'btn__text' }, label));
+    // スマートフォン横向きではアイコンだけを表示するので、ボタンの名前は aria-label・title で持たせる
+    const btn = (label, icon, attrs) => h('button', {
+      type: 'button', 'aria-label': label, title: label, ...attrs,
+    },
+    h('span', { class: 'btn__icon', 'aria-hidden': 'true' }, icon), h('span', { class: 'btn__text', 'aria-hidden': 'true' }, label));
 
     let primary;
     if (editable) {
@@ -425,7 +467,7 @@ export class PlayScreen {
           class: 'btn btn--tool', disabled: !editable || isCount || !run.canUndo(), dataset: { action: 'undo' }, onClick: () => this.onUndo(),
         }),
         btn('リセット', '⟲', {
-          class: 'btn btn--tool', disabled: !editable || isCount || run.isAtStepStart(), dataset: { action: 'reset' }, onClick: () => this.onReset(),
+          class: 'btn btn--tool', disabled: !editable || isCount || run.isAtStepStart(), dataset: { action: 'reset' }, onClick: () => this.confirmReset(),
         }),
         btn('ヒント', '💡', {
           class: `btn btn--tool btn--tool-hint ${this.ui.hintOpen ? 'is-on' : ''}`,
@@ -773,6 +815,20 @@ export class PlayScreen {
     this.dropMissingTargets();
     this.ui.notice = null;
     this.render();
+  }
+
+  /** リセットの前に確認する（はい／いいえ） */
+  async confirmReset() {
+    if (!this.run.isEditable || this.run.isAtStepStart()) return;
+    const ok = await this.opts.screens.confirm({
+      title: 'リセット',
+      message: 'このステップの入力状態をリセットしますか？（「1つ戻す」で元に戻せます）',
+      okLabel: 'はい',
+      cancelLabel: 'いいえ',
+      danger: true,
+    });
+    if (ok) this.onReset();
+    else this.actionsEl.querySelector('[data-action="reset"]')?.focus({ preventScroll: true });
   }
 
   onReset() {

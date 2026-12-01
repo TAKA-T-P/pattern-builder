@@ -210,7 +210,7 @@ async function scenarioTitleSetupHelp(browser) {
   await check('タイトル：トレーニング・あそびかたのみ表示、バージョン表記', async () => {
     const buttons = await page.locator('.title button').allTextContents();
     assert(buttons.length === 2, `ボタン数 ${buttons.length}`);
-    assert((await page.locator('.title__footer').textContent()).includes('Ver. 0.1.2'), 'バージョン');
+    assert((await page.locator('.title__footer').textContent()).includes('Ver. 0.1.3'), 'バージョン');
   });
   await check('あそびかた：6ページのスライド（前へ・次へ・閉じる・ページ番号）', async () => {
     await page.locator('[data-action="help"]').click();
@@ -422,6 +422,28 @@ async function scenarioTreeFree(browser, viewport, tag) {
     assert(Math.abs(await svgWidth() - w100) < 2, '100%に戻る');
     await assertNoHorizontalOverflow(page, tag);
   });
+  await check(`[${tag}] リセット：確認ダイアログ（いいえ → そのまま／はい → 最初の状態）→ 1つ戻すで復元`, async () => {
+    const before = await getRunState(page);
+    const reset = page.locator('[data-action="reset"]');
+    assert((await reset.getAttribute('aria-label')) === 'リセット', 'ボタン名');
+    if (viewport.height <= 500) {
+      assert(!(await page.locator('[data-action="reset"] .btn__text').isVisible()), 'スマートフォン横向きはアイコンのみ');
+    }
+    await reset.click();
+    await page.waitForSelector('.modal--confirm');
+    assert((await page.locator('.modal--confirm').textContent()).includes('リセットしますか'), '確認の文');
+    await page.screenshot({ path: path.join(shotDir, `reset-confirm-${tag}.png`) });
+    await page.locator('.modal [data-action="cancel"]').click();
+    let st = await getRunState(page);
+    assert(JSON.stringify(st.tree) === JSON.stringify(before.tree), 'いいえ → 変わらない');
+    await reset.click();
+    await page.locator('.modal [data-action="ok"]').click();
+    st = await getRunState(page);
+    assert(Object.keys(st.tree.nodes).length === 1, 'はい → 最初の状態');
+    await page.locator('[data-action="undo"]').click();
+    st = await getRunState(page);
+    assert(JSON.stringify(st.tree) === JSON.stringify(before.tree), '1つ戻すで復元');
+  });
   await check(`[${tag}] ノード削除（子孫ごと）→ 1つ戻すで復元 → 誤った枝を削除して正解`, async () => {
     let st = await getRunState(page);
     const b = st.tree.nodes.root.children[1];
@@ -456,6 +478,27 @@ async function scenarioTreeFree(browser, viewport, tag) {
   });
   await check(`[${tag}] 場合の数 24 → 問題クリア → 結果画面`, async () => {
     await page.locator('[data-action="next-step"]').click();
+    if (viewport.height <= 500) {
+      // スマートフォン横向き：テンキーは横6×縦2で、スクロールせずに全キーが見える
+      await page.waitForTimeout(150);
+      const keys = await page.locator('.count-card .numpad__key').evaluateAll((els) => els.map((e) => {
+        const r = e.getBoundingClientRect();
+        return { key: e.dataset.key, y: Math.round(r.y), bottom: r.bottom };
+      }));
+      const rows = [...new Set(keys.map((k) => k.y))];
+      assert(rows.length === 2, `テンキーの行数 ${rows.length}`);
+      const firstRow = keys.filter((k) => k.y === Math.min(...rows)).map((k) => k.key).sort().join('');
+      assert(firstRow === '123456', `1行目 ${firstRow}`);
+      for (const k of keys) {
+        const visible = await page.locator(`.count-card .numpad__key[data-key="${k.key}"]`).evaluate((el) => {
+          const r = el.getBoundingClientRect();
+          const c = el.closest('.play-controls').getBoundingClientRect();
+          return r.top >= c.top - 1 && r.bottom <= c.bottom + 1 && r.bottom <= window.innerHeight;
+        });
+        assert(visible, `キー ${k.key} がスクロールしないと見えない`);
+      }
+      await page.screenshot({ path: path.join(shotDir, `count-${tag}.png`) });
+    }
     await countStep(page, 24);
     await page.waitForSelector('.feedback--success');
     await waitReady(page);
@@ -548,7 +591,17 @@ async function scenarioTable(browser) {
     const mainText = await page.locator('.instruction__main').textContent();
     await page.locator('[data-action="instruction-close"]').click();
     assert(await page.locator('.instruction__main').count() === 0, '説明を閉じる');
-    await page.locator('[data-action="instruction-open"]').click();
+    assert(await page.locator('.play-header [data-action="instruction-open"]').isVisible(), 'ヘッダーに「説明を表示」');
+    // 問題文も × で閉じられ、ヘッダーの「問題文を表示」で開き直せる
+    await page.locator('[data-action="question-close"]').click();
+    assert(!(await page.locator('.qcard').isVisible()), '問題文を閉じる');
+    await assertInViewport(page, '.play-header [data-action="question-open"]', '844x390 問題文を表示');
+    await assertInViewport(page, '.play-header [data-action="instruction-open"]', '844x390 説明を表示');
+    await page.screenshot({ path: path.join(shotDir, 'table002-closed-844x390.png') });
+    await page.locator('.play-header [data-action="question-open"]').click();
+    assert(await page.locator('.qcard').isVisible(), '問題文を開き直す');
+    assert(await page.locator('[data-action="question-open"]').count() === 0, '開くとヘッダーのボタンは消える');
+    await page.locator('.play-header [data-action="instruction-open"]').click();
     assert((await page.locator('.instruction__main').textContent()) === mainText, '説明を開き直す');
     await page.locator('[data-action="instruction-close"]').click();
     await page.locator('[data-action="check"]').click();
@@ -762,6 +815,15 @@ async function scenarioResponsive(browser) {
         return r.top >= c.top - 1 && r.bottom <= c.bottom + 1;
       });
       assert(enterVisible, `${tag}: 入力ボタンがパネルのスクロール領域外`);
+      if (height <= 500) {
+        // スマートフォン横向き：テンキーの全キーがスクロールせずに見える
+        const keysVisible = await page.locator('.panel .numpad__key').evaluateAll((els) => els.every((el) => {
+          const r = el.getBoundingClientRect();
+          const c = el.closest('.play-controls').getBoundingClientRect();
+          return r.top >= c.top - 1 && r.bottom <= c.bottom + 1 && r.bottom <= window.innerHeight;
+        }));
+        assert(keysVisible, `${tag}: テンキーのキーがスクロールしないと見えない`);
+      }
       await assertNoHorizontalOverflow(page, `${tag} table`);
       await assertInViewport(page, '[data-action="check"]', `${tag} table`);
       const cells = await page.locator('.tcell').evaluateAll((els) => els.map((e) => e.getBoundingClientRect()).map((r) => Math.min(r.width, r.height)));

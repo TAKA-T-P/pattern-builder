@@ -53,6 +53,9 @@
   .play .play-header { gap: 6px; padding: calc(2px + var(--safe-top)) 8px 2px; }
   .play .play-header .btn { min-height: 36px; padding: 4px 8px; }
   .play-header__count strong { font-size: 1.05rem; }
+  /* 「問題文を表示」「説明を表示」を置く場所を確保するため、形式名は省略（アイコンと難易度は表示） */
+  .play-header__mode-text { display: none; }
+  .play .play-header__restore-btn { min-height: 34px; padding: 2px 10px; font-size: 0.82rem; }
   .play-header__progress { min-width: 64px; }
   .progress { width: 64px; height: 5px; }
 
@@ -106,18 +109,33 @@
   .feedback__actions { margin-top: 6px; }
   .notice { padding: 6px 10px; font-size: 0.88rem; }
 
-  /* テンキー */
-  .count-card { padding: 8px; gap: 6px; }
-  .numpad { gap: 6px; }
-  .numpad__keys { gap: 4px; }
-  .play .numpad__key { min-height: 40px; font-size: 1.15rem; }
-  .numpad__value { font-size: 1.7rem; min-width: 96px; }
-  .numpad--compact .numpad__value { font-size: 1.4rem; }
+  /* テンキー：横6×縦2（1〜6／7・8・9・0・C・⌫）にして高さを抑える */
+  .count-card { padding: 6px 8px; gap: 4px; }
+  .count-card__question { font-size: 0.9rem; line-height: 1.4; }
+  .numpad,
+  .numpad--compact { width: 100%; gap: 4px; }
+  .numpad__display { gap: 6px; }
+  .play .numpad__keys,
+  .play .numpad--compact .numpad__keys { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
+  .play .numpad__key { min-height: 40px; font-size: 1.1rem; border-bottom-width: 3px; border-radius: var(--radius-sm); }
+  .numpad__key[data-key="0"] { order: 1; }
+  .numpad__key[data-key="C"] { order: 2; }
+  .numpad__key[data-key="BS"] { order: 3; }
+  .numpad__value,
+  .numpad--compact .numpad__value { min-width: 84px; padding: 0 12px; font-size: 1.4rem; line-height: 1.35; border-width: 2px; }
+  .numpad__unit { font-size: 1rem; }
+  .numpad__confirm { min-height: 36px; min-width: 72px; }
+  /* テンキーを開いている間は、パネルの見出し（式）やカードの問いと重なる操作説明・補足を隠す */
+  .play.has-numpad .instruction,
+  .play.has-numpad .panel__subtitle { display: none; }
+  .play .count-card__question { display: none; }
+  .play-actions__reason { margin-bottom: 2px; font-size: 0.78rem; }
 
-  /* 下部の操作ボタン */
-  .play-actions__row { grid-template-columns: repeat(3, minmax(40px, 1fr)) minmax(96px, 1.6fr); gap: 4px; }
-  .btn--tool { min-height: 44px; font-size: 0.72rem; }
-  .btn--tool .btn__icon { font-size: 1rem; }
+  /* 下部の操作ボタン：「1つ戻す」「リセット」「ヒント」はアイコンだけ（名前は aria-label・title） */
+  .play-actions__row { grid-template-columns: repeat(3, 44px) minmax(0, 1fr); gap: 4px; }
+  .btn--tool { min-height: 44px; padding: 2px; }
+  .btn--tool .btn__text { display: none; }
+  .btn--tool .btn__icon { font-size: 1.3rem; }
   .action--check,
   .action--next { min-height: 44px; font-size: 0.98rem; padding: 4px 8px; }
 
