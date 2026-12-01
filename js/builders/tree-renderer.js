@@ -11,6 +11,7 @@ import {
 import {
   estimateTextWidth, h, s, clearElement,
 } from '../utils/helpers.js';
+import { clampFitScale } from '../ui/zoom-control.js';
 
 const NODE_FONT = 18;
 const RESULT_FONT = 16;
@@ -70,7 +71,7 @@ export class TreeView {
   }
 
   handleActivate(event) {
-    if (this.options?.overview || this.options?.mode === 'readonly') return;
+    if (this.options?.mode === 'readonly') return;
     const target = event.target.closest?.('[data-action]');
     if (!target || !this.viewport.contains(target)) return;
     const { action, id } = target.dataset;
@@ -79,12 +80,28 @@ export class TreeView {
     else if (action === 'outcome') this.handlers.onOutcomeTap?.(id);
   }
 
+  /** 倍率 1 未満のとき、見出しの分の余白（paddingTop）を画面上で保つためのずれ */
+  topOffset(scale, layout = this.layout) {
+    return Math.max(0, (1 - scale) * layout.constants.paddingTop);
+  }
+
+  /** 作業エリアに全体が収まる倍率 */
+  fitScale(layout) {
+    const W = this.viewport.clientWidth - 8;
+    const H = this.viewport.clientHeight - 4;
+    if (W <= 0 || H <= 0) return 1;
+    const pt = layout.constants.paddingTop;
+    const byWidth = W / layout.width;
+    const byHeight = layout.height > pt ? (H - pt) / (layout.height - pt) : 1;
+    return clampFitScale(Math.min(byWidth, byHeight));
+  }
+
   /**
    * @param {object} state treeState
    * @param {object} o 表示オプション
    *   items, treeConfig, mode ('fill'|'free'|'select'|'readonly'),
    *   activeNodeId, activeParentId, anchorId, focusTopIds, deletePreviewId,
-   *   hintNodeIds(Set), overview, blockedPlusIds(Set), ariaLabel
+   *   hintNodeIds(Set), zoom({level, fit}), blockedPlusIds(Set), ariaLabel
    */
   render(state, o) {
     this.options = o;
@@ -92,33 +109,48 @@ export class TreeView {
     const cfg = o.treeConfig;
     const { nodeWidth, resultWidth } = measureTree(items, cfg);
     const previousLayout = this.layout;
+    const oldScale = this.scale ?? 1;
     // 幅の狭い画面では枝の間隔を詰める（「＋」のタップ領域44pxは維持）
     const compact = this.viewport.clientWidth > 0 && this.viewport.clientWidth < 560;
     const layout = computeTreeLayout(state, {
       nodeWidth, resultWidth, layout: compact ? COMPACT_LAYOUT : undefined,
     });
     this.layout = layout;
+    const zoom = o.zoom ?? { level: 1, fit: false };
+    const scale = zoom.fit ? this.fitScale(layout) : zoom.level;
+    this.scale = scale;
 
     // 視点維持：アンカーノードの以前の位置を記録
     const anchorId = o.anchorId;
     const oldAnchor = anchorId && previousLayout?.nodes[anchorId];
     const oldScrollTop = this.viewport.scrollTop;
     const oldScrollLeft = this.viewport.scrollLeft;
+    const cw = this.viewport.clientWidth;
+    const ch = this.viewport.clientHeight;
 
-    const stickyHeaders = !o.overview;
-    const svg = this.buildSvg(state, layout, { ...o, hideColumnLabels: stickyHeaders });
+    const svg = this.buildSvg(state, layout, { ...o, hideColumnLabels: true, scale });
     clearElement(this.viewport);
-    if (stickyHeaders) this.viewport.append(buildStickyHeaders(layout, cfg));
+    this.viewport.append(buildStickyHeaders(layout, cfg, scale));
     this.viewport.append(svg);
     this.svg = svg;
-    this.viewport.classList.toggle('is-overview', Boolean(o.overview));
 
-    if (o.overview) return;
-    this.viewport.scrollLeft = oldScrollLeft;
     const newAnchor = anchorId && layout.nodes[anchorId];
-    if (oldAnchor && newAnchor) {
-      this.viewport.scrollTop = oldScrollTop + (newAnchor.y - oldAnchor.y);
+    const scaleChanged = Math.abs(scale - oldScale) > 0.0001;
+    if (oldAnchor && newAnchor && previousLayout) {
+      // 操作中のノードが画面上の同じ位置に来るようにする
+      const screenY = oldAnchor.y * oldScale + this.topOffset(oldScale, previousLayout) - oldScrollTop;
+      this.viewport.scrollTop = newAnchor.y * scale + this.topOffset(scale) - screenY;
+      this.viewport.scrollLeft = scaleChanged
+        ? newAnchor.x * scale - (oldAnchor.x * oldScale - oldScrollLeft)
+        : oldScrollLeft;
+    } else if (scaleChanged && previousLayout) {
+      // 倍率を変えたときは、表示していた範囲の中央を保つ
+      const cx = (oldScrollLeft + cw / 2) / oldScale;
+      const cy = (oldScrollTop + ch / 2 - this.topOffset(oldScale, previousLayout)) / oldScale;
+      this.viewport.scrollLeft = cx * scale - cw / 2;
+      this.viewport.scrollTop = cy * scale + this.topOffset(scale) - ch / 2;
     } else {
+      this.viewport.scrollLeft = oldScrollLeft;
       this.viewport.scrollTop = oldScrollTop;
     }
   }
@@ -126,14 +158,18 @@ export class TreeView {
   /** ノードが表示領域に入るようにスクロールする */
   ensureVisible(nodeId, { margin = 60 } = {}) {
     const p = this.layout?.nodes[nodeId];
-    if (!p || this.options?.overview) return;
+    if (!p) return;
+    const sc = this.scale ?? 1;
     const vp = this.viewport;
-    const top = p.y - margin;
-    const bottom = p.y + margin;
+    const y = p.y * sc + this.topOffset(sc);
+    const m = Math.max(30, margin * sc);
+    const top = y - m;
+    const bottom = y + m;
     if (top < vp.scrollTop) vp.scrollTop = Math.max(0, top);
     else if (bottom > vp.scrollTop + vp.clientHeight) vp.scrollTop = bottom - vp.clientHeight;
-    const left = p.x - this.layout.nodeWidth;
-    const right = p.x + this.layout.nodeWidth * 1.5 + 60;
+    const nw = this.layout.nodeWidth * sc;
+    const left = p.x * sc - nw;
+    const right = p.x * sc + nw * 1.5 + 60 * sc;
     if (left < vp.scrollLeft) vp.scrollLeft = Math.max(0, left);
     else if (right > vp.scrollLeft + vp.clientWidth) vp.scrollLeft = right - vp.clientWidth;
   }
@@ -142,7 +178,8 @@ export class TreeView {
     const items = o.items;
     const cfg = o.treeConfig;
     const mode = o.mode;
-    const interactive = !o.overview && mode !== 'readonly';
+    const interactive = mode !== 'readonly';
+    const scale = o.scale ?? 1;
     const L = layout.constants;
     const w = layout.nodeWidth;
     const hh = layout.nodeHeight / 2;
@@ -157,15 +194,20 @@ export class TreeView {
     }
 
     const svg = s('svg', {
-      class: ['tree-svg', `tree-svg--${mode}`, o.overview ? 'is-overview' : ''].join(' '),
+      class: ['tree-svg', `tree-svg--${mode}`].join(' '),
       xmlns: 'http://www.w3.org/2000/svg',
       role: 'group',
       'aria-label': o.ariaLabel ?? '樹形図',
       viewBox: `0 0 ${layout.width} ${layout.height}`,
-      width: o.overview ? '100%' : layout.width,
-      height: o.overview ? '100%' : layout.height,
+      width: Math.round(layout.width * scale),
+      height: Math.round(layout.height * scale),
       preserveAspectRatio: 'xMidYMin meet',
     });
+    svg.dataset.scale = String(scale);
+    // 縮小しても見出し（1枚目・2枚目…）と最初のノードが重ならないよう、上の余白を画面上で保つ
+    if (scale < 1) svg.style.marginTop = `${Math.max(0, (1 - scale) * L.paddingTop)}px`;
+    // 縮小時も「＋」を押しやすいよう、当たり判定を少し広げる（ノードと重ならない範囲）
+    const plusHit = Math.min(L.plusHitRadius / Math.min(scale, 1), Math.max(L.plusHitRadius, L.branchGap - 2));
 
     // 階層ごとの帯と見出し
     const bands = s('g', { class: 'tree-columns', 'aria-hidden': 'true' });
@@ -348,7 +390,7 @@ export class TreeView {
           role: 'button',
           'aria-label': `${parentLabel}の次に枝を追加`,
         });
-        g.append(s('circle', { class: 'tree-plus__hit', r: L.plusHitRadius }));
+        g.append(s('circle', { class: 'tree-plus__hit', r: plusHit }));
         g.append(s('circle', { class: 'tree-plus__circle', r: L.plusRadius }));
         g.append(s('path', { class: 'tree-plus__icon', d: 'M -7 0 H 7 M 0 -7 V 7' }));
         plusGroup.append(g);
@@ -359,16 +401,20 @@ export class TreeView {
   }
 }
 
-/** スクロールしても見える階層の見出し（1枚目・2枚目…） */
-function buildStickyHeaders(layout, cfg) {
+/** スクロールしても見える階層の見出し（1枚目・2枚目…）。文字は倍率に関係なく読める大きさで表示 */
+function buildStickyHeaders(layout, cfg, scale = 1) {
   const last = layout.columns[layout.columns.length - 1];
-  return h('div', { class: 'tree-headers', style: { width: `${layout.width}px` }, 'aria-hidden': 'true' },
-    layout.columns.map((col) => h('span', { class: 'tree-headers__label', style: { left: `${col.x}px` } },
-      cfg.levelLabels?.[col.depth - 1] ?? `${col.depth}`)),
-    last ? h('span', {
-      class: 'tree-headers__label is-result',
-      style: { left: `${last.x + layout.nodeWidth / 2 + layout.constants.resultGap + layout.resultWidth / 2}px` },
-    }, '結果') : null);
+  return h('div', {
+    class: ['tree-headers', scale < 0.9 ? 'is-small' : '', scale < 0.6 ? 'is-tiny' : '', scale < 0.4 ? 'is-hidden' : ''].join(' '),
+    style: { width: `${Math.round(layout.width * scale)}px` },
+    'aria-hidden': 'true',
+  },
+  layout.columns.map((col) => h('span', { class: 'tree-headers__label', style: { left: `${col.x * scale}px` } },
+    cfg.levelLabels?.[col.depth - 1] ?? `${col.depth}`)),
+  last ? h('span', {
+    class: 'tree-headers__label is-result',
+    style: { left: `${(last.x + layout.nodeWidth / 2 + layout.constants.resultGap + layout.resultWidth / 2) * scale}px` },
+  }, '結果') : null);
 }
 
 /** 読み取り専用の樹形図を描画する（解説・ヒント用） */

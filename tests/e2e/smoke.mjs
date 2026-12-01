@@ -210,7 +210,7 @@ async function scenarioTitleSetupHelp(browser) {
   await check('タイトル：トレーニング・あそびかたのみ表示、バージョン表記', async () => {
     const buttons = await page.locator('.title button').allTextContents();
     assert(buttons.length === 2, `ボタン数 ${buttons.length}`);
-    assert((await page.locator('.title__footer').textContent()).includes('Ver. 0.1.0'), 'バージョン');
+    assert((await page.locator('.title__footer').textContent()).includes('Ver. 0.1.1'), 'バージョン');
   });
   await check('あそびかた：6ページのスライド（前へ・次へ・閉じる・ページ番号）', async () => {
     await page.locator('[data-action="help"]').click();
@@ -374,6 +374,54 @@ async function scenarioTreeFree(browser, viewport, tag) {
     assert(text.includes('同じ人を2回並べていないか'), text);
     assert(text.includes('のびていない枝が1本'), text);
   });
+  await check(`[${tag}] 表示倍率：縮小（50%）したまま枝の追加・ノードの編集ができる／全体表示でも操作できる／100%に戻す`, async () => {
+    const vpSel = '.work-viewport';
+    const svgWidth = () => page.locator('.tree-svg').evaluate((e) => e.getBoundingClientRect().width);
+    const w100 = await svgWidth();
+    assert((await page.locator('[data-zoom-value]').textContent()) === '100%', '初期は100%');
+    await page.locator('[data-action="zoom-out"]').click();
+    await page.locator('[data-action="zoom-out"]').click();
+    assert((await page.locator('[data-zoom-value]').textContent()) === '50%', '50%');
+    assert(await page.locator('[data-action="zoom-out"]').isDisabled(), '50%より小さくできない');
+    const w50 = await svgWidth();
+    assert(Math.abs(w50 - w100 / 2) < 3, `50%の幅 (${w100} → ${w50})`);
+    // 縮小したまま「＋」→ カード追加 → 1つ戻す
+    let st = await getRunState(page);
+    const before = Object.keys(st.tree.nodes).length;
+    const a = st.tree.nodes.root.children[0];
+    await page.locator(vpSel).evaluate((el) => { el.scrollTop = 0; });
+    await page.locator(`[data-action="plus"][data-id="${a}"]`).click();
+    await page.waitForSelector('.panel');
+    await page.locator('.panel [data-choice="A"]').click();
+    st = await getRunState(page);
+    assert(Object.keys(st.tree.nodes).length === before + 1, '縮小表示で枝を追加');
+    await page.locator('.panel [data-panel-action="close"]').click();
+    await page.locator('[data-action="undo"]').click();
+    st = await getRunState(page);
+    assert(Object.keys(st.tree.nodes).length === before, '縮小表示で1つ戻す');
+    await page.screenshot({ path: path.join(shotDir, `tree013-zoom50-${tag}.png`) });
+    // 全体：作業エリアに収まり、ノードをタップすると編集パネルが開く
+    await page.locator('[data-action="zoom-fit"]').click();
+    assert((await page.locator('[data-action="zoom-fit"]').getAttribute('aria-pressed')) === 'true', '全体ON');
+    const fit = await page.locator(vpSel).evaluate((el) => ({
+      sw: el.scrollWidth, cw: el.clientWidth, sh: el.scrollHeight, ch: el.clientHeight,
+    }));
+    assert(fit.sw <= fit.cw + 1 && fit.sh <= fit.ch + 1, `全体表示で収まらない ${JSON.stringify(fit)}`);
+    const b = st.tree.nodes.root.children[1];
+    await page.locator(`.tree-node[data-id="${b}"]`).click();
+    await page.waitForSelector('.panel [data-panel-action="delete"]');
+    await page.screenshot({ path: path.join(shotDir, `tree013-fit-${tag}.png`) });
+    await page.locator('.panel [data-panel-action="close"]').click();
+    // 拡大（125%）→ 「全体」をもう一度押すと100%
+    await page.locator('[data-action="zoom-fit"]').click();
+    assert((await page.locator('[data-zoom-value]').textContent()) === '100%', '全体OFFで100%');
+    await page.locator('[data-action="zoom-in"]').click();
+    assert((await page.locator('[data-zoom-value]').textContent()) === '125%', '125%');
+    assert(Math.abs(await svgWidth() - w100 * 1.25) < 3, '125%の幅');
+    await page.locator('[data-action="zoom-out"]').click();
+    assert(Math.abs(await svgWidth() - w100) < 2, '100%に戻る');
+    await assertNoHorizontalOverflow(page, tag);
+  });
   await check(`[${tag}] ノード削除（子孫ごと）→ 1つ戻すで復元 → 誤った枝を削除して正解`, async () => {
     let st = await getRunState(page);
     const b = st.tree.nodes.root.children[1];
@@ -399,14 +447,10 @@ async function scenarioTreeFree(browser, viewport, tag) {
     await page.waitForSelector('.feedback--success');
     await waitReady(page);
   });
-  await check(`[${tag}] 全体表示（閲覧のみ）⇔ 通常表示で解答状態を維持`, async () => {
+  await check(`[${tag}] 倍率を変えても解答状態を維持`, async () => {
     const before = await getRunState(page);
-    await page.locator('[data-action="overview"]').click();
-    assert(await page.locator('.tree-svg.is-overview').count() === 1, '全体表示');
-    const pe = await page.locator('.tree-svg').evaluate((e) => getComputedStyle(e).pointerEvents);
-    assert(pe === 'none', '全体表示中は操作不可');
-    await page.screenshot({ path: path.join(shotDir, `tree013-overview-${tag}.png`) });
-    await page.locator('[data-action="overview"]').click();
+    await page.locator('[data-action="zoom-fit"]').click();
+    await page.locator('[data-action="zoom-fit"]').click();
     const after = await getRunState(page);
     assert(JSON.stringify(before.tree) === JSON.stringify(after.tree), '解答状態を維持');
   });
@@ -512,8 +556,23 @@ async function scenarioTable(browser) {
     assert((await page.locator(`[data-cell="${other}"]`).getAttribute('aria-pressed')) === 'true', '選択');
     await page.locator(`[data-cell="${other}"]`).click();
     assert((await page.locator(`[data-cell="${other}"]`).getAttribute('aria-pressed')) === 'false', '解除');
+    // 縮小（75%）したままマスを選ぶ
+    const cellSize = () => page.locator(`[data-cell="${other}"]`).evaluate((e) => e.getBoundingClientRect().width);
+    const size100 = await cellSize();
+    await page.locator('[data-action="zoom-out"]').click();
+    assert((await page.locator('[data-zoom-value]').textContent()) === '75%', '75%');
+    const size75 = await cellSize();
+    assert(Math.abs(size75 - size100 * 0.75) < 2, `75%のマス (${size100} → ${size75})`);
     for (const k of targets.reverse()) await page.locator(`[data-cell="${k}"]`).click();
     assert((await page.locator('.work-toolbar__count').textContent()).includes('5マス'), '選択数');
+    await page.screenshot({ path: path.join(shotDir, 'table002-zoom75-390x844.png') });
+    await page.locator('[data-action="zoom-fit"]').click();
+    const fit = await page.locator('.work-viewport').evaluate((el) => ({
+      sw: el.scrollWidth, cw: el.clientWidth, sh: el.scrollHeight, ch: el.clientHeight,
+    }));
+    assert(fit.sw <= fit.cw + 1 && fit.sh <= fit.ch + 1, `表の全体表示で収まらない ${JSON.stringify(fit)}`);
+    await page.locator('[data-action="zoom-fit"]').click();
+    assert(Math.abs(await cellSize() - size100) < 1, '100%に戻る');
     await page.screenshot({ path: path.join(shotDir, 'table002-select-390x844.png') });
     await page.locator('[data-action="check"]').click();
     await page.waitForSelector('.feedback--success');
@@ -643,6 +702,16 @@ async function scenarioResponsive(browser) {
       const actions = await page.locator('.play-actions__row').boundingBox();
       assert(panel.y + panel.height <= actions.y + 1 || panel.x + panel.width <= actions.x + 1 || actions.x + actions.width <= panel.x + 1, `${tag}: パネルと操作ボタンが重なる`);
       assert(panel.y >= vp.y + vp.height - 1 || panel.x >= vp.x + vp.width - 1, `${tag}: パネルが樹形図に重なる`);
+      // 倍率ボタンが画面内にあり、「全体」で樹形図がエリアに収まる
+      await assertInViewport(page, '[data-action="zoom-fit"]', `${tag} 全体ボタン`);
+      await page.locator('[data-action="zoom-fit"]').click();
+      const fitTree = await page.locator('.work-viewport').evaluate((el) => ({
+        sw: el.scrollWidth, cw: el.clientWidth, sh: el.scrollHeight, ch: el.clientHeight,
+      }));
+      assert(fitTree.sw <= fitTree.cw + 1 && fitTree.sh <= fitTree.ch + 1, `${tag}: 全体表示で収まらない ${JSON.stringify(fitTree)}`);
+      await assertNoHorizontalOverflow(page, `${tag} fit`);
+      await page.screenshot({ path: path.join(shotDir, `play-tree013-fit-${tag}.png`) });
+      await page.locator('[data-action="zoom-fit"]').click();
 
       await page.evaluate(() => window.__patternBuilder.startQuestions(['table-007']));
       await page.waitForSelector('.screen--play[data-question-id="table-007"]');

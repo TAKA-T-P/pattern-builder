@@ -10,16 +10,6 @@
   touch-action: manipulation;
 }
 
-.work-viewport.is-overview {
-  overflow: hidden;
-  padding: 6px;
-}
-
-.tree-svg.is-overview {
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-}
 
 /* スクロールしても見える階層の見出し */
 .tree-headers {
@@ -44,6 +34,11 @@
   box-shadow: var(--shadow-sm);
 }
 .tree-headers__label.is-result { color: var(--color-muted); }
+/* 縮小表示では見出しも小さく（列の間隔が狭くなるため） */
+.tree-headers.is-small .tree-headers__label { top: 6px; padding: 0 6px; font-size: 11px; }
+.tree-headers.is-tiny .tree-headers__label { top: 4px; padding: 0 4px; font-size: 10px; letter-spacing: -0.02em; }
+/* さらに小さいときは列の間隔に見出しが入らないので表示しない（全体の形を見るための表示） */
+.tree-headers.is-hidden { display: none; }
 
 /* 階層の帯と見出し */
 .tree-column { fill: rgba(13, 148, 136, 0.045); }

@@ -222,6 +222,8 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  flex-wrap: wrap;
+  row-gap: 2px;
   min-height: 52px;
   padding: 4px 8px 4px 12px;
   border-bottom: 1px solid var(--color-border);
@@ -244,7 +246,28 @@
   display: grid;
   place-items: center;
 }
-.play-work.is-overview { border-color: var(--color-subtle); border-style: dashed; }
+
+/* ---------- 表示倍率（－ 100% ＋ 全体） ---------- */
+.zoom {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+}
+.zoom__btn {
+  min-width: var(--tap);
+  padding: 4px 0;
+  font-size: 1.15rem;
+  font-weight: 900;
+}
+.zoom__fit { padding: 6px 10px; }
+.zoom__value {
+  min-width: 3.2em;
+  text-align: center;
+  font: 800 0.88rem var(--font-number);
+  color: var(--color-muted);
+  font-variant-numeric: tabular-nums;
+}
 
 /* ---------- お知らせ ---------- */
 .notice {

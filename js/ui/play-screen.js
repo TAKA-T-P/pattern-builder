@@ -1,7 +1,7 @@
 /**
  * トレーニング画面（1問分）。
  * QuestionRun（解答状態・ステップ状態）を正本とし、操作のたびに状態を更新してから描画し直す。
- * この画面が持つのは描画状態（選択中の対象・全体表示・ヒント表示など）だけ。
+ * この画面が持つのは描画状態（選択中の対象・表示倍率・ヒント表示など）だけ。
  */
 import {
   ANIMATION, DIFFICULTIES, LEARNING_PHASES, MODES, STEP_STATUS, STEP_TYPES,
@@ -22,16 +22,19 @@ import { renderHintCard } from './hint-manager.js';
 import { buildIncorrectFeedback, getCorrectMessage, showCompleteBurst } from './feedback.js';
 import { openExplanation } from './explanation-view.js';
 import { openHelp } from './help-screen.js';
+import { defaultZoom, renderZoomControl } from './zoom-control.js';
 import { h, clearElement } from '../utils/helpers.js';
 
 const SELECT_STEPS = [STEP_TYPES.SELECT_OUTCOMES, STEP_TYPES.SELECT_CELLS, STEP_TYPES.MARK_VALID_CELLS];
+
+/** 表示倍率は形式（樹形図・表）ごとに覚えておき、次のステップ・次の問題でも使う（メモリ上のみ） */
+const zoomPrefs = { tree: defaultZoom(), table: defaultZoom() };
 
 function freshUi() {
   return {
     activeNodeId: null,
     activeParentId: null,
     activeCellKey: null,
-    overview: false,
     hintOpen: false,
     feedback: null,
     notice: null,
@@ -59,9 +62,21 @@ export class PlayScreen {
     this.render();
     this.onKeyDown = (e) => this.handleKey(e);
     document.addEventListener('keydown', this.onKeyDown);
+    // 「全体」表示中に画面の向き・大きさが変わったら、収まる倍率で描き直す
+    if (typeof ResizeObserver !== 'undefined') {
+      let last = null;
+      this.resizeObserver = new ResizeObserver(([entry]) => {
+        const { width, height } = entry.contentRect;
+        const key = `${Math.round(width)}x${Math.round(height)}`;
+        if (last !== null && key !== last && zoomPrefs[this.question.type].fit) this.renderWorkspace();
+        last = key;
+      });
+      this.resizeObserver.observe(this.viewportEl);
+    }
   }
 
   destroy() {
+    this.resizeObserver?.disconnect();
     document.removeEventListener('keydown', this.onKeyDown);
     this.timers.forEach((t) => clearTimeout(t));
   }
@@ -132,7 +147,7 @@ export class PlayScreen {
   get stepType() { return this.run.step.type; }
 
   treeMode() {
-    if (!this.run.isEditable || this.ui.overview) return 'readonly';
+    if (!this.run.isEditable) return 'readonly';
     if (this.stepType === STEP_TYPES.BUILD_TREE) {
       return this.question.treeConfig.editMode === 'fill-blank' ? 'fill' : 'free';
     }
@@ -181,9 +196,7 @@ export class PlayScreen {
   renderInstruction() {
     const type = this.stepType;
     const lines = [this.step.def.instruction];
-    if (this.ui.overview) {
-      lines.push('全体表示中は操作できません。「通常表示」にもどしてから操作しよう。');
-    } else if (this.run.isEditable) {
+    if (this.run.isEditable) {
       const mode = this.question.type === 'tree' ? this.treeMode() : this.tableMode();
       if (type === STEP_TYPES.BUILD_TREE && mode === 'free') {
         lines.push('「＋」をタップしてカードを選ぶと枝が増えるよ。続けてタップすると、同じところに枝が増える。自分で作ったノードをタップすると変更・削除できるよ。');
@@ -227,18 +240,13 @@ export class PlayScreen {
     } else {
       toolbar.push(h('span', { class: 'work-toolbar__title' }, isTree ? '樹形図' : '表'));
     }
-    if (isTree) {
-      toolbar.push(h('button', {
-        type: 'button',
-        class: `btn btn--small ${this.ui.overview ? 'btn--primary' : 'btn--secondary'} work-toolbar__view`,
-        'aria-pressed': String(this.ui.overview),
-        dataset: { action: 'overview' },
-        onClick: () => this.toggleOverview(),
-      }, this.ui.overview ? '↩ 通常表示' : '🔍 全体表示'));
-    }
+    const zoom = zoomPrefs[this.question.type];
+    const view = isTree ? this.treeView : this.tableView;
+    // ツールバーを先に置いてから描画する（「全体」の倍率を作業エリアの実際の高さで計算するため）
+    const zoomControl = () => renderZoomControl({ zoom, scale: view.scale ?? zoom.level, onChange: (z) => this.setZoom(z) });
+    let zoomEl = zoomControl();
     clearElement(this.toolbarEl);
-    this.toolbarEl.append(...toolbar);
-    this.workEl.classList.toggle('is-overview', this.ui.overview);
+    this.toolbarEl.append(...toolbar, zoomEl);
 
     const focus = this.ui.feedback?.focus ?? {};
     const hl = this.hintHighlights();
@@ -263,7 +271,7 @@ export class PlayScreen {
         deletePreviewId: mode === 'free' && this.ui.activeNodeId && getDescendantIds(tree, this.ui.activeNodeId).length > 0
           ? this.ui.activeNodeId : null,
         hintNodeIds: hintIds,
-        overview: this.ui.overview,
+        zoom,
         blockedPlusIds: blocked,
         ariaLabel: `${this.question.outcomeNoun ?? ''}の樹形図`,
       });
@@ -280,12 +288,18 @@ export class PlayScreen {
         hintCellKeys: hintKeys,
         focusRowIds: new Set(focus.tableRowIds ?? []),
         showSelection: true,
+        zoom,
       });
       if (this.ui.scrollToId) {
         this.tableView.focusCell(this.ui.scrollToId);
         this.ui.scrollToId = null;
       }
     }
+
+    // 「全体」のときは実際に表示した倍率で作り直す
+    const updated = zoomControl();
+    zoomEl.replaceWith(updated);
+    zoomEl = updated;
   }
 
   renderControls() {
@@ -379,10 +393,10 @@ export class PlayScreen {
     this.actionsEl.append(
       h('div', { class: 'play-actions__row' },
         btn('1つ戻す', '↶', {
-          class: 'btn btn--tool', disabled: !editable || isCount || !run.canUndo() || this.ui.overview, dataset: { action: 'undo' }, onClick: () => this.onUndo(),
+          class: 'btn btn--tool', disabled: !editable || isCount || !run.canUndo(), dataset: { action: 'undo' }, onClick: () => this.onUndo(),
         }),
         btn('リセット', '⟲', {
-          class: 'btn btn--tool', disabled: !editable || isCount || this.ui.overview || run.isAtStepStart(), dataset: { action: 'reset' }, onClick: () => this.onReset(),
+          class: 'btn btn--tool', disabled: !editable || isCount || run.isAtStepStart(), dataset: { action: 'reset' }, onClick: () => this.onReset(),
         }),
         btn('ヒント', '💡', {
           class: `btn btn--tool btn--tool-hint ${this.ui.hintOpen ? 'is-on' : ''}`,
@@ -397,7 +411,7 @@ export class PlayScreen {
 
   // ------------------------------------------------------------------ 選択パネル
   buildPanel() {
-    if (!this.run.isEditable || this.ui.overview) return null;
+    if (!this.run.isEditable) return null;
     if (this.question.type === 'tree') return this.buildTreePanel();
     if (this.stepType === STEP_TYPES.FILL_TABLE && this.ui.activeCellKey) return this.buildTablePanel();
     return null;
@@ -536,7 +550,7 @@ export class PlayScreen {
 
   // ------------------------------------------------------------------ 樹形図の操作
   onNodeTap(id) {
-    if (!this.run.isEditable || this.ui.overview) return;
+    if (!this.run.isEditable) return;
     const tree = this.run.answer.tree;
     const node = tree.nodes[id];
     if (!node) return;
@@ -563,7 +577,7 @@ export class PlayScreen {
   }
 
   onPlusTap(id) {
-    if (!this.run.isEditable || this.ui.overview || this.treeMode() !== 'free') return;
+    if (!this.run.isEditable || this.treeMode() !== 'free') return;
     const tree = this.run.answer.tree;
     const check = canAddChild(tree, id);
     this.ui.notice = check.ok ? null : ADD_BLOCK_REASONS[check.reason];
@@ -662,11 +676,13 @@ export class PlayScreen {
     this.render();
   }
 
-  toggleOverview() {
-    this.ui.overview = !this.ui.overview;
-    this.ui.activeNodeId = null;
-    this.ui.activeParentId = null;
-    this.render();
+  /** 表示倍率の変更。選択中のノード・マスやパネルはそのまま（縮小したままでも操作を続けられる） */
+  setZoom(zoom) {
+    zoomPrefs[this.question.type] = zoom;
+    this.renderWorkspace();
+    const target = this.ui.activeNodeId ?? this.ui.activeParentId;
+    if (this.question.type === 'tree' && target) this.treeView.ensureVisible(target);
+    else if (this.ui.activeCellKey) this.tableView.focusCell(this.ui.activeCellKey);
   }
 
   // ------------------------------------------------------------------ 表の操作
@@ -828,9 +844,7 @@ export class PlayScreen {
   onNextStep() {
     if (this.ui.busy) return;
     if (this.run.nextStep() !== 'next') return;
-    const overview = this.ui.overview;
     this.ui = freshUi();
-    this.ui.overview = overview && this.stepType !== STEP_TYPES.SELECT_OUTCOMES ? overview : false;
     this.render();
     this.instructionEl.scrollIntoView?.({ block: 'nearest' });
   }

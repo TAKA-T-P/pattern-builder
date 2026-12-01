@@ -4,6 +4,7 @@
  */
 import { CELL_KINDS, getCellDisplay } from './table-builder.js';
 import { h, clearElement } from '../utils/helpers.js';
+import { clampFitScale } from '../ui/zoom-control.js';
 
 export class TableView {
   constructor(viewport, handlers = {}) {
@@ -24,10 +25,36 @@ export class TableView {
     this.options = o;
     const scrollTop = this.viewport.scrollTop;
     const scrollLeft = this.viewport.scrollLeft;
+    const oldScale = this.scale ?? 1;
+    const cw = this.viewport.clientWidth;
+    const ch = this.viewport.clientHeight;
     clearElement(this.viewport);
-    this.viewport.append(buildTable(model, state, o));
-    this.viewport.scrollTop = scrollTop;
-    this.viewport.scrollLeft = scrollLeft;
+    const wrap = buildTable(model, state, o);
+    this.viewport.append(wrap);
+
+    // 表示倍率：CSS の zoom で表全体（マス・文字・余白）を拡大縮小する（タップ位置も追従する）
+    const zoom = o.zoom ?? { level: 1, fit: false };
+    let scale = zoom.level;
+    if (zoom.fit) {
+      const W = cw - 4;
+      const H = ch - 4;
+      // 倍率1のときの大きさを測ってから収まる倍率を決める
+      const w = wrap.scrollWidth;
+      const hgt = wrap.scrollHeight;
+      scale = W > 0 && H > 0 && w > 0 && hgt > 0 ? clampFitScale(Math.min(W / w, H / hgt)) : 1;
+    }
+    wrap.style.zoom = String(scale);
+    wrap.dataset.scale = String(scale);
+    this.scale = scale;
+
+    if (Math.abs(scale - oldScale) > 0.0001) {
+      // 倍率を変えたときは、表示していた範囲の中央を保つ
+      this.viewport.scrollLeft = ((scrollLeft + cw / 2) / oldScale) * scale - cw / 2;
+      this.viewport.scrollTop = ((scrollTop + ch / 2) / oldScale) * scale - ch / 2;
+    } else {
+      this.viewport.scrollTop = scrollTop;
+      this.viewport.scrollLeft = scrollLeft;
+    }
   }
 
   focusCell(key) {

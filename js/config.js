@@ -8,7 +8,7 @@ export const APP_INFO = Object.freeze({
   subtitle: '場合の数と確率',
   english: 'PATTERN BUILDER',
   catchCopy: 'つくる！ さがす！ かぞえる！',
-  version: '0.1.0',
+  version: '0.1.1',
   credit: 'KEC数学科ラボ',
 });
 
@@ -55,6 +55,16 @@ export const TREE_LIMITS = Object.freeze({
 export const TABLE_LIMITS = Object.freeze({
   maxRows: 6,
   maxColumns: 6,
+});
+
+/**
+ * 樹形図・表の表示倍率。levels の段階を「－」「＋」で切り替え、「全体」は作業エリアに収まる倍率（最大 1）。
+ * どの倍率でも操作できる。
+ */
+export const ZOOM = Object.freeze({
+  levels: Object.freeze([0.5, 0.75, 1, 1.25]),
+  defaultLevel: 1,
+  minFitScale: 0.1,
 });
 
 export const HISTORY_LIMIT = 50;
