@@ -358,11 +358,15 @@ async function scenarioTreeFree(browser, viewport, tag) {
     await assertNoHorizontalOverflow(page, tag);
     await page.screenshot({ path: path.join(shotDir, `tree013-built-${tag}.png`) });
   });
-  await check(`[${tag}] 誤った枝（同じ人の再使用・途中で終わる枝）→ 不正解の詳細フィードバック`, async () => {
+  await check(`[${tag}] 誤った枝（同じ人の再使用・途中で終わる枝）→ 不正解の詳細フィードバック／追加してもスクロール位置を維持`, async () => {
     const st = await getRunState(page);
-    const a = st.tree.nodes.root.children[0];
-    await page.locator(`[data-action="plus"][data-id="${a}"]`).click();
-    await page.locator('.panel [data-choice="A"]').click();
+    const d = st.tree.nodes.root.children[3];
+    await page.locator('.work-viewport').evaluate((el) => { el.scrollTop = el.scrollHeight; });
+    await page.locator(`[data-action="plus"][data-id="${d}"]`).click();
+    const before = await page.locator('.work-viewport').evaluate((el) => el.scrollTop);
+    await page.locator('.panel [data-choice="D"]').click();
+    const after = await page.locator('.work-viewport').evaluate((el) => el.scrollTop);
+    assert(before > 200 && Math.abs(after - before) < 120, `スクロール位置が戻った (${before} → ${after})`);
     await page.locator('.panel [data-panel-action="close"]').click();
     await page.locator('[data-action="check"]').click();
     await page.waitForSelector('.feedback--error');
@@ -381,6 +385,7 @@ async function scenarioTreeFree(browser, viewport, tag) {
     await del.click();
     st = await getRunState(page);
     assert(Object.keys(st.tree.nodes).length === before - 10, '子孫も削除');
+    assert(await page.locator('.work-toolbar__count').count() === 0, '作成中に結果数を表示しない');
     await page.locator('[data-action="undo"]').click();
     st = await getRunState(page);
     assert(Object.keys(st.tree.nodes).length === before, '1つ戻すで子孫を含めて復元');
@@ -513,6 +518,7 @@ async function scenarioTable(browser) {
     await page.locator('[data-action="check"]').click();
     await page.waitForSelector('.feedback--success');
     await waitReady(page);
+    assert(await page.locator('.work-toolbar__count').count() === 0, '正解後は選択数（次の答え）を表示しない');
     await assertInViewport(page, '[data-action="next-step"]', '390x844');
     await page.locator('[data-action="next-step"]').click();
     await countStep(page, 5);

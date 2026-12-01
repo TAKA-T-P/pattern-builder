@@ -218,7 +218,8 @@ export class PlayScreen {
   renderWorkspace() {
     const isTree = this.question.type === 'tree';
     const toolbar = [];
-    if (SELECT_STEPS.includes(this.stepType)) {
+    // 選択中の数は操作中だけ表示する（正解後に次のステップの答えとなる数を見せない）
+    if (SELECT_STEPS.includes(this.stepType) && this.run.isEditable) {
       const count = isTree
         ? this.run.answer.tree.selectedOutcomeNodeIds.length
         : getSelectedCellKeys(this.run.model, this.run.answer.table).length;
