@@ -1,0 +1,704 @@
+[
+  {
+    "id": "table-001",
+    "type": "table",
+    "difficulty": 1,
+    "category": "dice-sum",
+    "grade": ["junior2"],
+    "question": "大小2個のサイコロを同時に投げます。出る目の数の和が7になる場合は何通りありますか。",
+    "tableConfig": {
+      "rows": [1, 2, 3, 4, 5, 6],
+      "columns": [1, 2, 3, 4, 5, 6],
+      "rowTitle": "大きいサイコロ",
+      "columnTitle": "小さいサイコロ",
+      "cornerLabel": "大＼小",
+      "cellOperation": "sum",
+      "showCellValues": true,
+      "invalidCellPolicy": "none",
+      "orderMatters": true
+    },
+    "condition": { "operation": "sum", "comparison": "equal", "value": 7 },
+    "steps": [
+      {
+        "type": "select-cells",
+        "instruction": "目の和が7になるマスをすべてタップして選ぼう。",
+        "hints": [
+          { "text": "表の数は、大きいサイコロと小さいサイコロの目の和だよ。7が書かれたマスを探そう。" },
+          { "text": "大きいサイコロの目が1なら、小さいサイコロの目はいくつかな？" },
+          { "text": "1と6の組み合わせが当てはまるね。", "highlightCells": [[1, 6]] }
+        ]
+      },
+      {
+        "type": "count-outcomes",
+        "countTarget": "target",
+        "instruction": "目の和が7になる場合は何通りあるかな？",
+        "hints": [
+          { "text": "選んだマスの数を数えよう。" },
+          { "text": "大きいサイコロの目が1〜6のどの場合にも、和が7になる目が1つずつあるね。" }
+        ]
+      }
+    ],
+    "totalCount": 36,
+    "targetCount": 6,
+    "explanation": "目の和が7になるのは、(1,6)、(2,5)、(3,4)、(4,3)、(5,2)、(6,1)の6通りです。（大きいサイコロの目, 小さいサイコロの目）の順に表しています。"
+  },
+  {
+    "id": "table-002",
+    "type": "table",
+    "difficulty": 1,
+    "category": "dice-sum",
+    "grade": ["junior2"],
+    "question": "大小2個のサイコロを同時に投げます。出る目の数の和が8になる場合は何通りありますか。",
+    "tableConfig": {
+      "rows": [1, 2, 3, 4, 5, 6],
+      "columns": [1, 2, 3, 4, 5, 6],
+      "rowTitle": "大きいサイコロ",
+      "columnTitle": "小さいサイコロ",
+      "cornerLabel": "大＼小",
+      "cellOperation": "sum",
+      "showCellValues": true,
+      "invalidCellPolicy": "none",
+      "orderMatters": true,
+      "blankCells": [[2, 6], [3, 4], [3, 5], [4, 4], [5, 3], [6, 1]]
+    },
+    "condition": { "operation": "sum", "comparison": "equal", "value": 8 },
+    "steps": [
+      {
+        "type": "fill-table",
+        "instruction": "表の空欄をタップして、目の和を入れよう。",
+        "hints": [
+          { "text": "大きいサイコロの目と小さいサイコロの目をたそう。" },
+          { "text": "同じ行では、右へ1マス進むごとに和が1ずつ大きくなるよ。" },
+          { "text": "大きいサイコロが2、小さいサイコロが6のマスは 2＋6 だね。", "highlightCells": [[2, 6]] }
+        ]
+      },
+      {
+        "type": "select-cells",
+        "instruction": "目の和が8になるマスをすべてタップして選ぼう。",
+        "hints": [
+          { "text": "8が書かれたマスを探そう。" },
+          { "text": "大きいサイコロの目が1のとき、和が8になる小さいサイコロの目はあるかな？" },
+          { "text": "(2,6)のマスは和が8だね。", "highlightCells": [[2, 6]] }
+        ]
+      },
+      {
+        "type": "count-outcomes",
+        "countTarget": "target",
+        "instruction": "目の和が8になる場合は何通りあるかな？",
+        "hints": [
+          { "text": "選んだマスの数を数えよう。" },
+          { "text": "8のマスは、表の右下の方にななめに並んでいるね。" }
+        ]
+      }
+    ],
+    "totalCount": 36,
+    "targetCount": 5,
+    "explanation": "目の和が8になるのは、(2,6)、(3,5)、(4,4)、(5,3)、(6,2)の5通りです。大きいサイコロの目が1のときは、小さいサイコロの目が7になってしまうので当てはまりません。"
+  },
+  {
+    "id": "table-003",
+    "type": "table",
+    "difficulty": 1,
+    "category": "dice-same",
+    "grade": ["junior2"],
+    "question": "大小2個のサイコロを同時に投げます。2つのサイコロの目が同じ数になる場合は何通りありますか。",
+    "tableConfig": {
+      "rows": [1, 2, 3, 4, 5, 6],
+      "columns": [1, 2, 3, 4, 5, 6],
+      "rowTitle": "大きいサイコロ",
+      "columnTitle": "小さいサイコロ",
+      "cornerLabel": "大＼小",
+      "cellOperation": "tuple",
+      "showCellValues": true,
+      "invalidCellPolicy": "none",
+      "orderMatters": true
+    },
+    "condition": { "operation": "same", "comparison": "equal", "value": true },
+    "steps": [
+      {
+        "type": "select-cells",
+        "instruction": "2つの目が同じ数になるマスをすべてタップして選ぼう。",
+        "hints": [
+          { "text": "マスの中の数は（大きいサイコロの目, 小さいサイコロの目）を表しているよ。" },
+          { "text": "大きいサイコロが1のとき、小さいサイコロも1なら同じ数だね。" },
+          { "text": "(1,1)のマスが当てはまるね。同じようなマスはななめに並んでいるよ。", "highlightCells": [[1, 1]] }
+        ]
+      },
+      {
+        "type": "count-outcomes",
+        "countTarget": "target",
+        "instruction": "目が同じ数になる場合は何通りあるかな？",
+        "hints": [
+          { "text": "選んだマスの数を数えよう。" },
+          { "text": "1と1、2と2、…と数えていこう。" }
+        ]
+      }
+    ],
+    "totalCount": 36,
+    "targetCount": 6,
+    "explanation": "目が同じ数になるのは、(1,1)、(2,2)、(3,3)、(4,4)、(5,5)、(6,6)の6通りです。表では左上から右下へのななめの線に並びます。"
+  },
+  {
+    "id": "table-004",
+    "type": "table",
+    "difficulty": 1,
+    "category": "menu-choice",
+    "grade": ["elementary6", "junior2"],
+    "question": "メロンパン、カレーパン、クリームパンの3種類のパンから1つと、牛乳、お茶の2種類の飲み物から1つを選びます。選び方は全部で何通りありますか。表を完成させて考えましょう。",
+    "countUnit": "通り",
+    "tableConfig": {
+      "rows": [
+        { "id": "melon", "label": "メロン", "value": "melon" },
+        { "id": "curry", "label": "カレー", "value": "curry" },
+        { "id": "cream", "label": "クリーム", "value": "cream" }
+      ],
+      "columns": [
+        { "id": "milk", "label": "牛乳", "value": "milk" },
+        { "id": "tea", "label": "お茶", "value": "tea" }
+      ],
+      "rowTitle": "パン",
+      "columnTitle": "飲み物",
+      "cornerLabel": "パン＼飲み物",
+      "cellOperation": "pair",
+      "pairJoiner": "・",
+      "showCellValues": true,
+      "invalidCellPolicy": "none",
+      "orderMatters": true,
+      "blankCells": [["melon", "tea"], ["curry", "milk"], ["curry", "tea"], ["cream", "milk"]]
+    },
+    "steps": [
+      {
+        "type": "fill-table",
+        "instruction": "表の空欄をタップして、パンと飲み物の組み合わせを入れよう。",
+        "hints": [
+          { "text": "マスの組み合わせは「行のパン・列の飲み物」になるよ。" },
+          { "text": "カレーの行には、カレーと牛乳、カレーとお茶の組み合わせが入るね。" },
+          { "text": "メロンの行・お茶の列のマスは「メロン・お茶」だね。", "highlightCells": [["melon", "tea"]] }
+        ]
+      },
+      {
+        "type": "count-outcomes",
+        "countTarget": "all",
+        "instruction": "パンと飲み物の選び方は全部で何通りあるかな？",
+        "hints": [
+          { "text": "表のマスの数を数えよう。" },
+          { "text": "パンが3行、飲み物が2列あるね。" }
+        ]
+      }
+    ],
+    "totalCount": 6,
+    "explanation": "パンの選び方3通りのそれぞれについて、飲み物の選び方が2通りずつあるので、表のマスは3×2＝6（個）です。選び方は6通りです。"
+  },
+  {
+    "id": "table-005",
+    "type": "table",
+    "difficulty": 1,
+    "category": "person-combination",
+    "grade": ["elementary6", "junior2"],
+    "question": "A、B、C、Dの4人の中から代表者を2人選びます。選び方は全部で何通りありますか。表の対角線（同じ人どうしの×のマス）より右上の部分を使って、組み合わせを整理しましょう。",
+    "feedback": {
+      "outside-area": "対角線より右上の部分のマスだけを使おう。ABとBAは同じ2人の組み合わせだね。"
+    },
+    "tableConfig": {
+      "rows": ["A", "B", "C", "D"],
+      "columns": ["A", "B", "C", "D"],
+      "rowTitle": "代表者",
+      "columnTitle": "代表者",
+      "cornerLabel": "",
+      "cellOperation": "pair",
+      "pairJoiner": "",
+      "showCellValues": true,
+      "invalidCellPolicy": "diagonal",
+      "showInvalidCells": true,
+      "orderMatters": false,
+      "selectionRule": "upper-triangle"
+    },
+    "steps": [
+      {
+        "type": "mark-valid-cells",
+        "instruction": "対角線より右上の部分で、代表者2人の組み合わせになるマスをすべて選ぼう。",
+        "hints": [
+          { "text": "同じ人を2回選ぶことはできないので、×のマスは使わないよ。" },
+          { "text": "ABとBAは同じ2人の組み合わせだね。右上の部分だけを使えば、同じ組み合わせを2回数えずにすむよ。" },
+          { "text": "A行のB列のマス（AB）は右上の部分にあるね。", "highlightCells": [["A", "B"]] }
+        ]
+      },
+      {
+        "type": "count-outcomes",
+        "countTarget": "all",
+        "instruction": "代表者2人の選び方は全部で何通りあるかな？",
+        "hints": [
+          { "text": "選んだマスの数を数えよう。" },
+          { "text": "A行は3マス、B行は2マス、C行は1マスだね。" }
+        ]
+      }
+    ],
+    "totalCount": 6,
+    "explanation": "代表者の選び方は、AB、AC、AD、BC、BD、CDの6通りです。ABとBAは同じ組み合わせなので、表の対角線より右上の部分だけを数えます。3＋2＋1＝6（通り）です。"
+  },
+  {
+    "id": "table-006",
+    "type": "table",
+    "difficulty": 2,
+    "category": "dice-difference",
+    "grade": ["junior2"],
+    "question": "大小2個のサイコロを同時に投げます。出る目の数の差が2になる場合は何通りありますか。ただし、差は大きい方の目から小さい方の目をひいた数とします。",
+    "tableConfig": {
+      "rows": [1, 2, 3, 4, 5, 6],
+      "columns": [1, 2, 3, 4, 5, 6],
+      "rowTitle": "大きいサイコロ",
+      "columnTitle": "小さいサイコロ",
+      "cornerLabel": "大＼小",
+      "cellOperation": "difference",
+      "showCellValues": true,
+      "invalidCellPolicy": "none",
+      "orderMatters": true,
+      "blankCells": [[3, 1], [3, 2], [3, 3], [3, 4], [3, 5], [3, 6], [5, 1], [5, 2], [5, 3], [5, 4], [5, 5], [5, 6]]
+    },
+    "condition": { "operation": "difference", "comparison": "equal", "value": 2 },
+    "steps": [
+      {
+        "type": "fill-table",
+        "instruction": "表の空欄をタップして、目の差を入れよう。",
+        "hints": [
+          { "text": "差は「大きい方の目 − 小さい方の目」だよ。同じ目なら差は0だね。" },
+          { "text": "大きいサイコロが3のとき、小さいサイコロが1なら差は 3−1＝2、小さいサイコロが5なら 5−3＝2 だね。" },
+          { "text": "(3,1)のマスの差は2だね。", "highlightCells": [[3, 1]] }
+        ]
+      },
+      {
+        "type": "select-cells",
+        "instruction": "目の差が2になるマスをすべてタップして選ぼう。",
+        "hints": [
+          { "text": "2が書かれたマスを探そう。" },
+          { "text": "差が2のマスは、ななめに2本の線になって並んでいるよ。" },
+          { "text": "(1,3)のマスの差は2だね。", "highlightCells": [[1, 3]] }
+        ]
+      },
+      {
+        "type": "count-outcomes",
+        "countTarget": "target",
+        "instruction": "目の差が2になる場合は何通りあるかな？",
+        "hints": [
+          { "text": "選んだマスの数を数えよう。" },
+          { "text": "大きいサイコロの方が大きい場合と、小さいサイコロの方が大きい場合に分けて数えよう。" }
+        ]
+      }
+    ],
+    "totalCount": 36,
+    "targetCount": 8,
+    "explanation": "目の差が2になるのは、(1,3)、(2,4)、(3,5)、(4,6)、(3,1)、(4,2)、(5,3)、(6,4)の8通りです。"
+  },
+  {
+    "id": "table-007",
+    "type": "table",
+    "difficulty": 2,
+    "category": "dice-product",
+    "grade": ["junior2"],
+    "question": "大小2個のサイコロを同時に投げます。出る目の数の積が偶数になる場合は何通りありますか。",
+    "tableConfig": {
+      "rows": [1, 2, 3, 4, 5, 6],
+      "columns": [1, 2, 3, 4, 5, 6],
+      "rowTitle": "大きいサイコロ",
+      "columnTitle": "小さいサイコロ",
+      "cornerLabel": "大＼小",
+      "cellOperation": "product",
+      "showCellValues": true,
+      "invalidCellPolicy": "none",
+      "orderMatters": true,
+      "fillInput": { "type": "numpad" },
+      "blankCells": [[4, 1], [4, 2], [4, 3], [4, 4], [4, 5], [4, 6], [6, 1], [6, 2], [6, 3], [6, 4], [6, 5], [6, 6]]
+    },
+    "condition": { "operation": "product", "comparison": "isEven" },
+    "steps": [
+      {
+        "type": "fill-table",
+        "instruction": "表の空欄をタップして、目の積をテンキーで入れよう。",
+        "hints": [
+          { "text": "積は、2つの目をかけ算した答えだよ。" },
+          { "text": "大きいサイコロが4の行は、4の段の九九になるね。" },
+          { "text": "(4,3)のマスは 4×3 だね。", "highlightCells": [[4, 3]] }
+        ]
+      },
+      {
+        "type": "select-cells",
+        "instruction": "目の積が偶数になるマスをすべてタップして選ぼう。",
+        "hints": [
+          { "text": "偶数は2でわり切れる数だよ。" },
+          { "text": "どちらかの目が偶数なら、積は偶数になるね。大きいサイコロが2、4、6の行はすべて偶数だよ。" },
+          { "text": "(1,2)のマスは積が2で偶数だね。", "highlightCells": [[1, 2]] }
+        ]
+      },
+      {
+        "type": "count-outcomes",
+        "countTarget": "target",
+        "instruction": "目の積が偶数になる場合は何通りあるかな？",
+        "hints": [
+          { "text": "選んだマスの数を数えよう。" },
+          { "text": "全部で36通り。積が奇数になるのは、2つの目がどちらも奇数のときだけだね。" }
+        ]
+      }
+    ],
+    "totalCount": 36,
+    "targetCount": 27,
+    "explanation": "積が奇数になるのは2つの目がどちらも奇数（1、3、5）のときで、3×3＝9（通り）です。だから、積が偶数になるのは 36−9＝27（通り）です。"
+  },
+  {
+    "id": "table-008",
+    "type": "table",
+    "difficulty": 2,
+    "category": "dice-sum",
+    "grade": ["junior2"],
+    "question": "大小2個のサイコロを同時に投げます。出る目の数の和が10以上になる場合は何通りありますか。",
+    "tableConfig": {
+      "rows": [1, 2, 3, 4, 5, 6],
+      "columns": [1, 2, 3, 4, 5, 6],
+      "rowTitle": "大きいサイコロ",
+      "columnTitle": "小さいサイコロ",
+      "cornerLabel": "大＼小",
+      "cellOperation": "sum",
+      "showCellValues": false,
+      "invalidCellPolicy": "none",
+      "orderMatters": true
+    },
+    "condition": { "operation": "sum", "comparison": "greaterThanOrEqual", "value": 10 },
+    "steps": [
+      {
+        "type": "select-cells",
+        "instruction": "目の和が10以上になるマスをすべてタップして選ぼう。",
+        "hints": [
+          { "text": "「10以上」は10、11、12のことだよ。10もふくむね。" },
+          { "text": "大きいサイコロが4のとき、小さいサイコロが6なら和は10だね。" },
+          { "text": "(4,6)のマスが当てはまるね。", "highlightCells": [[4, 6]] }
+        ]
+      },
+      {
+        "type": "count-outcomes",
+        "countTarget": "target",
+        "instruction": "目の和が10以上になる場合は何通りあるかな？",
+        "hints": [
+          { "text": "選んだマスの数を数えよう。" },
+          { "text": "和が10、11、12の場合に分けて数えよう。" }
+        ]
+      }
+    ],
+    "totalCount": 36,
+    "targetCount": 6,
+    "explanation": "和が10になるのは(4,6)、(5,5)、(6,4)の3通り、11になるのは(5,6)、(6,5)の2通り、12になるのは(6,6)の1通りです。合わせて 3＋2＋1＝6（通り）です。"
+  },
+  {
+    "id": "table-009",
+    "type": "table",
+    "difficulty": 2,
+    "category": "round-robin",
+    "grade": ["elementary6", "junior2"],
+    "question": "A、B、C、D、Eの5人で、卓球の総当たり戦（リーグ戦）をします。どの人とも1回ずつ試合をするとき、試合は全部で何試合ありますか。",
+    "countUnit": "試合",
+    "feedback": {
+      "duplicate-cell": "同じ試合を2回選んでいるよ。「AとB」の試合と「BとA」の試合は同じ試合だね。"
+    },
+    "tableConfig": {
+      "rows": ["A", "B", "C", "D", "E"],
+      "columns": ["A", "B", "C", "D", "E"],
+      "rowTitle": "選手",
+      "columnTitle": "対戦相手",
+      "cornerLabel": "",
+      "cellOperation": "pair",
+      "pairJoiner": "",
+      "showCellValues": true,
+      "invalidCellPolicy": "diagonal",
+      "showInvalidCells": true,
+      "orderMatters": false,
+      "selectionRule": "any-orientation"
+    },
+    "steps": [
+      {
+        "type": "mark-valid-cells",
+        "instruction": "試合を表すマスを、1試合につき1マスずつ選ぼう。",
+        "hints": [
+          { "text": "自分自身とは試合をしないので、×のマスは使わないよ。" },
+          { "text": "ABのマスとBAのマスは、同じ試合を表しているね。どちらか一方だけを選ぼう。" },
+          { "text": "Aの試合は、AB、AC、AD、AEの4試合だね。", "highlightCells": [["A", "B"], ["A", "C"], ["A", "D"], ["A", "E"]] }
+        ]
+      },
+      {
+        "type": "count-outcomes",
+        "countTarget": "all",
+        "instruction": "試合は全部で何試合あるかな？",
+        "hints": [
+          { "text": "選んだマスの数を数えよう。" },
+          { "text": "×以外のマスは20個。同じ試合を2回ずつ数えているね。" }
+        ]
+      }
+    ],
+    "totalCount": 10,
+    "explanation": "試合は、AB、AC、AD、AE、BC、BD、BE、CD、CE、DEの10試合です。表の×以外の20マスでは同じ試合を2回ずつ数えているので、20÷2＝10（試合）と考えることもできます。"
+  },
+  {
+    "id": "table-010",
+    "type": "table",
+    "difficulty": 2,
+    "category": "role-assignment",
+    "grade": ["elementary6", "junior2"],
+    "question": "A、B、C、Dの4人の中から、委員長と副委員長を1人ずつ選びます。選び方は全部で何通りありますか。ただし、1人が委員長と副委員長を兼ねることはできません。",
+    "feedback": {
+      "invalid-cell": "同じ人が委員長と副委員長を兼ねることはできないよ。"
+    },
+    "tableConfig": {
+      "rows": ["A", "B", "C", "D"],
+      "columns": ["A", "B", "C", "D"],
+      "rowTitle": "委員長",
+      "columnTitle": "副委員長",
+      "cornerLabel": "委員長＼副",
+      "cellOperation": "pair",
+      "pairJoiner": "",
+      "showCellValues": false,
+      "invalidCellPolicy": "diagonal",
+      "showInvalidCells": false,
+      "orderMatters": true
+    },
+    "steps": [
+      {
+        "type": "mark-valid-cells",
+        "instruction": "委員長と副委員長の選び方になるマスをすべてタップして選ぼう。",
+        "hints": [
+          { "text": "行が委員長、列が副委員長を表しているよ。" },
+          { "text": "委員長がAのとき、副委員長にAを選ぶことはできるかな？" },
+          { "text": "A行のB列のマス（委員長A・副委員長B）は当てはまるね。", "highlightCells": [["A", "B"]] }
+        ]
+      },
+      {
+        "type": "count-outcomes",
+        "countTarget": "all",
+        "instruction": "委員長と副委員長の選び方は全部で何通りあるかな？",
+        "hints": [
+          { "text": "選んだマスの数を数えよう。" },
+          { "text": "どの行にも3マスずつあるね。" }
+        ]
+      }
+    ],
+    "totalCount": 12,
+    "explanation": "表のマスは4×4＝16個ですが、同じ人が両方を兼ねる対角線の4マスは選べません。16−4＝12（通り）です。委員長Aと副委員長B、委員長Bと副委員長Aは別の選び方なので、両方とも数えます。"
+  },
+  {
+    "id": "table-011",
+    "type": "table",
+    "difficulty": 3,
+    "category": "dice-product",
+    "grade": ["junior2"],
+    "question": "大小2個のサイコロを同時に投げます。出る目の数の積が6の倍数になる場合は何通りありますか。",
+    "tableConfig": {
+      "rows": [1, 2, 3, 4, 5, 6],
+      "columns": [1, 2, 3, 4, 5, 6],
+      "rowTitle": "大きいサイコロ",
+      "columnTitle": "小さいサイコロ",
+      "cornerLabel": "大＼小",
+      "cellOperation": "product",
+      "showCellValues": false,
+      "invalidCellPolicy": "none",
+      "orderMatters": true
+    },
+    "condition": { "operation": "product", "comparison": "multipleOf", "value": 6 },
+    "steps": [
+      {
+        "type": "select-cells",
+        "instruction": "目の積が6の倍数になるマスをすべてタップして選ぼう。",
+        "hints": [
+          { "text": "6の倍数は6、12、18、24、30、36…だよ。" },
+          { "text": "どちらかの目が6なら、積は必ず6の倍数だね。2と3、3と4のような組み合わせも考えよう。" },
+          { "text": "(2,3)のマスは積が6だね。", "highlightCells": [[2, 3]] }
+        ]
+      },
+      {
+        "type": "count-outcomes",
+        "countTarget": "target",
+        "instruction": "目の積が6の倍数になる場合は何通りあるかな？",
+        "hints": [
+          { "text": "選んだマスの数を数えよう。" },
+          { "text": "大きいサイコロの目ごとに、当てはまる小さいサイコロの目の数をたそう。" }
+        ]
+      }
+    ],
+    "totalCount": 36,
+    "targetCount": 15,
+    "explanation": "大きいサイコロの目が1のとき1通り（6）、2のとき2通り（3、6）、3のとき3通り（2、4、6）、4のとき2通り（3、6）、5のとき1通り（6）、6のとき6通りです。1＋2＋3＋2＋1＋6＝15（通り）です。"
+  },
+  {
+    "id": "table-012",
+    "type": "table",
+    "difficulty": 3,
+    "category": "dice-sum",
+    "grade": ["junior2"],
+    "question": "大小2個のサイコロを同時に投げます。出る目の数の和が素数になる場合は何通りありますか。",
+    "tableConfig": {
+      "rows": [1, 2, 3, 4, 5, 6],
+      "columns": [1, 2, 3, 4, 5, 6],
+      "rowTitle": "大きいサイコロ",
+      "columnTitle": "小さいサイコロ",
+      "cornerLabel": "大＼小",
+      "cellOperation": "sum",
+      "showCellValues": false,
+      "invalidCellPolicy": "none",
+      "orderMatters": true
+    },
+    "condition": { "operation": "sum", "comparison": "isPrime" },
+    "steps": [
+      {
+        "type": "select-cells",
+        "instruction": "目の和が素数になるマスをすべてタップして選ぼう。",
+        "hints": [
+          { "text": "素数は、1とその数自身でしかわり切れない数だよ。1は素数ではないね。" },
+          { "text": "和は2〜12だね。この中の素数は2、3、5、7、11だよ。" },
+          { "text": "(1,1)のマスは和が2で素数だね。", "highlightCells": [[1, 1]] }
+        ]
+      },
+      {
+        "type": "count-outcomes",
+        "countTarget": "target",
+        "instruction": "目の和が素数になる場合は何通りあるかな？",
+        "hints": [
+          { "text": "選んだマスの数を数えよう。" },
+          { "text": "和が2、3、5、7、11になる場合をそれぞれ数えて、たそう。" }
+        ]
+      }
+    ],
+    "totalCount": 36,
+    "targetCount": 15,
+    "explanation": "和が2になるのは1通り、3は2通り、5は4通り、7は6通り、11は2通りです。1＋2＋4＋6＋2＝15（通り）です。"
+  },
+  {
+    "id": "table-013",
+    "type": "table",
+    "difficulty": 3,
+    "category": "dice-max",
+    "grade": ["junior2"],
+    "question": "大小2個のサイコロを同時に投げます。出た2つの目のうち、大きい方の数が4となる場合は何通りありますか。ただし、2つの目が同じ数のときは、その数を大きい方の数と考えます（4と4の場合もふくみます）。",
+    "tableConfig": {
+      "rows": [1, 2, 3, 4, 5, 6],
+      "columns": [1, 2, 3, 4, 5, 6],
+      "rowTitle": "大きいサイコロ",
+      "columnTitle": "小さいサイコロ",
+      "cornerLabel": "大＼小",
+      "cellOperation": "max",
+      "showCellValues": false,
+      "invalidCellPolicy": "none",
+      "orderMatters": true
+    },
+    "condition": { "operation": "max", "comparison": "equal", "value": 4 },
+    "steps": [
+      {
+        "type": "select-cells",
+        "instruction": "大きい方の目が4になるマスをすべてタップして選ぼう。",
+        "hints": [
+          { "text": "2つの目のうち、少なくとも一方が4で、もう一方は4以下になる場合だよ。" },
+          { "text": "大きいサイコロが4のとき、小さいサイコロは1、2、3、4のどれでもいいね。" },
+          { "text": "(4,4)のマスもふくむよ。", "highlightCells": [[4, 4]] }
+        ]
+      },
+      {
+        "type": "count-outcomes",
+        "countTarget": "target",
+        "instruction": "大きい方の目が4になる場合は何通りあるかな？",
+        "hints": [
+          { "text": "選んだマスの数を数えよう。" },
+          { "text": "選んだマスは、表の中で「L」の字の形に並んでいるね。" }
+        ]
+      }
+    ],
+    "totalCount": 36,
+    "targetCount": 7,
+    "explanation": "大きいサイコロが4で小さいサイコロが1〜4の4通りと、小さいサイコロが4で大きいサイコロが1〜3の3通りがあります。4＋3＝7（通り）です。(4,4)は1回だけ数えます。"
+  },
+  {
+    "id": "table-014",
+    "type": "table",
+    "difficulty": 3,
+    "category": "dice-product",
+    "grade": ["junior2"],
+    "question": "大小2個のサイコロを同時に投げます。出る目の数の積が平方数（ある整数を2回かけた数）になる場合は何通りありますか。",
+    "tableConfig": {
+      "rows": [1, 2, 3, 4, 5, 6],
+      "columns": [1, 2, 3, 4, 5, 6],
+      "rowTitle": "大きいサイコロ",
+      "columnTitle": "小さいサイコロ",
+      "cornerLabel": "大＼小",
+      "cellOperation": "product",
+      "showCellValues": false,
+      "invalidCellPolicy": "none",
+      "orderMatters": true
+    },
+    "condition": { "operation": "product", "comparison": "isPerfectSquare" },
+    "steps": [
+      {
+        "type": "select-cells",
+        "instruction": "目の積が平方数になるマスをすべてタップして選ぼう。",
+        "hints": [
+          { "text": "平方数は1、4、9、16、25、36…のように、同じ整数を2回かけた数だよ。" },
+          { "text": "同じ目どうしの積（1×1、2×2…）はすべて平方数だね。それ以外に1×4＝4もあるよ。" },
+          { "text": "(1,4)のマスは積が4で平方数だね。", "highlightCells": [[1, 4]] }
+        ]
+      },
+      {
+        "type": "count-outcomes",
+        "countTarget": "target",
+        "instruction": "目の積が平方数になる場合は何通りあるかな？",
+        "hints": [
+          { "text": "選んだマスの数を数えよう。" },
+          { "text": "同じ目どうしの場合と、1と4の組み合わせの場合に分けて数えよう。" }
+        ]
+      }
+    ],
+    "totalCount": 36,
+    "targetCount": 8,
+    "explanation": "積が平方数になるのは、同じ目どうしの(1,1)、(2,2)、(3,3)、(4,4)、(5,5)、(6,6)の6通りと、(1,4)、(4,1)の2通りです。合わせて8通りです。"
+  },
+  {
+    "id": "table-015",
+    "type": "table",
+    "difficulty": 3,
+    "category": "dice-compound",
+    "grade": ["junior2"],
+    "question": "大小2個のサイコロを同時に投げます。出る目の数の和が偶数で、かつ、2つの目が異なる場合は何通りありますか。",
+    "tableConfig": {
+      "rows": [1, 2, 3, 4, 5, 6],
+      "columns": [1, 2, 3, 4, 5, 6],
+      "rowTitle": "大きいサイコロ",
+      "columnTitle": "小さいサイコロ",
+      "cornerLabel": "大＼小",
+      "cellOperation": "sum",
+      "showCellValues": false,
+      "invalidCellPolicy": "none",
+      "orderMatters": true
+    },
+    "condition": {
+      "logic": "and",
+      "conditions": [
+        { "operation": "sum", "comparison": "isEven" },
+        { "operation": "same", "comparison": "equal", "value": false }
+      ]
+    },
+    "steps": [
+      {
+        "type": "select-cells",
+        "instruction": "目の和が偶数で、2つの目が異なるマスをすべてタップして選ぼう。",
+        "hints": [
+          { "text": "和が偶数になるのは、2つの目が「どちらも偶数」か「どちらも奇数」のときだよ。" },
+          { "text": "その中から、(1,1)や(2,2)のように同じ目のマスを除こう。" },
+          { "text": "(1,3)のマスは和が4で、目も異なるね。", "highlightCells": [[1, 3]] }
+        ]
+      },
+      {
+        "type": "count-outcomes",
+        "countTarget": "target",
+        "instruction": "条件に合う場合は何通りあるかな？",
+        "hints": [
+          { "text": "選んだマスの数を数えよう。" },
+          { "text": "和が偶数になるのは18通り。そこから同じ目の6通りをひいてもいいね。" }
+        ]
+      }
+    ],
+    "totalCount": 36,
+    "targetCount": 12,
+    "explanation": "和が偶数になるのは、どちらも奇数の3×3＝9（通り）と、どちらも偶数の3×3＝9（通り）で、合わせて18通りです。このうち同じ目の6通りを除くと、18−6＝12（通り）です。"
+  }
+]

@@ -1,0 +1,1780 @@
+[
+  {
+    "id": "tree-001",
+    "type": "tree",
+    "difficulty": 1,
+    "category": "card-permutation",
+    "grade": ["elementary6", "junior2"],
+    "question": "A、B、Cの3枚のカードから2枚を取り出し、横一列に並べます。並べ方は全部で何通りありますか。ただし、同じカードを2回使うことはできません。",
+    "outcomeNoun": "並べ方",
+    "items": [
+      {
+        "id": "A",
+        "label": "A",
+        "color": "#EF4444"
+      },
+      {
+        "id": "B",
+        "label": "B",
+        "color": "#2563EB"
+      },
+      {
+        "id": "C",
+        "label": "C",
+        "color": "#16A34A"
+      }
+    ],
+    "treeConfig": {
+      "depth": 2,
+      "levelLabels": ["1枚目", "2枚目"],
+      "editMode": "fill-blank",
+      "allowReuse": false,
+      "orderMatters": true,
+      "choicesByLevel": [
+        ["A", "B", "C"],
+        ["A", "B", "C"]
+      ],
+      "resultJoiner": "",
+      "restrictInvalidChoices": true,
+      "restrictDuplicateSiblings": true,
+      "initialTree": [
+        {
+          "itemId": "A",
+          "fixed": true,
+          "children": [
+            {
+              "itemId": "B",
+              "fixed": true
+            },
+            {
+              "itemId": null,
+              "fixed": false
+            }
+          ]
+        },
+        {
+          "itemId": "B",
+          "fixed": true,
+          "children": [
+            {
+              "itemId": null,
+              "fixed": false
+            },
+            {
+              "itemId": null,
+              "fixed": false
+            }
+          ]
+        },
+        {
+          "itemId": "C",
+          "fixed": true,
+          "children": [
+            {
+              "itemId": "A",
+              "fixed": true
+            },
+            {
+              "itemId": null,
+              "fixed": false
+            }
+          ]
+        }
+      ]
+    },
+    "steps": [
+      {
+        "type": "build-tree",
+        "instruction": "樹形図の空欄（？）をタップして、カードを選ぼう。",
+        "hints": [
+          {
+            "text": "1枚目に使ったカードは、2枚目には使えないよ。"
+          },
+          {
+            "text": "1枚目がBのとき、2枚目にはAとCが使えるね。"
+          },
+          {
+            "text": "AからCへ、BからAへ伸びる枝を確認しよう。",
+            "highlightPaths": [
+              ["A", "C"],
+              ["B", "A"]
+            ]
+          }
+        ]
+      },
+      {
+        "type": "count-outcomes",
+        "countTarget": "all",
+        "instruction": "全部で何通りの並べ方があるかな？",
+        "hints": [
+          {
+            "text": "樹形図の一番右にある結果（AB、AC…）を数えよう。"
+          },
+          {
+            "text": "1枚目のカードごとに、2枚目は何通りずつあるかな？"
+          },
+          {
+            "text": "1枚目が3通り、それぞれ2通りずつあるね。"
+          }
+        ]
+      }
+    ],
+    "correctOutcomes": [
+      ["A", "B"],
+      ["A", "C"],
+      ["B", "A"],
+      ["B", "C"],
+      ["C", "A"],
+      ["C", "B"]
+    ],
+    "totalCount": 6,
+    "explanation": "1枚目がA、B、Cのそれぞれの場合について、2枚目は残りの2枚から選ぶので2通りずつあります。だから、3×2＝6（通り）です。"
+  },
+  {
+    "id": "tree-002",
+    "type": "tree",
+    "difficulty": 1,
+    "category": "number-making",
+    "grade": ["elementary6", "junior2"],
+    "question": "1、2、3の3枚の数字カードから2枚を取り出して並べ、2けたの整数を作ります。2けたの整数は全部で何通りできますか。ただし、同じカードを2回使うことはできません。",
+    "outcomeNoun": "整数",
+    "items": [
+      {
+        "id": "1",
+        "label": "1",
+        "value": 1,
+        "color": "#0F766E"
+      },
+      {
+        "id": "2",
+        "label": "2",
+        "value": 2,
+        "color": "#0F766E"
+      },
+      {
+        "id": "3",
+        "label": "3",
+        "value": 3,
+        "color": "#0F766E"
+      }
+    ],
+    "treeConfig": {
+      "depth": 2,
+      "levelLabels": ["十の位", "一の位"],
+      "editMode": "fill-blank",
+      "allowReuse": false,
+      "orderMatters": true,
+      "choicesByLevel": [
+        ["1", "2", "3"],
+        ["1", "2", "3"]
+      ],
+      "resultJoiner": "",
+      "restrictInvalidChoices": true,
+      "restrictDuplicateSiblings": false,
+      "initialTree": [
+        {
+          "itemId": "1",
+          "fixed": true,
+          "children": [
+            {
+              "itemId": null,
+              "fixed": false
+            },
+            {
+              "itemId": null,
+              "fixed": false
+            }
+          ]
+        },
+        {
+          "itemId": "2",
+          "fixed": true,
+          "children": [
+            {
+              "itemId": "1",
+              "fixed": true
+            },
+            {
+              "itemId": null,
+              "fixed": false
+            }
+          ]
+        },
+        {
+          "itemId": null,
+          "fixed": false,
+          "children": [
+            {
+              "itemId": null,
+              "fixed": false
+            },
+            {
+              "itemId": "2",
+              "fixed": true
+            }
+          ]
+        }
+      ]
+    },
+    "steps": [
+      {
+        "type": "build-tree",
+        "instruction": "樹形図の空欄（？）をタップして、数字を選ぼう。",
+        "hints": [
+          {
+            "text": "まず十の位の数字を決めよう。次に、一の位に使える数字を考えよう。"
+          },
+          {
+            "text": "十の位が1のとき、一の位には2と3を使えるね。"
+          },
+          {
+            "text": "1から2、1から3へ伸びる枝を見てみよう。十の位が2、3の場合も同じように考えよう。",
+            "highlightPaths": [
+              ["1", "2"],
+              ["1", "3"]
+            ]
+          }
+        ]
+      },
+      {
+        "type": "count-outcomes",
+        "countTarget": "all",
+        "instruction": "2けたの整数は全部で何通りできるかな？",
+        "hints": [
+          {
+            "text": "樹形図の一番右にある整数を数えよう。"
+          },
+          {
+            "text": "十の位の数字ごとに、2通りずつできているね。"
+          }
+        ]
+      }
+    ],
+    "correctOutcomes": [
+      ["1", "2"],
+      ["1", "3"],
+      ["2", "1"],
+      ["2", "3"],
+      ["3", "1"],
+      ["3", "2"]
+    ],
+    "totalCount": 6,
+    "explanation": "十の位が1、2、3のそれぞれの場合について、一の位は残りの2枚から選ぶので2通りずつあります。12、13、21、23、31、32の3×2＝6（通り）です。"
+  },
+  {
+    "id": "tree-003",
+    "type": "tree",
+    "difficulty": 1,
+    "category": "coin-toss",
+    "grade": ["elementary6", "junior2"],
+    "question": "1枚のコインを2回続けて投げます。表と裏の出方は全部で何通りありますか。ただし、1回目と2回目は区別して考えます。",
+    "outcomeNoun": "出方",
+    "items": [
+      {
+        "id": "H",
+        "label": "表",
+        "group": "heads",
+        "color": "#D97706"
+      },
+      {
+        "id": "T",
+        "label": "裏",
+        "group": "tails",
+        "color": "#475569"
+      }
+    ],
+    "treeConfig": {
+      "depth": 2,
+      "levelLabels": ["1回目", "2回目"],
+      "editMode": "fill-blank",
+      "allowReuse": true,
+      "orderMatters": true,
+      "choicesByLevel": [
+        ["H", "T"],
+        ["H", "T"]
+      ],
+      "resultJoiner": "",
+      "restrictInvalidChoices": true,
+      "restrictDuplicateSiblings": true,
+      "initialTree": [
+        {
+          "itemId": "H",
+          "fixed": true,
+          "children": [
+            {
+              "itemId": null,
+              "fixed": false
+            },
+            {
+              "itemId": null,
+              "fixed": false
+            }
+          ]
+        },
+        {
+          "itemId": null,
+          "fixed": false,
+          "children": [
+            {
+              "itemId": "H",
+              "fixed": true
+            },
+            {
+              "itemId": null,
+              "fixed": false
+            }
+          ]
+        }
+      ]
+    },
+    "steps": [
+      {
+        "type": "build-tree",
+        "instruction": "樹形図の空欄（？）をタップして、表か裏を選ぼう。",
+        "hints": [
+          {
+            "text": "コインは毎回、表か裏のどちらかが出るよ。同じ面が続けて出てもいいね。"
+          },
+          {
+            "text": "1回目が表のとき、2回目は表と裏の2通りがあるね。"
+          },
+          {
+            "text": "1回目が裏のときも、2回目は表と裏に枝分かれするよ。",
+            "highlightPaths": [
+              ["T", "H"],
+              ["T", "T"]
+            ]
+          }
+        ]
+      },
+      {
+        "type": "count-outcomes",
+        "countTarget": "all",
+        "instruction": "表と裏の出方は全部で何通りあるかな？",
+        "hints": [
+          {
+            "text": "樹形図の一番右にある結果を数えよう。"
+          },
+          {
+            "text": "1回目の表・裏それぞれから、2本ずつ枝が出ているね。"
+          }
+        ]
+      }
+    ],
+    "correctOutcomes": [
+      ["H", "H"],
+      ["H", "T"],
+      ["T", "H"],
+      ["T", "T"]
+    ],
+    "totalCount": 4,
+    "explanation": "1回目は表・裏の2通りで、そのそれぞれについて2回目も表・裏の2通りがあります。表表、表裏、裏表、裏裏の2×2＝4（通り）です。"
+  },
+  {
+    "id": "tree-004",
+    "type": "tree",
+    "difficulty": 1,
+    "category": "menu-choice",
+    "grade": ["elementary6", "junior2"],
+    "question": "お茶、水、牛乳の3種類の飲み物から1つと、あめ、ガムの2種類のお菓子から1つを選びます。選び方は全部で何通りありますか。",
+    "outcomeNoun": "選び方",
+    "items": [
+      {
+        "id": "tea",
+        "label": "お茶",
+        "color": "#15803D"
+      },
+      {
+        "id": "water",
+        "label": "水",
+        "color": "#0284C7"
+      },
+      {
+        "id": "milk",
+        "label": "牛乳",
+        "color": "#64748B"
+      },
+      {
+        "id": "candy",
+        "label": "あめ",
+        "color": "#DB2777"
+      },
+      {
+        "id": "gum",
+        "label": "ガム",
+        "color": "#7C3AED"
+      }
+    ],
+    "treeConfig": {
+      "depth": 2,
+      "levelLabels": ["飲み物", "お菓子"],
+      "editMode": "fill-blank",
+      "allowReuse": true,
+      "orderMatters": true,
+      "choicesByLevel": [
+        ["tea", "water", "milk"],
+        ["candy", "gum"]
+      ],
+      "resultJoiner": "・",
+      "restrictInvalidChoices": true,
+      "restrictDuplicateSiblings": true,
+      "initialTree": [
+        {
+          "itemId": "tea",
+          "fixed": true,
+          "children": [
+            {
+              "itemId": "candy",
+              "fixed": true
+            },
+            {
+              "itemId": null,
+              "fixed": false
+            }
+          ]
+        },
+        {
+          "itemId": "water",
+          "fixed": true,
+          "children": [
+            {
+              "itemId": null,
+              "fixed": false
+            },
+            {
+              "itemId": null,
+              "fixed": false
+            }
+          ]
+        },
+        {
+          "itemId": null,
+          "fixed": false,
+          "children": [
+            {
+              "itemId": null,
+              "fixed": false
+            },
+            {
+              "itemId": "gum",
+              "fixed": true
+            }
+          ]
+        }
+      ]
+    },
+    "steps": [
+      {
+        "type": "build-tree",
+        "instruction": "樹形図の空欄（？）をタップして、飲み物やお菓子を選ぼう。",
+        "hints": [
+          {
+            "text": "まず飲み物を1つ決めて、次にお菓子を選ぶと考えよう。"
+          },
+          {
+            "text": "どの飲み物を選んでも、お菓子はあめとガムの2通りがあるね。"
+          },
+          {
+            "text": "水からあめ、水からガムへ伸びる枝を確認しよう。",
+            "highlightPaths": [
+              ["water", "candy"],
+              ["water", "gum"]
+            ]
+          }
+        ]
+      },
+      {
+        "type": "count-outcomes",
+        "countTarget": "all",
+        "instruction": "選び方は全部で何通りあるかな？",
+        "hints": [
+          {
+            "text": "樹形図の一番右にある結果を数えよう。"
+          },
+          {
+            "text": "飲み物が3通り、それぞれお菓子が2通りずつあるね。"
+          }
+        ]
+      }
+    ],
+    "correctOutcomes": [
+      ["tea", "candy"],
+      ["tea", "gum"],
+      ["water", "candy"],
+      ["water", "gum"],
+      ["milk", "candy"],
+      ["milk", "gum"]
+    ],
+    "totalCount": 6,
+    "explanation": "飲み物の選び方は3通りで、そのそれぞれについてお菓子の選び方が2通りずつあります。だから、3×2＝6（通り）です。"
+  },
+  {
+    "id": "tree-005",
+    "type": "tree",
+    "difficulty": 1,
+    "category": "role-assignment",
+    "grade": ["elementary6", "junior2"],
+    "question": "A、B、Cの3人の中から、委員長と副委員長を1人ずつ選びます。選び方は全部で何通りありますか。ただし、1人が委員長と副委員長を兼ねることはできません。",
+    "outcomeNoun": "選び方",
+    "items": [
+      {
+        "id": "A",
+        "label": "A",
+        "color": "#EF4444"
+      },
+      {
+        "id": "B",
+        "label": "B",
+        "color": "#2563EB"
+      },
+      {
+        "id": "C",
+        "label": "C",
+        "color": "#16A34A"
+      }
+    ],
+    "feedback": {
+      "invalid-reuse": "同じ人が委員長と副委員長を兼ねていないか確認しよう。"
+    },
+    "treeConfig": {
+      "depth": 2,
+      "levelLabels": ["委員長", "副委員長"],
+      "editMode": "fill-blank",
+      "allowReuse": false,
+      "orderMatters": true,
+      "choicesByLevel": [
+        ["A", "B", "C"],
+        ["A", "B", "C"]
+      ],
+      "resultJoiner": "",
+      "restrictInvalidChoices": true,
+      "restrictDuplicateSiblings": false,
+      "initialTree": [
+        {
+          "itemId": "A",
+          "fixed": true,
+          "children": [
+            {
+              "itemId": null,
+              "fixed": false
+            },
+            {
+              "itemId": null,
+              "fixed": false
+            }
+          ]
+        },
+        {
+          "itemId": "B",
+          "fixed": true,
+          "children": [
+            {
+              "itemId": "A",
+              "fixed": true
+            },
+            {
+              "itemId": null,
+              "fixed": false
+            }
+          ]
+        },
+        {
+          "itemId": null,
+          "fixed": false,
+          "children": [
+            {
+              "itemId": null,
+              "fixed": false
+            },
+            {
+              "itemId": null,
+              "fixed": false
+            }
+          ]
+        }
+      ]
+    },
+    "steps": [
+      {
+        "type": "build-tree",
+        "instruction": "樹形図の空欄（？）をタップして、人を選ぼう。",
+        "hints": [
+          {
+            "text": "まず委員長を決めて、次に残りの人から副委員長を選ぼう。"
+          },
+          {
+            "text": "委員長がAのとき、副委員長はBかCだね。"
+          },
+          {
+            "text": "委員長がCのときの枝を確認しよう。",
+            "highlightPaths": [
+              ["C", "A"],
+              ["C", "B"]
+            ]
+          }
+        ]
+      },
+      {
+        "type": "count-outcomes",
+        "countTarget": "all",
+        "instruction": "選び方は全部で何通りあるかな？",
+        "hints": [
+          {
+            "text": "樹形図の一番右にある結果を数えよう。"
+          },
+          {
+            "text": "委員長が3通り、それぞれ副委員長が2通りずつあるね。"
+          }
+        ]
+      }
+    ],
+    "correctOutcomes": [
+      ["A", "B"],
+      ["A", "C"],
+      ["B", "A"],
+      ["B", "C"],
+      ["C", "A"],
+      ["C", "B"]
+    ],
+    "totalCount": 6,
+    "explanation": "委員長の選び方は3通りで、そのそれぞれについて副委員長は残りの2人から選ぶので2通りずつあります。だから、3×2＝6（通り）です。AB（委員長A・副委員長B）とBA（委員長B・副委員長A）は別の選び方です。"
+  },
+  {
+    "id": "tree-006",
+    "type": "tree",
+    "difficulty": 2,
+    "category": "card-permutation",
+    "grade": ["elementary6", "junior2"],
+    "question": "A、B、Cの3枚のカードをすべて使って、横一列に並べます。並べ方は全部で何通りありますか。",
+    "outcomeNoun": "並べ方",
+    "items": [
+      {
+        "id": "A",
+        "label": "A",
+        "color": "#EF4444"
+      },
+      {
+        "id": "B",
+        "label": "B",
+        "color": "#2563EB"
+      },
+      {
+        "id": "C",
+        "label": "C",
+        "color": "#16A34A"
+      }
+    ],
+    "treeConfig": {
+      "depth": 3,
+      "levelLabels": ["1枚目", "2枚目", "3枚目"],
+      "editMode": "free",
+      "allowReuse": false,
+      "orderMatters": true,
+      "choicesByLevel": [
+        ["A", "B", "C"],
+        ["A", "B", "C"],
+        ["A", "B", "C"]
+      ],
+      "resultJoiner": "",
+      "restrictInvalidChoices": false,
+      "restrictDuplicateSiblings": false,
+      "initialTree": [
+        {
+          "itemId": "A",
+          "fixed": true
+        },
+        {
+          "itemId": "B",
+          "fixed": true
+        },
+        {
+          "itemId": "C",
+          "fixed": true
+        }
+      ]
+    },
+    "steps": [
+      {
+        "type": "build-tree",
+        "instruction": "ノードの右の「＋」をタップして、枝を追加しよう。",
+        "hints": [
+          {
+            "text": "3枚のカードは1回ずつしか使えないよ。2枚目、3枚目には残りのカードを使おう。"
+          },
+          {
+            "text": "1枚目がAのとき、2枚目はBかC。2枚目がBなら3枚目はCだけだね。"
+          },
+          {
+            "text": "1枚目がAのときの枝はこうなるよ。B、Cも同じように考えよう。",
+            "highlightPaths": [
+              ["A", "B", "C"],
+              ["A", "C", "B"]
+            ]
+          }
+        ]
+      },
+      {
+        "type": "count-outcomes",
+        "countTarget": "all",
+        "instruction": "全部で何通りの並べ方があるかな？",
+        "hints": [
+          {
+            "text": "樹形図の一番右にある結果を数えよう。"
+          },
+          {
+            "text": "1枚目ごとに、並べ方が2通りずつあるね。"
+          }
+        ]
+      }
+    ],
+    "correctOutcomes": [
+      ["A", "B", "C"],
+      ["A", "C", "B"],
+      ["B", "A", "C"],
+      ["B", "C", "A"],
+      ["C", "A", "B"],
+      ["C", "B", "A"]
+    ],
+    "totalCount": 6,
+    "explanation": "1枚目は3通り、2枚目は残りの2通り、3枚目は残りの1通りなので、3×2×1＝6（通り）です。"
+  },
+  {
+    "id": "tree-007",
+    "type": "tree",
+    "difficulty": 2,
+    "category": "card-permutation",
+    "grade": ["elementary6", "junior2"],
+    "question": "A、B、C、Dの4枚のカードから2枚を取り出し、横一列に並べます。並べ方は全部で何通りありますか。ただし、同じカードを2回使うことはできません。",
+    "outcomeNoun": "並べ方",
+    "items": [
+      {
+        "id": "A",
+        "label": "A",
+        "color": "#EF4444"
+      },
+      {
+        "id": "B",
+        "label": "B",
+        "color": "#2563EB"
+      },
+      {
+        "id": "C",
+        "label": "C",
+        "color": "#16A34A"
+      },
+      {
+        "id": "D",
+        "label": "D",
+        "color": "#9333EA"
+      }
+    ],
+    "treeConfig": {
+      "depth": 2,
+      "levelLabels": ["1枚目", "2枚目"],
+      "editMode": "free",
+      "allowReuse": false,
+      "orderMatters": true,
+      "choicesByLevel": [
+        ["A", "B", "C", "D"],
+        ["A", "B", "C", "D"]
+      ],
+      "resultJoiner": "",
+      "restrictInvalidChoices": false,
+      "restrictDuplicateSiblings": false,
+      "initialTree": [
+        {
+          "itemId": "A",
+          "fixed": true
+        },
+        {
+          "itemId": "B",
+          "fixed": true
+        },
+        {
+          "itemId": "C",
+          "fixed": true
+        },
+        {
+          "itemId": "D",
+          "fixed": true
+        }
+      ]
+    },
+    "steps": [
+      {
+        "type": "build-tree",
+        "instruction": "ノードの右の「＋」をタップして、2枚目のカードの枝を追加しよう。",
+        "hints": [
+          {
+            "text": "1枚目に使ったカードは、2枚目には使えないよ。"
+          },
+          {
+            "text": "1枚目がAのとき、2枚目はB、C、Dの3通りだね。"
+          },
+          {
+            "text": "1枚目がBのときの枝を確認しよう。",
+            "highlightPaths": [
+              ["B", "A"],
+              ["B", "C"],
+              ["B", "D"]
+            ]
+          }
+        ]
+      },
+      {
+        "type": "count-outcomes",
+        "countTarget": "all",
+        "instruction": "全部で何通りの並べ方があるかな？",
+        "hints": [
+          {
+            "text": "樹形図の一番右にある結果を数えよう。"
+          },
+          {
+            "text": "1枚目が4通り、それぞれ2枚目が3通りずつあるね。"
+          }
+        ]
+      }
+    ],
+    "correctOutcomes": [
+      ["A", "B"],
+      ["A", "C"],
+      ["A", "D"],
+      ["B", "A"],
+      ["B", "C"],
+      ["B", "D"],
+      ["C", "A"],
+      ["C", "B"],
+      ["C", "D"],
+      ["D", "A"],
+      ["D", "B"],
+      ["D", "C"]
+    ],
+    "totalCount": 12,
+    "explanation": "1枚目は4通り、2枚目は残りの3枚から選ぶので3通りずつあります。だから、4×3＝12（通り）です。"
+  },
+  {
+    "id": "tree-008",
+    "type": "tree",
+    "difficulty": 2,
+    "category": "coin-toss",
+    "grade": ["elementary6", "junior2"],
+    "question": "1枚のコインを3回続けて投げます。表と裏の出方は全部で何通りありますか。ただし、1回目・2回目・3回目は区別して考えます。",
+    "outcomeNoun": "出方",
+    "items": [
+      {
+        "id": "H",
+        "label": "表",
+        "group": "heads",
+        "color": "#D97706"
+      },
+      {
+        "id": "T",
+        "label": "裏",
+        "group": "tails",
+        "color": "#475569"
+      }
+    ],
+    "treeConfig": {
+      "depth": 3,
+      "levelLabels": ["1回目", "2回目", "3回目"],
+      "editMode": "free",
+      "allowReuse": true,
+      "orderMatters": true,
+      "choicesByLevel": [
+        ["H", "T"],
+        ["H", "T"],
+        ["H", "T"]
+      ],
+      "resultJoiner": "",
+      "restrictInvalidChoices": false,
+      "restrictDuplicateSiblings": false,
+      "initialTree": [
+        {
+          "itemId": "H",
+          "fixed": true
+        },
+        {
+          "itemId": "T",
+          "fixed": true
+        }
+      ]
+    },
+    "steps": [
+      {
+        "type": "build-tree",
+        "instruction": "ノードの右の「＋」をタップして、2回目・3回目の枝を追加しよう。",
+        "hints": [
+          {
+            "text": "毎回、表と裏の2通りに枝分かれするよ。"
+          },
+          {
+            "text": "1回目が表、2回目が表のとき、3回目は表と裏の2通りだね。"
+          },
+          {
+            "text": "1回目が表のときの枝はこうなるよ。",
+            "highlightPaths": [
+              ["H", "H", "H"],
+              ["H", "H", "T"],
+              ["H", "T", "H"],
+              ["H", "T", "T"]
+            ]
+          }
+        ]
+      },
+      {
+        "type": "count-outcomes",
+        "countTarget": "all",
+        "instruction": "表と裏の出方は全部で何通りあるかな？",
+        "hints": [
+          {
+            "text": "樹形図の一番右にある結果を数えよう。"
+          },
+          {
+            "text": "1回目が表のときに4通りあるね。裏のときは？"
+          }
+        ]
+      }
+    ],
+    "correctOutcomes": [
+      ["H", "H", "H"],
+      ["H", "H", "T"],
+      ["H", "T", "H"],
+      ["H", "T", "T"],
+      ["T", "H", "H"],
+      ["T", "H", "T"],
+      ["T", "T", "H"],
+      ["T", "T", "T"]
+    ],
+    "totalCount": 8,
+    "explanation": "1回投げるごとに表・裏の2通りに枝分かれするので、2×2×2＝8（通り）です。"
+  },
+  {
+    "id": "tree-009",
+    "type": "tree",
+    "difficulty": 2,
+    "category": "number-making",
+    "grade": ["elementary6", "junior2"],
+    "question": "1、2、3の3枚の数字カードから2枚を取り出して並べ、2けたの整数を作ります。このうち、偶数になるものは何通りありますか。ただし、同じカードを2回使うことはできません。",
+    "outcomeNoun": "整数",
+    "items": [
+      {
+        "id": "1",
+        "label": "1",
+        "value": 1,
+        "color": "#0F766E"
+      },
+      {
+        "id": "2",
+        "label": "2",
+        "value": 2,
+        "color": "#0F766E"
+      },
+      {
+        "id": "3",
+        "label": "3",
+        "value": 3,
+        "color": "#0F766E"
+      }
+    ],
+    "treeConfig": {
+      "depth": 2,
+      "levelLabels": ["十の位", "一の位"],
+      "editMode": "free",
+      "allowReuse": false,
+      "orderMatters": true,
+      "choicesByLevel": [
+        ["1", "2", "3"],
+        ["1", "2", "3"]
+      ],
+      "resultJoiner": "",
+      "restrictInvalidChoices": false,
+      "restrictDuplicateSiblings": false,
+      "initialTree": [
+        {
+          "itemId": "1",
+          "fixed": true
+        },
+        {
+          "itemId": "2",
+          "fixed": true
+        },
+        {
+          "itemId": "3",
+          "fixed": true
+        }
+      ]
+    },
+    "condition": {
+      "operation": "number",
+      "comparison": "isEven"
+    },
+    "steps": [
+      {
+        "type": "build-tree",
+        "instruction": "まず、できる2けたの整数をすべて樹形図で表そう。",
+        "hints": [
+          {
+            "text": "十の位に使ったカードは、一の位には使えないよ。"
+          },
+          {
+            "text": "十の位が1のとき、一の位は2か3だね。"
+          },
+          {
+            "text": "十の位が2のときの枝を確認しよう。",
+            "highlightPaths": [
+              ["2", "1"],
+              ["2", "3"]
+            ]
+          }
+        ]
+      },
+      {
+        "type": "select-outcomes",
+        "instruction": "偶数になる整数をすべてタップして選ぼう。",
+        "hints": [
+          {
+            "text": "偶数は、2でわり切れる数だよ。"
+          },
+          {
+            "text": "一の位が偶数なら、その整数は偶数だね。"
+          },
+          {
+            "text": "一の位が2になっている整数を探そう。",
+            "highlightPaths": [
+              ["1", "2"]
+            ]
+          }
+        ]
+      },
+      {
+        "type": "count-outcomes",
+        "countTarget": "target",
+        "instruction": "偶数は何通りあるかな？",
+        "hints": [
+          {
+            "text": "選んだ結果の数を数えよう。"
+          },
+          {
+            "text": "一の位が2の整数だけが偶数だね。"
+          }
+        ]
+      }
+    ],
+    "correctOutcomes": [
+      ["1", "2"],
+      ["1", "3"],
+      ["2", "1"],
+      ["2", "3"],
+      ["3", "1"],
+      ["3", "2"]
+    ],
+    "targetOutcomes": [
+      ["1", "2"],
+      ["3", "2"]
+    ],
+    "totalCount": 6,
+    "targetCount": 2,
+    "explanation": "できる整数は12、13、21、23、31、32の6通りです。このうち偶数は、一の位が2の12と32の2通りです。"
+  },
+  {
+    "id": "tree-010",
+    "type": "tree",
+    "difficulty": 2,
+    "category": "menu-choice",
+    "grade": ["elementary6", "junior2"],
+    "question": "赤・青・白の3種類の上着と、黒・紺・茶の3種類のズボンがあります。上着とズボンを1つずつ選んで組み合わせるとき、組み合わせ方は全部で何通りありますか。",
+    "outcomeNoun": "組み合わせ方",
+    "items": [
+      {
+        "id": "J1",
+        "label": "赤",
+        "group": "jacket",
+        "color": "#DC2626"
+      },
+      {
+        "id": "J2",
+        "label": "青",
+        "group": "jacket",
+        "color": "#2563EB"
+      },
+      {
+        "id": "J3",
+        "label": "白",
+        "group": "jacket",
+        "color": "#64748B"
+      },
+      {
+        "id": "P1",
+        "label": "黒",
+        "group": "pants",
+        "color": "#1E293B"
+      },
+      {
+        "id": "P2",
+        "label": "紺",
+        "group": "pants",
+        "color": "#1E3A8A"
+      },
+      {
+        "id": "P3",
+        "label": "茶",
+        "group": "pants",
+        "color": "#92400E"
+      }
+    ],
+    "treeConfig": {
+      "depth": 2,
+      "levelLabels": ["上着", "ズボン"],
+      "editMode": "free",
+      "allowReuse": true,
+      "orderMatters": true,
+      "choicesByLevel": [
+        ["J1", "J2", "J3"],
+        ["P1", "P2", "P3"]
+      ],
+      "resultJoiner": "・",
+      "restrictInvalidChoices": false,
+      "restrictDuplicateSiblings": false,
+      "initialTree": [
+        {
+          "itemId": "J1",
+          "fixed": true
+        },
+        {
+          "itemId": "J2",
+          "fixed": true
+        },
+        {
+          "itemId": "J3",
+          "fixed": true
+        }
+      ]
+    },
+    "steps": [
+      {
+        "type": "build-tree",
+        "instruction": "上着のノードの右の「＋」をタップして、ズボンの枝を追加しよう。",
+        "hints": [
+          {
+            "text": "どの上着を選んでも、ズボンは3種類から選べるよ。"
+          },
+          {
+            "text": "赤の上着のとき、ズボンは黒・紺・茶の3通りだね。"
+          },
+          {
+            "text": "青の上着のときの枝を確認しよう。",
+            "highlightPaths": [
+              ["J2", "P1"],
+              ["J2", "P2"],
+              ["J2", "P3"]
+            ]
+          }
+        ]
+      },
+      {
+        "type": "count-outcomes",
+        "countTarget": "all",
+        "instruction": "組み合わせ方は全部で何通りあるかな？",
+        "hints": [
+          {
+            "text": "樹形図の一番右にある結果を数えよう。"
+          },
+          {
+            "text": "上着が3通り、それぞれズボンが3通りずつあるね。"
+          }
+        ]
+      }
+    ],
+    "correctOutcomes": [
+      ["J1", "P1"],
+      ["J1", "P2"],
+      ["J1", "P3"],
+      ["J2", "P1"],
+      ["J2", "P2"],
+      ["J2", "P3"],
+      ["J3", "P1"],
+      ["J3", "P2"],
+      ["J3", "P3"]
+    ],
+    "totalCount": 9,
+    "explanation": "上着の選び方は3通りで、そのそれぞれについてズボンの選び方が3通りずつあります。だから、3×3＝9（通り）です。"
+  },
+  {
+    "id": "tree-011",
+    "type": "tree",
+    "difficulty": 3,
+    "category": "number-making",
+    "grade": ["elementary6", "junior2"],
+    "question": "0、1、2、3の4枚の数字カードから2枚を取り出して並べ、2けたの整数を作ります。2けたの整数は全部で何通りできますか。ただし、同じカードを2回使うことはできません。",
+    "outcomeNoun": "整数",
+    "items": [
+      {
+        "id": "0",
+        "label": "0",
+        "value": 0,
+        "color": "#0F766E"
+      },
+      {
+        "id": "1",
+        "label": "1",
+        "value": 1,
+        "color": "#0F766E"
+      },
+      {
+        "id": "2",
+        "label": "2",
+        "value": 2,
+        "color": "#0F766E"
+      },
+      {
+        "id": "3",
+        "label": "3",
+        "value": 3,
+        "color": "#0F766E"
+      }
+    ],
+    "treeConfig": {
+      "depth": 2,
+      "levelLabels": ["十の位", "一の位"],
+      "editMode": "free",
+      "allowReuse": false,
+      "orderMatters": true,
+      "choicesByLevel": [
+        ["0", "1", "2", "3"],
+        ["0", "1", "2", "3"]
+      ],
+      "resultJoiner": "",
+      "restrictInvalidChoices": false,
+      "restrictDuplicateSiblings": false,
+      "positionRules": [
+        {
+          "level": 0,
+          "disallowItems": ["0"]
+        }
+      ],
+      "initialTree": []
+    },
+    "steps": [
+      {
+        "type": "build-tree",
+        "instruction": "スタートの右の「＋」から、樹形図を作ろう。",
+        "hints": [
+          {
+            "text": "「01」は2けたの整数ではないね。十の位に0は使えないよ。"
+          },
+          {
+            "text": "十の位は1、2、3のどれかだね。十の位が1のとき、一の位は0、2、3が使えるよ。"
+          },
+          {
+            "text": "十の位が1のときの枝はこうなるよ。",
+            "highlightPaths": [
+              ["1", "0"],
+              ["1", "2"],
+              ["1", "3"]
+            ]
+          }
+        ]
+      },
+      {
+        "type": "count-outcomes",
+        "countTarget": "all",
+        "instruction": "2けたの整数は全部で何通りできるかな？",
+        "hints": [
+          {
+            "text": "樹形図の一番右にある整数を数えよう。"
+          },
+          {
+            "text": "十の位が3通り、それぞれ一の位が3通りずつあるね。"
+          }
+        ]
+      }
+    ],
+    "correctOutcomes": [
+      ["1", "0"],
+      ["1", "2"],
+      ["1", "3"],
+      ["2", "0"],
+      ["2", "1"],
+      ["2", "3"],
+      ["3", "0"],
+      ["3", "1"],
+      ["3", "2"]
+    ],
+    "totalCount": 9,
+    "explanation": "十の位には0を使えないので、十の位は1、2、3の3通りです。一の位は、0をふくむ残りの3枚から選ぶので3通りずつあります。だから、3×3＝9（通り）です。"
+  },
+  {
+    "id": "tree-012",
+    "type": "tree",
+    "difficulty": 3,
+    "category": "number-making",
+    "grade": ["elementary6", "junior2"],
+    "question": "1、2、3、4の4枚の数字カードから2枚を取り出して並べ、2けたの整数を作ります。このうち、奇数になるものは何通りありますか。ただし、同じカードを2回使うことはできません。",
+    "outcomeNoun": "整数",
+    "items": [
+      {
+        "id": "1",
+        "label": "1",
+        "value": 1,
+        "color": "#0F766E"
+      },
+      {
+        "id": "2",
+        "label": "2",
+        "value": 2,
+        "color": "#0F766E"
+      },
+      {
+        "id": "3",
+        "label": "3",
+        "value": 3,
+        "color": "#0F766E"
+      },
+      {
+        "id": "4",
+        "label": "4",
+        "value": 4,
+        "color": "#0F766E"
+      }
+    ],
+    "treeConfig": {
+      "depth": 2,
+      "levelLabels": ["十の位", "一の位"],
+      "editMode": "free",
+      "allowReuse": false,
+      "orderMatters": true,
+      "choicesByLevel": [
+        ["1", "2", "3", "4"],
+        ["1", "2", "3", "4"]
+      ],
+      "resultJoiner": "",
+      "restrictInvalidChoices": false,
+      "restrictDuplicateSiblings": false,
+      "initialTree": []
+    },
+    "condition": {
+      "operation": "number",
+      "comparison": "isOdd"
+    },
+    "steps": [
+      {
+        "type": "build-tree",
+        "instruction": "スタートの右の「＋」から、できる2けたの整数をすべて樹形図で表そう。",
+        "hints": [
+          {
+            "text": "まず十の位を4通り考え、それぞれについて一の位を考えよう。"
+          },
+          {
+            "text": "十の位が1のとき、一の位は2、3、4だね。"
+          },
+          {
+            "text": "十の位が1のときの枝はこうなるよ。",
+            "highlightPaths": [
+              ["1", "2"],
+              ["1", "3"],
+              ["1", "4"]
+            ]
+          }
+        ]
+      },
+      {
+        "type": "select-outcomes",
+        "instruction": "奇数になる整数をすべてタップして選ぼう。",
+        "hints": [
+          {
+            "text": "奇数は、2でわり切れない数だよ。"
+          },
+          {
+            "text": "一の位が1か3なら、その整数は奇数だね。"
+          },
+          {
+            "text": "例えば、21は奇数だね。",
+            "highlightPaths": [
+              ["2", "1"]
+            ]
+          }
+        ]
+      },
+      {
+        "type": "count-outcomes",
+        "countTarget": "target",
+        "instruction": "奇数は何通りあるかな？",
+        "hints": [
+          {
+            "text": "選んだ結果の数を数えよう。"
+          },
+          {
+            "text": "一の位が1のものと、一の位が3のものに分けて数えよう。"
+          }
+        ]
+      }
+    ],
+    "correctOutcomes": [
+      ["1", "2"],
+      ["1", "3"],
+      ["1", "4"],
+      ["2", "1"],
+      ["2", "3"],
+      ["2", "4"],
+      ["3", "1"],
+      ["3", "2"],
+      ["3", "4"],
+      ["4", "1"],
+      ["4", "2"],
+      ["4", "3"]
+    ],
+    "targetOutcomes": [
+      ["1", "3"],
+      ["2", "1"],
+      ["2", "3"],
+      ["3", "1"],
+      ["4", "1"],
+      ["4", "3"]
+    ],
+    "totalCount": 12,
+    "targetCount": 6,
+    "explanation": "できる整数は4×3＝12（通り）です。このうち奇数は一の位が1か3のもので、21、31、41、13、23、43の6通りです。"
+  },
+  {
+    "id": "tree-013",
+    "type": "tree",
+    "difficulty": 3,
+    "category": "person-permutation",
+    "grade": ["elementary6", "junior2"],
+    "question": "A、B、C、Dの4人の中から3人を選んで、横一列に並べます。並び方は全部で何通りありますか。",
+    "outcomeNoun": "並び方",
+    "items": [
+      {
+        "id": "A",
+        "label": "A",
+        "color": "#EF4444"
+      },
+      {
+        "id": "B",
+        "label": "B",
+        "color": "#2563EB"
+      },
+      {
+        "id": "C",
+        "label": "C",
+        "color": "#16A34A"
+      },
+      {
+        "id": "D",
+        "label": "D",
+        "color": "#9333EA"
+      }
+    ],
+    "feedback": {
+      "invalid-reuse": "同じ人を2回並べていないか確認しよう。"
+    },
+    "treeConfig": {
+      "depth": 3,
+      "levelLabels": ["1番目", "2番目", "3番目"],
+      "editMode": "free",
+      "allowReuse": false,
+      "orderMatters": true,
+      "choicesByLevel": [
+        ["A", "B", "C", "D"],
+        ["A", "B", "C", "D"],
+        ["A", "B", "C", "D"]
+      ],
+      "resultJoiner": "",
+      "restrictInvalidChoices": false,
+      "restrictDuplicateSiblings": false,
+      "initialTree": []
+    },
+    "steps": [
+      {
+        "type": "build-tree",
+        "instruction": "スタートの右の「＋」から、樹形図を作ろう。",
+        "hints": [
+          {
+            "text": "同じ人は1回しか並べないよ。1番目、2番目、3番目の順に考えよう。"
+          },
+          {
+            "text": "1番目がAのとき、2番目はB、C、D。2番目がBなら、3番目はCかDだね。"
+          },
+          {
+            "text": "1番目がA、2番目がBのときの枝はこうなるよ。",
+            "highlightPaths": [
+              ["A", "B", "C"],
+              ["A", "B", "D"]
+            ]
+          }
+        ]
+      },
+      {
+        "type": "count-outcomes",
+        "countTarget": "all",
+        "instruction": "並び方は全部で何通りあるかな？",
+        "hints": [
+          {
+            "text": "樹形図の一番右にある結果を数えよう。"
+          },
+          {
+            "text": "1番目がAのときは6通りだね。1番目がB、C、Dのときも同じだよ。"
+          }
+        ]
+      }
+    ],
+    "correctOutcomes": [
+      ["A", "B", "C"],
+      ["A", "B", "D"],
+      ["A", "C", "B"],
+      ["A", "C", "D"],
+      ["A", "D", "B"],
+      ["A", "D", "C"],
+      ["B", "A", "C"],
+      ["B", "A", "D"],
+      ["B", "C", "A"],
+      ["B", "C", "D"],
+      ["B", "D", "A"],
+      ["B", "D", "C"],
+      ["C", "A", "B"],
+      ["C", "A", "D"],
+      ["C", "B", "A"],
+      ["C", "B", "D"],
+      ["C", "D", "A"],
+      ["C", "D", "B"],
+      ["D", "A", "B"],
+      ["D", "A", "C"],
+      ["D", "B", "A"],
+      ["D", "B", "C"],
+      ["D", "C", "A"],
+      ["D", "C", "B"]
+    ],
+    "totalCount": 24,
+    "explanation": "1番目は4通り、2番目は残りの3通り、3番目は残りの2通りなので、4×3×2＝24（通り）です。"
+  },
+  {
+    "id": "tree-014",
+    "type": "tree",
+    "difficulty": 3,
+    "category": "coin-toss",
+    "grade": ["elementary6", "junior2"],
+    "question": "1枚のコインを3回続けて投げます。表がちょうど2回出る場合は何通りありますか。ただし、1回目・2回目・3回目は区別して考えます。",
+    "outcomeNoun": "出方",
+    "items": [
+      {
+        "id": "H",
+        "label": "表",
+        "group": "heads",
+        "color": "#D97706"
+      },
+      {
+        "id": "T",
+        "label": "裏",
+        "group": "tails",
+        "color": "#475569"
+      }
+    ],
+    "treeConfig": {
+      "depth": 3,
+      "levelLabels": ["1回目", "2回目", "3回目"],
+      "editMode": "free",
+      "allowReuse": true,
+      "orderMatters": true,
+      "choicesByLevel": [
+        ["H", "T"],
+        ["H", "T"],
+        ["H", "T"]
+      ],
+      "resultJoiner": "",
+      "restrictInvalidChoices": false,
+      "restrictDuplicateSiblings": false,
+      "initialTree": []
+    },
+    "condition": {
+      "operation": "countItem",
+      "item": "H",
+      "comparison": "equal",
+      "value": 2
+    },
+    "steps": [
+      {
+        "type": "build-tree",
+        "instruction": "スタートの右の「＋」から、3回分の表と裏の出方をすべて樹形図で表そう。",
+        "hints": [
+          {
+            "text": "毎回、表と裏の2通りに枝分かれするよ。"
+          },
+          {
+            "text": "1回目が表のとき、2回目・3回目の出方は4通りあるね。"
+          },
+          {
+            "text": "1回目が裏のときの枝はこうなるよ。",
+            "highlightPaths": [
+              ["T", "H", "H"],
+              ["T", "H", "T"],
+              ["T", "T", "H"],
+              ["T", "T", "T"]
+            ]
+          }
+        ]
+      },
+      {
+        "type": "select-outcomes",
+        "instruction": "表がちょうど2回出ている結果をすべてタップして選ぼう。",
+        "hints": [
+          {
+            "text": "「ちょうど2回」なので、表が3回の場合はふくまないよ。"
+          },
+          {
+            "text": "裏が1回だけ出ている結果を探してもいいね。"
+          },
+          {
+            "text": "例えば「表表裏」は表がちょうど2回だね。",
+            "highlightPaths": [
+              ["H", "H", "T"]
+            ]
+          }
+        ]
+      },
+      {
+        "type": "count-outcomes",
+        "countTarget": "target",
+        "instruction": "表がちょうど2回出る場合は何通りあるかな？",
+        "hints": [
+          {
+            "text": "選んだ結果の数を数えよう。"
+          },
+          {
+            "text": "裏が1回目、2回目、3回目のどこで出るかを考えてもいいね。"
+          }
+        ]
+      }
+    ],
+    "correctOutcomes": [
+      ["H", "H", "H"],
+      ["H", "H", "T"],
+      ["H", "T", "H"],
+      ["H", "T", "T"],
+      ["T", "H", "H"],
+      ["T", "H", "T"],
+      ["T", "T", "H"],
+      ["T", "T", "T"]
+    ],
+    "targetOutcomes": [
+      ["H", "H", "T"],
+      ["H", "T", "H"],
+      ["T", "H", "H"]
+    ],
+    "totalCount": 8,
+    "targetCount": 3,
+    "explanation": "表と裏の出方は2×2×2＝8（通り）です。このうち表がちょうど2回出るのは、表表裏、表裏表、裏表表の3通りです。"
+  },
+  {
+    "id": "tree-015",
+    "type": "tree",
+    "difficulty": 3,
+    "category": "number-making",
+    "grade": ["elementary6", "junior2"],
+    "question": "0、1、2、3の4枚の数字カードから3枚を取り出して並べ、3けたの整数を作ります。3けたの整数は全部で何通りできますか。ただし、同じカードを2回使うことはできません。",
+    "outcomeNoun": "整数",
+    "items": [
+      {
+        "id": "0",
+        "label": "0",
+        "value": 0,
+        "color": "#0F766E"
+      },
+      {
+        "id": "1",
+        "label": "1",
+        "value": 1,
+        "color": "#0F766E"
+      },
+      {
+        "id": "2",
+        "label": "2",
+        "value": 2,
+        "color": "#0F766E"
+      },
+      {
+        "id": "3",
+        "label": "3",
+        "value": 3,
+        "color": "#0F766E"
+      }
+    ],
+    "treeConfig": {
+      "depth": 3,
+      "levelLabels": ["百の位", "十の位", "一の位"],
+      "editMode": "free",
+      "allowReuse": false,
+      "orderMatters": true,
+      "choicesByLevel": [
+        ["0", "1", "2", "3"],
+        ["0", "1", "2", "3"],
+        ["0", "1", "2", "3"]
+      ],
+      "resultJoiner": "",
+      "restrictInvalidChoices": false,
+      "restrictDuplicateSiblings": false,
+      "positionRules": [
+        {
+          "level": 0,
+          "disallowItems": ["0"]
+        }
+      ],
+      "initialTree": []
+    },
+    "steps": [
+      {
+        "type": "build-tree",
+        "instruction": "スタートの右の「＋」から、樹形図を作ろう。",
+        "hints": [
+          {
+            "text": "「012」は3けたの整数ではないね。百の位に0は使えないよ。十の位や一の位には0を使えるよ。"
+          },
+          {
+            "text": "百の位が1のとき、十の位は0、2、3のどれかだね。"
+          },
+          {
+            "text": "百の位が1、十の位が0のときの枝はこうなるよ。",
+            "highlightPaths": [
+              ["1", "0", "2"],
+              ["1", "0", "3"]
+            ]
+          }
+        ]
+      },
+      {
+        "type": "count-outcomes",
+        "countTarget": "all",
+        "instruction": "3けたの整数は全部で何通りできるかな？",
+        "hints": [
+          {
+            "text": "樹形図の一番右にある整数を数えよう。"
+          },
+          {
+            "text": "百の位が1のときは6通りだね。百の位が2、3のときも同じだよ。"
+          }
+        ]
+      }
+    ],
+    "correctOutcomes": [
+      ["1", "0", "2"],
+      ["1", "0", "3"],
+      ["1", "2", "0"],
+      ["1", "2", "3"],
+      ["1", "3", "0"],
+      ["1", "3", "2"],
+      ["2", "0", "1"],
+      ["2", "0", "3"],
+      ["2", "1", "0"],
+      ["2", "1", "3"],
+      ["2", "3", "0"],
+      ["2", "3", "1"],
+      ["3", "0", "1"],
+      ["3", "0", "2"],
+      ["3", "1", "0"],
+      ["3", "1", "2"],
+      ["3", "2", "0"],
+      ["3", "2", "1"]
+    ],
+    "totalCount": 18,
+    "explanation": "百の位には0を使えないので3通りです。十の位は0をふくむ残りの3通り、一の位は残りの2通りです。だから、3×3×2＝18（通り）です。"
+  }
+]
