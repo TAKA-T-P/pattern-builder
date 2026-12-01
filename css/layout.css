@@ -65,13 +65,19 @@
 }
 
 /* ---------- 設定画面 ---------- */
-.setup__body {
+.setup {
   display: flex;
   flex-direction: column;
-  gap: 22px;
+  min-height: 100dvh;
+}
+.setup__body {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
   width: min(720px, 100%);
   margin: 0 auto;
-  padding: 20px 16px calc(28px + var(--safe-bottom));
+  padding: 16px 16px 16px;
 }
 
 /* ---------- プレイ画面 ---------- */

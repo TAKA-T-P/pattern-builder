@@ -61,7 +61,35 @@ export function buildExplanation(question) {
     h('span', { class: 'explain__answer-label' }, '答え'),
     h('span', { class: 'explain__answer-value' }, `${answer}${unit}`)));
   body.append(h('p', { class: 'explain__text' }, question.explanation));
+  if (question.comparison) body.append(buildComparison(question.comparison));
   return wrap;
+}
+
+/**
+ * 並べ方と組み合わせ方の比較解説（比較問題の2問目）。
+ * 2つを選ぶ場合だけに使う（同じ2つの並び方は AB・BA の2通り）。公式や記号（nPr・nCr・!）は使わない。
+ */
+export function buildComparison(c) {
+  const [a, b] = c.sample;
+  const chip = (label) => h('span', { class: 'cmp__chip' }, label);
+  return h('section', { class: 'cmp', 'aria-labelledby': 'cmp-title' },
+    h('h3', { class: 'cmp__title', id: 'cmp-title' }, 'どうして答えが半分になるのかな？'),
+    h('div', { class: 'cmp__cols' },
+      h('div', { class: 'cmp__col' },
+        h('div', { class: 'cmp__head' }, `並べ方（${c.orderedTitle}）`),
+        h('div', { class: 'cmp__rows' },
+          h('div', { class: 'cmp__row' }, chip(a), chip(b)),
+          h('div', { class: 'cmp__row' }, chip(b), chip(a))),
+        h('div', { class: 'cmp__count' }, '2通り')),
+      h('div', { class: 'cmp__col cmp__col--unordered' },
+        h('div', { class: 'cmp__head' }, `組み合わせ方（${c.unorderedTitle}）`),
+        h('div', { class: 'cmp__rows' }, h('div', { class: 'cmp__row' }, chip(a), chip(b))),
+        h('div', { class: 'cmp__count' }, '1通り'))),
+    h('p', { class: 'cmp__note' }, c.orderedNote),
+    h('p', { class: 'cmp__note' }, c.unorderedNote),
+    h('p', { class: 'cmp__note cmp__note--calc' },
+      `並べ方は${c.orderedCount}通りでした。組み合わせ方では、同じ2つを2回ずつ数えていたので、${c.division}（通り）になります。`),
+    h('p', { class: 'cmp__caution' }, '※ これは2つを選ぶときの考え方だよ。3つを選ぶときは、同じ3つの並び方が6通りずつあるので、わる数が変わるよ。'));
 }
 
 export function openExplanation(screens, question) {

@@ -8,13 +8,33 @@ export const APP_INFO = Object.freeze({
   subtitle: '場合の数と確率',
   english: 'PATTERN BUILDER',
   catchCopy: 'つくる！ さがす！ かぞえる！',
-  version: '0.1.7',
+  version: '0.2.0',
   credit: 'KEC数学科ラボ',
 });
 
 export const QUESTION_FILES = Object.freeze({
   tree: 'data/tree-questions.json',
   table: 'data/table-questions.json',
+});
+
+/** 学年・カテゴリの定義と、問題の自動生成で使う素材 */
+export const DATA_FILES = Object.freeze({
+  categories: 'data/categories.json',
+  itemPools: 'data/item-pools.json',
+});
+
+/** 問題の自動生成・出題の設定 */
+export const GENERATION = Object.freeze({
+  // 自動生成に対応したカテゴリで固定問題を出題する割合（残りは自動生成）
+  fixedRatio: 0.2,
+  // 出題可能数を数えるときの乱数のシード（同じ設定なら同じ結果になるように固定）
+  availabilitySeed: 20260201,
+});
+
+export const GRADES = Object.freeze({
+  ELEMENTARY6: 'elementary6',
+  JUNIOR2: 'junior2',
+  ALL: 'all',
 });
 
 export const STEP_TYPES = Object.freeze({
@@ -85,9 +105,9 @@ export const ANIMATION = Object.freeze({
 });
 
 export const MODES = Object.freeze({
-  tree: { id: 'tree', label: '樹形図ビルダー', icon: '🌳' },
-  table: { id: 'table', label: 'テーブルビルダー', icon: '▦' },
-  mix: { id: 'mix', label: 'ミックス', icon: '🔀' },
+  tree: { id: 'tree', label: '樹形図ビルダー', short: '樹形図', icon: '🌳' },
+  table: { id: 'table', label: 'テーブルビルダー', short: '表', icon: '▦' },
+  mix: { id: 'mix', label: 'ミックス', short: 'ミックス', icon: '🔀' },
 });
 
 export const DIFFICULTIES = Object.freeze({
@@ -99,9 +119,14 @@ export const DIFFICULTIES = Object.freeze({
 export const QUESTION_COUNT_OPTIONS = Object.freeze([1, 3, 5, 10]);
 
 export const DEFAULT_SETTINGS = Object.freeze({
-  mode: 'tree',
+  grade: 'elementary6',
+  mode: 'mix',
+  // 'all' は、選んだ学習コース・出題形式・難易度で出題できるカテゴリをすべて選ぶことを表す
+  categories: 'all',
   difficulty: 1,
   questionCount: 5,
+  // 並べ方と組み合わせ方の比較問題を含める（条件がそろったときだけ表示・使用）
+  includeComparison: true,
 });
 
 export const RESULT_CLASSIFICATION = Object.freeze({

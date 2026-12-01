@@ -66,6 +66,17 @@ const PAGES = [
     ],
   },
   {
+    title: '学習コース・カテゴリを選ぶ',
+    figure: () => [
+      chips(['小学6年生', '中学2年生', 'すべて'], 'is-course is-wide'),
+      chips(['🃏 カードの並べ方', '🔢 整数づくり', '🤝 組み合わせ方'], 'is-panel is-wide'),
+    ],
+    text: [
+      'トレーニング設定で、学習コース（小学6年生・中学2年生・すべて）と出題形式を選ぼう。',
+      '出題カテゴリは、いくつでも選べます（「すべて選択」「すべて解除」も使えます）。問題は毎回つくられるので、何度でも練習できるよ。',
+    ],
+  },
+  {
     title: '樹形図の空欄をうめる',
     figure: () => [miniTree({ blank: true }), chips(['A', 'B', 'C'], 'is-panel')],
     text: [
@@ -96,6 +107,24 @@ const PAGES = [
     text: [
       'マスや樹形図の結果をタップすると選択され、青色と✓で表示されます。もう一度タップすると選択を解除できます。',
       '選ぶ順番は関係ありません。すべて選んだら「答え合わせ」をしよう。',
+    ],
+  },
+  {
+    title: '並べ方と組み合わせ方のちがい',
+    figure: () => h('div', { class: 'cmp__cols help-cmp', 'aria-hidden': 'true' },
+      h('div', { class: 'cmp__col' },
+        h('div', { class: 'cmp__head' }, '並べ方（委員長・副委員長）'),
+        h('div', { class: 'cmp__rows' },
+          h('div', { class: 'cmp__row' }, h('span', { class: 'cmp__chip' }, 'A'), h('span', { class: 'cmp__chip' }, 'B')),
+          h('div', { class: 'cmp__row' }, h('span', { class: 'cmp__chip' }, 'B'), h('span', { class: 'cmp__chip' }, 'A'))),
+        h('div', { class: 'cmp__count' }, '2通り')),
+      h('div', { class: 'cmp__col cmp__col--unordered' },
+        h('div', { class: 'cmp__head' }, '組み合わせ方（代表者2人）'),
+        h('div', { class: 'cmp__rows' }, h('div', { class: 'cmp__row' }, h('span', { class: 'cmp__chip' }, 'A'), h('span', { class: 'cmp__chip' }, 'B'))),
+        h('div', { class: 'cmp__count' }, '1通り'))),
+    text: [
+      '委員長・副委員長のように順番（役割）を区別するときは、A・BとB・Aは別の場合です。',
+      '代表者を2人選ぶときは、A・BもB・Aも同じ組み合わせなので1通りと数えます。組み合わせ方の樹形図では、同じ組み合わせを2回作らないように注意しよう。',
     ],
   },
   {

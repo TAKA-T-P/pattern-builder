@@ -129,7 +129,8 @@ export class PlayScreen {
           this.stepsEl,
           this.qcardEl = h('section', { class: 'qcard', 'aria-labelledby': 'qcard-label' },
             h('div', { class: 'qcard__head' },
-              h('h1', { class: 'qcard__label', id: 'qcard-label', 'data-autofocus': '' }, `第${index + 1}問`),
+              h('h1', { class: 'qcard__label', id: 'qcard-label', 'data-autofocus': '' }, `第${index + 1}問`,
+                q.comparisonRole ? h('span', { class: 'qcard__badge' }, q.comparisonRole === 'ordered' ? '比較問題 1/2：並べ方' : '比較問題 2/2：組み合わせ方') : null),
               h('button', {
                 type: 'button',
                 class: 'btn btn--ghost close-x qcard__close',

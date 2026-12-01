@@ -5,7 +5,7 @@
 import { DEFAULT_SETTINGS } from './config.js';
 import { loadQuestionBank } from './core/question-manager.js';
 import {
-  advanceQuestion, completeSession, createSession, getCurrentQuestionId, isLastQuestion, recordQuestionResult,
+  advanceQuestion, completeSession, createSession, getCurrentQuestion, isLastQuestion, recordQuestionResult,
 } from './core/session-manager.js';
 import { QuestionRun } from './core/game-manager.js';
 import { ScreenManager } from './ui/screen-manager.js';
@@ -61,20 +61,21 @@ function showSetup() {
     onBack: showTitle,
     onStart: (settings) => {
       app.settings = settings;
-      startSession(app.bank.pickQuestionIds(settings), settings);
+      // 出題する問題（自動生成問題を含む）はここで確定し、セッションに保持する
+      startSession(app.bank.buildSessionQuestions(settings), settings);
     },
   }));
 }
 
-function startSession(questionIds, settings, options = {}) {
-  if (questionIds.length === 0) return;
-  app.session = createSession(settings, questionIds, options);
+function startSession(questions, settings, options = {}) {
+  if (questions.length === 0) return;
+  app.session = createSession(settings, questions, options);
   showQuestion();
 }
 
 function showQuestion() {
   const session = app.session;
-  const question = app.bank.getById(getCurrentQuestionId(session));
+  const question = getCurrentQuestion(session);
   const run = new QuestionRun(question);
   app.run = run;
   app.screens.show('play', (el) => {
@@ -118,7 +119,7 @@ function showResult() {
     session,
     bank: app.bank,
     screens: app.screens,
-    onRetry: (ids) => startSession(ids, session.settings, { isRetry: true, parentSessionId: session.id }),
+    onRetry: (questions) => startSession(questions, session.settings, { isRetry: true, parentSessionId: session.id }),
     onAgain: showSetup,
     onTitle: showTitle,
   }));
@@ -130,8 +131,20 @@ if (new URLSearchParams(window.location.search).has('test')) {
     get app() { return app; },
     get run() { return app.run; },
     get play() { return app.play; },
-    startQuestions(ids, settings = { mode: 'mix', difficulty: 1, questionCount: ids.length }) {
-      startSession(ids, settings);
+    get bank() { return app.bank; },
+    /** 固定問題のID、または問題オブジェクトを指定して出題する */
+    startQuestions(list, settings = { ...app.settings, questionCount: list.length }) {
+      startSession(list.map((x) => (typeof x === 'string' ? app.bank.getById(x) : x)), settings);
+    },
+    /** 設定から問題を確定して開始する（設定画面の「開始」と同じ処理。シードを指定すると再現できる） */
+    startWithSettings(settings, seed) {
+      const rngModule = import('./utils/random.js');
+      return rngModule.then(({ createRng }) => {
+        const s = { ...app.settings, ...settings };
+        app.settings = s;
+        startSession(app.bank.buildSessionQuestions(s, seed === undefined ? undefined : createRng(seed)), s);
+        return app.session.questions;
+      });
     },
   };
 }
