@@ -222,7 +222,7 @@ async function scenarioTitleSetupHelp(browser) {
   await check('タイトル：トレーニング・あそびかたのみ表示、バージョン表記', async () => {
     const buttons = await page.locator('.title button').allTextContents();
     assert(buttons.length === 2, `ボタン数 ${buttons.length}`);
-    assert((await page.locator('.title__footer').textContent()).includes('Ver. 0.2.1'), 'バージョン');
+    assert((await page.locator('.title__footer').textContent()).includes('Ver. 0.2.2'), 'バージョン');
   });
   await check('あそびかた：8ページのスライド（前へ・次へ・閉じる・ページ番号）', async () => {
     await page.locator('[data-action="help"]').click();
@@ -399,6 +399,12 @@ async function scenarioTreeFill(browser) {
     await page.waitForSelector('.feedback--success');
     await waitReady(page);
     assert((await page.locator('[data-action="next-question"]').textContent()).includes('次の問題へ'), '次の問題へ');
+    // 正解はポップアップだけで知らせ、右側にはメッセージを出さない（最後のステップは「解説を見る」ボタンだけ）
+    const box = await page.locator('.feedback--success').boundingBox();
+    assert(box.width <= 1 && box.height <= 1, '正解のメッセージは表示しない（読み上げ用のみ）');
+    assert(await page.locator('.feedback:not(.visually-hidden)').count() === 0, '正解のメッセージカードを表示しない');
+    assert(await page.locator('[data-action="explain"]').isVisible(), '最後のステップでは「解説を見る」ボタン');
+    await page.screenshot({ path: path.join(shotDir, 'correct-last-step-768x1024.png') });
   });
   await check('解説：完成した樹形図とすべての結果を読み取り専用で表示', async () => {
     await page.locator('[data-action="explain"]').click();

@@ -746,3 +746,6 @@
 /* 解説の図の倍率ボタン */
 .explain__zoom { display: flex; justify-content: flex-end; }
 .explain__zoom .zoom { margin-left: 0; }
+.feedback__actions--solo { margin-top: 0; justify-content: center; }
+/* 正解の読み上げ用の文（画面には出さない） */
+.feedback.visually-hidden { padding: 0 !important; border: 0 !important; }

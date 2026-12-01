@@ -369,7 +369,7 @@ export class PlayScreen {
   renderControls() {
     const parts = [];
     const fb = this.ui.feedback;
-    if (fb && !fb.hidden) parts.push(this.renderFeedbackCard(fb));
+    if (fb && !fb.hidden) parts.push(...[this.renderFeedbackCard(fb)].flat().filter(Boolean));
     if (this.ui.notice) parts.push(h('div', { class: 'notice', role: 'status' }, this.ui.notice));
     // 解答を入力・変更するパネル（カードの選択・テンキー）は、すべて画面下（操作ボタンの場所）に一時的に置く。
     // 表示中は「1つ戻す」「リセット」「ヒント」「答え合わせ」を隠し、「閉じる」で元のボタンに戻る（renderActions）
@@ -420,6 +420,16 @@ export class PlayScreen {
           h('button', { type: 'button', class: 'btn btn--hint', dataset: { action: 'reveal' }, onClick: () => this.onReveal() }, '正解を見る')) : null);
     }
     const complete = this.run.isComplete;
+    const explainButton = () => h('div', { class: 'feedback__actions feedback__actions--solo' },
+      h('button', { type: 'button', class: 'btn btn--secondary', dataset: { action: 'explain' }, onClick: () => openExplanation(this.opts.screens, this.question) }, '📖 解説を見る'));
+    if (fb.type === 'correct') {
+      // 正解はポップアップ（COMPLETE!）で知らせるので、右側にはメッセージを出さない。
+      // 読み上げ用の文だけを残し、最後のステップのときは「解説を見る」ボタンだけを表示する
+      return [
+        h('section', { class: 'feedback feedback--success visually-hidden', role: 'status' }, `正解！ ${fb.message}${complete ? ' 問題クリア！' : ''}`),
+        complete ? explainButton() : null,
+      ];
+    }
     const title = fb.type === 'revealed' ? '正解を表示しました' : '正解！';
     const lines = [];
     if (fb.type === 'revealed') {
@@ -434,8 +444,7 @@ export class PlayScreen {
     return h('section', { class: `feedback ${fb.type === 'revealed' ? 'feedback--revealed' : 'feedback--success'}`, role: 'status' },
       h('div', { class: 'feedback__title' }, h('span', { class: 'feedback__icon', 'aria-hidden': 'true' }, fb.type === 'revealed' ? 'i' : '✓'), title),
       h('ul', { class: 'feedback__lines' }, lines.map((l) => h('li', {}, l))),
-      complete ? h('div', { class: 'feedback__actions' },
-        h('button', { type: 'button', class: 'btn btn--secondary', dataset: { action: 'explain' }, onClick: () => openExplanation(this.opts.screens, this.question) }, '📖 解説を見る')) : null);
+      complete ? explainButton() : null);
   }
 
   renderActions() {
