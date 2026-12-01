@@ -1,0 +1,146 @@
+/* =========================================================
+   スマートフォン向け（最後に読み込み、他のファイルの指定を上書きする）
+   ・縦向きは非対応：横向きにするよう案内を表示
+   ・横向き：左に樹形図・表、右に問題文と操作（layout.css の2列レイアウト）を、
+     文字・ボタンを少し小さくして1画面に多く表示する
+   ========================================================= */
+
+/* ---------- 縦向きの案内 ---------- */
+.rotate-notice { display: none; }
+
+/* タッチ操作の幅の狭い縦長画面＝スマートフォンの縦向き（タブレットの縦向き、パソコンの狭いウィンドウは対象外） */
+@media (orientation: portrait) and (max-width: 599px) and (pointer: coarse) {
+  .rotate-notice {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: calc(24px + var(--safe-top)) 24px calc(24px + var(--safe-bottom));
+    background: var(--color-background);
+    text-align: center;
+  }
+  .rotate-notice__icon {
+    font-size: 3.4rem;
+    line-height: 1;
+    animation: rotate-hint 2.4s ease-in-out infinite;
+  }
+  .rotate-notice__title { font-size: 1.2rem; font-weight: 900; color: var(--color-primary-dark); }
+  .rotate-notice__text { font-size: 0.92rem; color: var(--color-text); }
+  /* 案内の裏で画面の状態（解答中の内容）はそのまま保つ。横向きに戻すと続きから操作できる */
+  .app,
+  .modal-backdrop { visibility: hidden; }
+}
+
+@keyframes rotate-hint {
+  0%, 30% { transform: rotate(0deg); }
+  60%, 100% { transform: rotate(-90deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rotate-notice__icon { animation: none; }
+}
+
+/* ---------- スマートフォンの横向き：全体を少し小さく ---------- */
+@media (orientation: landscape) and (max-height: 500px) {
+  :root { --tap: 40px; }
+  html { font-size: 14px; }
+  body { font-size: 14px; line-height: 1.5; }
+
+  /* ヘッダー */
+  .play .play-header { gap: 6px; padding: calc(2px + var(--safe-top)) 8px 2px; }
+  .play .play-header .btn { min-height: 36px; padding: 4px 8px; }
+  .play-header__count strong { font-size: 1.05rem; }
+  .play-header__progress { min-width: 64px; }
+  .progress { width: 64px; height: 5px; }
+
+  /* 2列：右の列（問題文・操作）を細めにして、左の作業エリアを広く */
+  .play .play-body {
+    grid-template-columns: minmax(0, 1fr) clamp(230px, 37vw, 340px);
+    column-gap: 8px;
+    row-gap: 6px;
+    padding: 6px 8px 0;
+  }
+  .play .play-info { gap: 6px; }
+  .play .play-controls { gap: 6px; }
+  .play .play-work { padding-bottom: calc(6px + var(--safe-bottom)); }
+  .play .play-actions { padding: 6px 0 calc(6px + var(--safe-bottom)); }
+
+  /* 問題文・説明 */
+  .play .qcard { padding: 6px 10px; border-radius: var(--radius-sm); }
+  .play .qcard__label { font-size: 0.75rem; }
+  .play .qcard__text { font-size: 0.95rem; line-height: 1.55; }
+  .instruction { padding: 6px 10px; gap: 6px; border-left-width: 4px; }
+  .instruction__main { font-size: 0.92rem; }
+
+  /* 作業エリア */
+  .play-work { border-radius: var(--radius); }
+  .work-toolbar { min-height: 42px; padding: 1px 4px 1px 10px; gap: 6px; }
+  .zoom { gap: 3px; }
+  .zoom__btn { font-size: 1.05rem; }
+  .zoom__fit { padding: 4px 8px; }
+  .btn--small { padding: 4px 10px; font-size: 0.88rem; }
+
+  /* 表 */
+  .ptable { --cell: 40px; gap: 3px; grid-template-columns: 20px minmax(30px, auto) repeat(var(--cols), minmax(var(--cell), 1fr)); }
+  .ptable--wide { --cell: 76px; }
+  .ptable-wrap { padding: 6px 6px 8px; }
+  .ptable__head { font-size: 1rem; }
+  .tcell { font-size: 1.05rem; }
+
+  /* パネル・カード */
+  .panel { padding: 8px 10px 10px; border-radius: var(--radius); }
+  .panel__head { margin-bottom: 6px; }
+  .panel__choices { gap: 6px; }
+  .panel__actions { margin-top: 6px; }
+  .choice { min-width: 46px; min-height: 46px; padding: 2px 10px; border-radius: var(--radius-sm); }
+  .choice__label { font-size: 1.2rem; }
+  .choice--wide .choice__label { font-size: 0.95rem; }
+  .feedback,
+  .hint-card { padding: 8px 10px; border-radius: var(--radius); }
+  .feedback__title { font-size: 1rem; }
+  .feedback__icon { width: 24px; height: 24px; }
+  .feedback__lines { margin-top: 4px; font-size: 0.92rem; }
+  .feedback__actions { margin-top: 6px; }
+  .notice { padding: 6px 10px; font-size: 0.88rem; }
+
+  /* テンキー */
+  .count-card { padding: 8px; gap: 6px; }
+  .numpad { gap: 6px; }
+  .numpad__keys { gap: 4px; }
+  .play .numpad__key { min-height: 40px; font-size: 1.15rem; }
+  .numpad__value { font-size: 1.7rem; min-width: 96px; }
+  .numpad--compact .numpad__value { font-size: 1.4rem; }
+
+  /* 下部の操作ボタン */
+  .play-actions__row { grid-template-columns: repeat(3, minmax(40px, 1fr)) minmax(96px, 1.6fr); gap: 4px; }
+  .btn--tool { min-height: 44px; font-size: 0.72rem; }
+  .btn--tool .btn__icon { font-size: 1rem; }
+  .action--check,
+  .action--next { min-height: 44px; font-size: 0.98rem; padding: 4px 8px; }
+
+  /* タイトル画面（ロゴと左右に並べたメニューが1画面に収まるように） */
+  .title { gap: 8px 24px; padding-top: calc(8px + var(--safe-top)); padding-bottom: calc(8px + var(--safe-bottom)); }
+  .title { grid-template-columns: minmax(0, 1.25fr) minmax(210px, 1fr); padding-left: calc(16px + var(--safe-left)); padding-right: calc(16px + var(--safe-right)); }
+  .title .logo { width: 100px; margin-bottom: 0; }
+  .title__name { font-size: clamp(1.4rem, 4.2vw, 2rem); white-space: nowrap; }
+  .title__subtitle { font-size: 0.92rem; white-space: nowrap; }
+  .title__english { font-size: 0.72rem; letter-spacing: 0.08em; white-space: nowrap; }
+  .title__catch { margin-top: 4px; gap: 6px; flex-wrap: nowrap; }
+  .title__catch-word { white-space: nowrap; font-size: 0.88rem; }
+  .title__catch-word { padding: 1px 10px; }
+  .title__menu { gap: 10px; }
+  .menu-card { min-height: 64px; padding: 10px 14px; gap: 10px; }
+  .menu-card__icon { width: 40px; height: 40px; font-size: 1.4rem; }
+  .menu-card__title { font-size: 1.15rem; }
+  .menu-card__desc { font-size: 0.82rem; }
+  .menu-card__arrow { font-size: 1.5rem; }
+  .option { min-height: 52px; padding: 6px 4px; }
+
+  /* 設定画面・結果画面 */
+  .topbar { padding: calc(4px + var(--safe-top)) 10px 4px; }
+  .setup__body { gap: 14px; padding-top: 12px; }
+  .result { gap: 12px; padding-top: calc(12px + var(--safe-top)); }
+}

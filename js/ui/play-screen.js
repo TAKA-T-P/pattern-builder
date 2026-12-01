@@ -36,6 +36,7 @@ function freshUi() {
     activeParentId: null,
     activeCellKey: null,
     hintOpen: false,
+    instructionHidden: false, // 操作の説明を閉じたか（ステップが変わると再表示）
     feedback: null,
     notice: null,
     busy: false,
@@ -211,11 +212,31 @@ export class PlayScreen {
       }
     }
     clearElement(this.instructionEl);
+    this.instructionEl.classList.toggle('is-collapsed', this.ui.instructionHidden);
+    if (this.ui.instructionHidden) {
+      // 閉じている間は小さなボタンだけを残し、いつでも開き直せるようにする
+      this.instructionEl.append(h('button', {
+        type: 'button',
+        class: 'btn btn--small btn--ghost instruction__open',
+        'aria-expanded': 'false',
+        dataset: { action: 'instruction-open' },
+        onClick: () => { this.ui.instructionHidden = false; this.renderInstruction(); },
+      }, h('span', { 'aria-hidden': 'true' }, '✎ '), '説明を表示'));
+      return;
+    }
     this.instructionEl.append(
       h('span', { class: 'instruction__icon', 'aria-hidden': 'true' }, '✎'),
       h('div', { class: 'instruction__body' },
         h('p', { class: 'instruction__main' }, lines[0]),
         lines[1] ? h('p', { class: 'instruction__sub' }, lines[1]) : null),
+      h('button', {
+        type: 'button',
+        class: 'btn btn--ghost close-x instruction__close',
+        'aria-label': '説明を閉じる',
+        'aria-expanded': 'true',
+        dataset: { action: 'instruction-close' },
+        onClick: () => { this.ui.instructionHidden = true; this.renderInstruction(); },
+      }, '×'),
     );
   }
 
@@ -305,7 +326,7 @@ export class PlayScreen {
   renderControls() {
     const parts = [];
     const fb = this.ui.feedback;
-    if (fb) parts.push(this.renderFeedbackCard(fb));
+    if (fb && !fb.hidden) parts.push(this.renderFeedbackCard(fb));
     if (this.ui.notice) parts.push(h('div', { class: 'notice', role: 'status' }, this.ui.notice));
     const panel = this.buildPanel();
     if (panel) parts.push(panel);
@@ -341,7 +362,15 @@ export class PlayScreen {
   renderFeedbackCard(fb) {
     if (fb.type === 'incorrect') {
       return h('section', { class: 'feedback feedback--error', role: 'alert' },
-        h('div', { class: 'feedback__title' }, h('span', { class: 'feedback__icon', 'aria-hidden': 'true' }, '!'), fb.title),
+        h('div', { class: 'feedback__title' }, h('span', { class: 'feedback__icon', 'aria-hidden': 'true' }, '!'), fb.title,
+          // 閉じても誤りの範囲の強調（樹形図・表）はそのまま。次の答え合わせで新しい内容を表示する
+          h('button', {
+            type: 'button',
+            class: 'btn btn--ghost close-x feedback__close',
+            'aria-label': 'メッセージを閉じる',
+            dataset: { action: 'feedback-close' },
+            onClick: () => { fb.hidden = true; this.renderControls(); },
+          }, '×')),
         h('ul', { class: 'feedback__lines' }, fb.lines.map((l) => h('li', {}, l))),
         fb.canReveal && this.run.isEditable ? h('div', { class: 'feedback__actions' },
           h('button', { type: 'button', class: 'btn btn--secondary', dataset: { action: 'retry-step' }, onClick: () => { this.ui.feedback = null; this.render(); } }, 'もう一度考える'),

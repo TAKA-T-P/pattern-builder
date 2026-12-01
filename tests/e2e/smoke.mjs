@@ -210,7 +210,7 @@ async function scenarioTitleSetupHelp(browser) {
   await check('タイトル：トレーニング・あそびかたのみ表示、バージョン表記', async () => {
     const buttons = await page.locator('.title button').allTextContents();
     assert(buttons.length === 2, `ボタン数 ${buttons.length}`);
-    assert((await page.locator('.title__footer').textContent()).includes('Ver. 0.1.1'), 'バージョン');
+    assert((await page.locator('.title__footer').textContent()).includes('Ver. 0.1.2'), 'バージョン');
   });
   await check('あそびかた：6ページのスライド（前へ・次へ・閉じる・ページ番号）', async () => {
     await page.locator('[data-action="help"]').click();
@@ -523,10 +523,10 @@ async function scenarioTreeSelect(browser) {
 }
 
 async function scenarioTable(browser) {
-  const page = await newPage(browser, { width: 390, height: 844 });
+  const page = await newPage(browser, { width: 844, height: 390 });
   await startQuestions(page, ['table-002', 'table-005', 'table-009']);
   await page.waitForSelector('.play');
-  await check('[390x844] table-002：空欄補充の誤答（1〜3回目の段階的フィードバック）→ 正解を見る', async () => {
+  await check('[844x390] table-002：空欄補充の誤答（1〜3回目の段階的フィードバック）→ 正解を見る', async () => {
     let st = await getRunState(page);
     const blanks = st.model.cellOrder.filter((k) => st.model.cells[k].isBlankTarget);
     await page.locator(`[data-cell="${blanks[0]}"]`).click();
@@ -539,15 +539,27 @@ async function scenarioTable(browser) {
     await page.locator('[data-action="check"]').click();
     await page.waitForSelector('.ptable__head.is-focus');
     assert((await page.locator('.feedback--error').textContent()).includes('の行を確認しよう'), '範囲の提示');
-    await page.screenshot({ path: path.join(shotDir, 'table002-feedback2-390x844.png') });
+    await page.screenshot({ path: path.join(shotDir, 'table002-feedback2-844x390.png') });
+    // 「おしい！」のメッセージは × で閉じられる（誤りの範囲の強調は残る）。次の答え合わせで再表示
+    await page.locator('[data-action="feedback-close"]').click();
+    assert(await page.locator('.feedback--error').count() === 0, 'メッセージを閉じる');
+    assert(await page.locator('.ptable__head.is-focus').count() > 0, '閉じても範囲の強調は残る');
+    // 操作の説明も × で閉じられ、「説明を表示」で開き直せる
+    const mainText = await page.locator('.instruction__main').textContent();
+    await page.locator('[data-action="instruction-close"]').click();
+    assert(await page.locator('.instruction__main').count() === 0, '説明を閉じる');
+    await page.locator('[data-action="instruction-open"]').click();
+    assert((await page.locator('.instruction__main').textContent()) === mainText, '説明を開き直す');
+    await page.locator('[data-action="instruction-close"]').click();
     await page.locator('[data-action="check"]').click();
+    await page.waitForSelector('.feedback--error');
     await page.locator('[data-action="reveal"]').click();
     await page.waitForSelector('.feedback--revealed');
     st = await getRunState(page);
     assert(st.status === 'revealed', st.status);
     assert(blanks.every((k) => st.table.cells[k].inputValue === String(st.model.cells[k].expectedValue)), '正しい表を表示');
   });
-  await check('[390x844] table-002：マス選択（タップで選択・解除）→ 場合の数', async () => {
+  await check('[844x390] table-002：マス選択（タップで選択・解除）→ 場合の数', async () => {
     await page.locator('[data-action="next-step"]').click();
     let st = await getRunState(page);
     const targets = st.model.targetOutcomeKeys.map((k) => st.model.canonicalCellByOutcome[k]);
@@ -565,7 +577,7 @@ async function scenarioTable(browser) {
     assert(Math.abs(size75 - size100 * 0.75) < 2, `75%のマス (${size100} → ${size75})`);
     for (const k of targets.reverse()) await page.locator(`[data-cell="${k}"]`).click();
     assert((await page.locator('.work-toolbar__count').textContent()).includes('5マス'), '選択数');
-    await page.screenshot({ path: path.join(shotDir, 'table002-zoom75-390x844.png') });
+    await page.screenshot({ path: path.join(shotDir, 'table002-zoom75-844x390.png') });
     await page.locator('[data-action="zoom-fit"]').click();
     const fit = await page.locator('.work-viewport').evaluate((el) => ({
       sw: el.scrollWidth, cw: el.clientWidth, sh: el.scrollHeight, ch: el.clientHeight,
@@ -573,12 +585,12 @@ async function scenarioTable(browser) {
     assert(fit.sw <= fit.cw + 1 && fit.sh <= fit.ch + 1, `表の全体表示で収まらない ${JSON.stringify(fit)}`);
     await page.locator('[data-action="zoom-fit"]').click();
     assert(Math.abs(await cellSize() - size100) < 1, '100%に戻る');
-    await page.screenshot({ path: path.join(shotDir, 'table002-select-390x844.png') });
+    await page.screenshot({ path: path.join(shotDir, 'table002-select-844x390.png') });
     await page.locator('[data-action="check"]').click();
     await page.waitForSelector('.feedback--success');
     await waitReady(page);
     assert(await page.locator('.work-toolbar__count').count() === 0, '正解後は選択数（次の答え）を表示しない');
-    await assertInViewport(page, '[data-action="next-step"]', '390x844');
+    await assertInViewport(page, '[data-action="next-step"]', '844x390');
     await page.locator('[data-action="next-step"]').click();
     await countStep(page, 5);
     await page.waitForSelector('.feedback--success');
@@ -587,7 +599,7 @@ async function scenarioTable(browser) {
     st = await getRunState(page);
     assert(st.questionId === 'table-005', st.questionId);
   });
-  await check('[390x844] table-005：対角線の無効マスは選べない・左下は「右上を使う」指示に従い不正解', async () => {
+  await check('[844x390] table-005：対角線の無効マスは選べない・左下は「右上を使う」指示に従い不正解', async () => {
     let st = await getRunState(page);
     const key = (r, c) => st.model.cellOrder.find((k) => st.model.cells[k].rowValue === r && st.model.cells[k].columnValue === c);
     assert(await page.locator(`[data-cell="${key('A', 'A')}"]`).count() === 0, '無効マスはボタンでない');
@@ -609,7 +621,7 @@ async function scenarioTable(browser) {
     st = await getRunState(page);
     assert(st.questionId === 'table-009', st.questionId);
   });
-  await check('[390x844] table-009：ABとBAの両方を選ぶと重複、片方なら正解', async () => {
+  await check('[844x390] table-009：ABとBAの両方を選ぶと重複、片方なら正解', async () => {
     const st = await getRunState(page);
     const key = (r, c) => st.model.cellOrder.find((k) => st.model.cells[k].rowValue === r && st.model.cells[k].columnValue === c);
     const pairs = [['B', 'A'], ['A', 'C'], ['A', 'D'], ['A', 'E'], ['B', 'C'], ['B', 'D'], ['B', 'E'], ['C', 'D'], ['C', 'E'], ['E', 'D']];
@@ -628,7 +640,7 @@ async function scenarioTable(browser) {
     await page.locator('[data-action="next-question"]').click();
     await page.waitForSelector('.result');
   });
-  await check('[390x844] 結果画面：分類・再挑戦は初回正解できなかった問題のみ・新しいセッション', async () => {
+  await check('[844x390] 結果画面：分類・再挑戦は初回正解できなかった問題のみ・新しいセッション', async () => {
     const labels = await page.locator('.qresult__badge').allTextContents();
     assert(labels[0].includes('解説確認') && labels[1].includes('再挑戦で正解') && labels[2].includes('再挑戦で正解'), labels.join('/'));
     assert((await page.locator('[data-action="retry"]').textContent()).includes('3問'), '再挑戦数');
@@ -641,9 +653,32 @@ async function scenarioTable(browser) {
   await page.context().close();
 }
 
+async function scenarioOrientation(browser) {
+  for (const [width, height, phonePortrait] of [[390, 844, true], [320, 568, true], [768, 1024, false]]) {
+    const tag = `${width}x${height}`;
+    await check(`[${tag}] ${phonePortrait ? 'スマートフォン縦向き：横向きにする案内を表示' : 'タブレット縦向き：案内を出さずに使える'}`, async () => {
+      const context = await browser.newContext({ viewport: { width, height }, hasTouch: true, deviceScaleFactor: 1 });
+      const page = await context.newPage();
+      page.on('pageerror', (e) => consoleErrors.push(`${tag}: PAGEERROR ${e.message}`));
+      await page.goto(`${BASE}?test`);
+      await page.waitForSelector('.title', { state: 'attached' });
+      const notice = await page.locator('.rotate-notice').isVisible();
+      const title = await page.locator('.title').isVisible();
+      assert(notice === phonePortrait && title === !phonePortrait, `案内 ${notice} / タイトル ${title}`);
+      if (phonePortrait) {
+        await page.screenshot({ path: path.join(shotDir, `rotate-${tag}.png`) });
+        // 横向きにすると、そのまま使える
+        await page.setViewportSize({ width: height, height: width });
+        assert(!(await page.locator('.rotate-notice').isVisible()) && await page.locator('.title').isVisible(), '横向きで表示');
+      }
+      await context.close();
+    });
+  }
+}
+
 async function scenarioResponsive(browser) {
   const sizes = [
-    [390, 844], [320, 568], [768, 1024], [1024, 768], [1024, 1366], [1366, 768], [1920, 1080], [844, 390],
+    [568, 320], [667, 375], [932, 430], [768, 1024], [1024, 768], [1024, 1366], [1366, 768], [1920, 1080], [844, 390],
   ];
   for (const [width, height] of sizes) {
     const tag = `${width}x${height}`;
@@ -730,7 +765,8 @@ async function scenarioResponsive(browser) {
       await assertNoHorizontalOverflow(page, `${tag} table`);
       await assertInViewport(page, '[data-action="check"]', `${tag} table`);
       const cells = await page.locator('.tcell').evaluateAll((els) => els.map((e) => e.getBoundingClientRect()).map((r) => Math.min(r.width, r.height)));
-      assert(Math.min(...cells) >= 44, `${tag}: マスが44px未満 (${Math.min(...cells)})`);
+      const minCell = height <= 500 ? 40 : 44; // スマートフォン横向きは表示量を優先して40px
+      assert(Math.min(...cells) >= minCell, `${tag}: マスが${minCell}px未満 (${Math.min(...cells)})`);
       await page.screenshot({ path: path.join(shotDir, `play-table007-${tag}.png`) });
       await page.context().close();
     });
@@ -749,11 +785,13 @@ try {
   await scenarioTreeFill(browser);
   console.log('■ 樹形図（自由作成・24通り）');
   await scenarioTreeFree(browser, { width: 1024, height: 768 }, '1024x768');
-  await scenarioTreeFree(browser, { width: 390, height: 844 }, '390x844');
+  await scenarioTreeFree(browser, { width: 844, height: 390 }, '844x390');
   console.log('■ 樹形図（結果の選択・ヒント）');
   await scenarioTreeSelect(browser);
   console.log('■ テーブルビルダー・結果画面');
   await scenarioTable(browser);
+  console.log('■ 画面の向き');
+  await scenarioOrientation(browser);
   console.log('■ レスポンシブ表示');
   await scenarioResponsive(browser);
 } catch (error) {

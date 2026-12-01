@@ -136,7 +136,7 @@
 }
 
 /* 横向き・広い画面：左に作業エリア、右に問題文と操作 */
-@media (min-width: 900px), (orientation: landscape) and (min-width: 700px) {
+@media (min-width: 900px), (orientation: landscape) and (min-width: 540px) {
   .play-body {
     overflow: hidden;
     grid-template-columns: minmax(0, 1fr) clamp(300px, 34vw, 420px);
@@ -224,11 +224,6 @@
   .play.has-panel .qcard { display: none; }
   .play .panel__subtitle { display: none; }
   .play .numpad__key { min-height: 44px; }
-}
-
-/* 小型スマートフォンの縦向き */
-@media (max-width: 360px) and (orientation: portrait) {
-  .play-body { grid-template-rows: auto minmax(270px, 1fr) auto auto; }
 }
 
 /* ---------- 結果画面 ---------- */

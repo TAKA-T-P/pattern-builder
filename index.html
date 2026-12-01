@@ -14,9 +14,16 @@
   <link rel="stylesheet" href="css/tree-builder.css">
   <link rel="stylesheet" href="css/table-builder.css">
   <link rel="stylesheet" href="css/animations.css">
+  <link rel="stylesheet" href="css/phone.css">
   <script type="module" src="js/app.js"></script>
 </head>
 <body>
+  <!-- スマートフォンの縦向きでは使えないことを知らせる（css/phone.css で表示） -->
+  <div class="rotate-notice" role="alert" aria-live="polite">
+    <div class="rotate-notice__icon" aria-hidden="true">📱↻</div>
+    <p class="rotate-notice__title">スマートフォンは横向きにしてください</p>
+    <p class="rotate-notice__text">横向きにすると、樹形図や表を広く表示できます。<br>（タブレット・パソコンは縦向き・横向きのどちらでも使えます）</p>
+  </div>
   <div id="app" class="app">
     <div class="boot" role="status">
       <p>読み込み中…</p>
