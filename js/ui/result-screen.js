@@ -2,7 +2,10 @@
  * 結果画面。初回正解率・最終正解数・ヒント使用・プレイ時間・問題別結果を表示する。
  * 解説・再挑戦には、セッションに保持した問題オブジェクト（自動生成問題もそのまま）を使う。
  */
-import { DIFFICULTIES, MODES, RESULT_LABELS } from '../config.js';
+import {
+  DIFFICULTIES, LEARNING_CONTENTS, MODES, RESULT_LABELS, learningContentOf,
+} from '../config.js';
+import { resolveLearningContent } from '../core/question-manager.js';
 import { getRetryQuestions, getSessionQuestion, summarizeSession } from '../core/session-manager.js';
 import { formatDuration, h } from '../utils/helpers.js';
 import { openExplanation } from './explanation-view.js';
@@ -34,7 +37,8 @@ export function renderResultScreen(container, {
       h('header', { class: 'result__head' },
         h('h1', { class: 'result__title', 'data-autofocus': '' }, 'TRAINING COMPLETE!'),
         h('p', { class: 'result__meta' },
-          [session.isRetry ? '再挑戦' : null, gradeLabel, mode.short ?? mode.label, `${diff.stars} ${diff.label}`].filter(Boolean).join('　'))),
+          [session.isRetry ? '再挑戦' : null, gradeLabel, LEARNING_CONTENTS[resolveLearningContent(session.settings)]?.label,
+            mode.short ?? mode.label, `${diff.stars} ${diff.label}`].filter(Boolean).join('　'))),
       h('div', { class: 'result__stats' },
         stat('初回正解率', `${summary.firstTryRate}%`, `${summary.questionCount}問中${summary.firstTryCount}問正解`, 'stat--main'),
         // 最終正解数・ヒント使用・プレイ時間の3つは、スマートフォン縦向きでも1行に並べる
@@ -64,6 +68,9 @@ export function renderResultScreen(container, {
             h('span', { class: 'qresult__num' }, `第${p.index + 1}問`),
             h('span', { class: 'qresult__type', 'aria-hidden': 'true' }, q.type === 'tree' ? '🌳' : '▦'),
             groupLabel(q.categoryGroup) ? h('span', { class: 'qresult__cat' }, groupLabel(q.categoryGroup)) : null,
+            // 学習内容のラベル（場合の数・確率・反対の場合）
+            h('span', { class: `qresult__content is-${q.complementCondition ? 'complement' : learningContentOf(q)}` },
+              q.complementCondition ? '反対の場合' : LEARNING_CONTENTS[learningContentOf(q)].label),
             h('span', { class: 'qresult__badge' },
               h('span', { 'aria-hidden': 'true' }, `${CLASS_ICONS[p.classification] ?? ''} `),
               RESULT_LABELS[p.classification] ?? '―'),

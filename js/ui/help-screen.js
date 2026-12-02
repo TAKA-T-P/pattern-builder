@@ -2,6 +2,7 @@
  * あそびかた（簡易的な操作説明・スライド形式）。
  */
 import { h, s } from '../utils/helpers.js';
+import { renderExpression, renderFraction } from './fraction-view.js';
 
 function miniTree({ plus = false, blank = false, selected = false }) {
   const svg = s('svg', { class: 'help-figure__svg', viewBox: '0 0 260 150', 'aria-hidden': 'true' });
@@ -54,26 +55,36 @@ function chips(labels, cls = '') {
   return h('div', { class: `help-chips ${cls}` }, labels.map((l) => h('span', { class: 'help-chip' }, l)));
 }
 
+/** 袋の中の玉（番号付き） */
+function miniBag(labels) {
+  return h('div', { class: 'exp exp--bag', 'aria-hidden': 'true' },
+    h('div', { class: 'exp__bag' }, labels.map(([label, color, text]) => h('span', {
+      class: 'exp__ball', style: { '--ball': color, '--ball-text': text ?? '#fff' },
+    }, label))));
+}
+
 const PAGES = [
   {
-    title: 'パターン・ビルダーってなに？',
+    title: 'パターン・ビルダーってなに？（4つの学習ステップ）',
     figure: () => h('div', { class: 'help-concept' },
-      ['つくる', 'さがす', 'かぞえる'].map((t, i) => h('div', { class: 'help-concept__step' },
+      ['つくる', 'さがす', 'かぞえる', 'もとめる'].map((t, i) => h('div', { class: 'help-concept__step' },
         h('span', { class: 'help-concept__num' }, String(i + 1)), h('span', {}, t)))),
     text: [
       '樹形図や表を自分で「つくる」ことで、すべての場合をもれなく、重なりなく整理します。',
-      '条件に合う場合を「さがす」、場合の数を「かぞえる」の順に進めよう。',
+      '条件に合う場合を「さがす」、場合の数を「かぞえる」、確率を分数で「もとめる」の順に進めよう。いまのステップは、図の左上に表示されます。',
     ],
   },
   {
-    title: '学習コース・カテゴリを選ぶ',
+    title: '学習コース・学習内容・カテゴリを選ぶ',
     figure: () => [
       chips(['小学6年生', '中学2年生', 'すべて'], 'is-course is-wide'),
-      chips(['🃏 カードの並べ方', '🔢 整数づくり', '🤝 組み合わせ方'], 'is-panel is-wide'),
+      chips(['🔢 場合の数', '🎯 確率', '🔀 ミックス'], 'is-course is-wide'),
+      chips(['🪙 コイン', '🎲 サイコロ', '🔴 袋から玉'], 'is-panel is-wide'),
     ],
     text: [
-      'トレーニング設定で、学習コース（小学6年生・中学2年生・すべて）と出題形式を選ぼう。',
-      '出題カテゴリは、いくつでも選べます（「すべて選択」「すべて解除」も使えます）。問題は毎回つくられるので、何度でも練習できるよ。',
+      'トレーニング設定で、学習コース（小学6年生・中学2年生・すべて）を選ぼう。中学2年生とすべてのコースでは、学習内容（場合の数・確率・ミックス）も選べます。',
+      '「出題形式」のミックスは樹形図と表の両方、「学習内容」のミックスは場合の数と確率の両方から出題する、という意味です。',
+      '出題カテゴリは、いくつでも選べます。問題は毎回つくられるので、何度でも練習できるよ。',
     ],
   },
   {
@@ -94,19 +105,12 @@ const PAGES = [
     ],
   },
   {
-    title: '表の空欄をうめる',
-    figure: () => [miniTable({ fill: true }), chips(['4', '5', '6'], 'is-panel')],
+    title: '表の空欄・マスの選択・対角線に×',
+    figure: () => [miniTable({ fill: true }), miniTable({ select: true })],
     text: [
-      '表の「?」のマスをタップすると、入れる数やことばの選択パネル（またはテンキー）が出ます。',
-      '最初から書いてあるマスは変えられません。',
-    ],
-  },
-  {
-    title: '条件に合うマス・結果を選ぶ',
-    figure: () => [miniTable({ select: true }), miniTree({ selected: true })],
-    text: [
-      'マスや樹形図の結果をタップすると選択され、青色と✓で表示されます。もう一度タップすると選択を解除できます。',
-      '選ぶ順番は関係ありません。すべて選んだら「答え合わせ」をしよう。',
+      '表の「?」のマスをタップすると、入れる数やことばの選択パネル（またはテンキー）が出ます。最初から書いてあるマスは変えられません。',
+      'マスや樹形図の結果をタップすると選択され、青色と✓で表示されます。もう一度タップすると解除できます。',
+      '同じ人やカードを2回選べない表では「対角線に×」で、左上から右下のマスにまとめて×（メモ）を付けられます。',
     ],
   },
   {
@@ -128,13 +132,63 @@ const PAGES = [
     ],
   },
   {
-    title: '数を入れる・ヒント・答え合わせ',
+    title: 'すべての場合と条件に合う場合',
+    figure: () => h('div', { class: 'help-pad', 'aria-hidden': 'true' },
+      h('div', { class: 'help-pad__display' }, 'すべて 36 通り'),
+      h('div', { class: 'help-pad__display' }, '条件に合う 6 通り')),
+    text: [
+      '確率の問題では「かぞえる」が2回あります。まず、すべての場合が何通りあるかを数えます。',
+      '次に、「さがす」で選んだ、条件に合う場合が何通りあるかを数えます。先に答えた数は消えずに残るので、「もとめる」で見直せます。',
+    ],
+  },
+  {
+    title: '確率の求め方',
+    figure: () => h('div', { class: 'help-prob', 'aria-hidden': 'true' },
+      renderExpression(['確率 ＝', { numerator: '条件に合う場合の数', denominator: 'すべての場合の数' }], { size: 'sm' }),
+      renderExpression(['例：', { numerator: 6, denominator: 36 }, '＝', { numerator: 1, denominator: 6 }], { size: 'md' })),
+    text: [
+      'それぞれの場合が同様に確からしいとき、確率は「条件に合う場合の数 ÷ すべての場合の数」で求めます。',
+      '確率は0以上1以下の数です。決して起こらないことの確率は0、必ず起こることの確率は1です。',
+    ],
+  },
+  {
+    title: '分数の入れ方・約分',
+    figure: () => h('div', { class: 'help-prob', 'aria-hidden': 'true' },
+      h('div', { class: 'help-pad__display' }, '分子 ▶ 分母へ ▼ ▶ 分母 ▶ 決定'),
+      renderFraction({ numerator: 1, denominator: 6 }, { size: 'lg' })),
+    text: [
+      '「もとめる」では、分子・分母の箱をタップしてから数字を入れます。「分母へ」「分子へ」でも切り替えられます（パソコンではTabキー）。',
+      '答えが0や1のときは「整数」に切り替えて入れられます。約分できる分数は、これ以上約分できない分数にして答えよう（約分だけが足りないときは、まちがいの回数に数えません）。',
+    ],
+  },
+  {
+    title: '同様に確からしい場合（同じ色の玉も区別する）',
+    figure: () => miniBag([['赤①', '#EF4444'], ['赤②', '#EF4444'], ['白①', '#E5E7EB', '#334155']]),
+    text: [
+      '赤玉2個と白玉1個から1個取り出すとき、色は「赤」「白」の2種類ですが、赤が出る確率は1/2ではありません。',
+      'どの玉が出ることも同じように起こるので、赤①・赤②・白①の3通りを区別して数えます。赤は3通り中2通りなので、確率は2/3です。',
+      '取り出した玉を戻すか戻さないか、同時に取り出すかでも、すべての場合が変わるよ。',
+    ],
+  },
+  {
+    title: '反対の場合を考える',
+    figure: () => h('div', { class: 'help-prob', 'aria-hidden': 'true' },
+      h('div', { class: 'help-pad__display' }, '少なくとも1回は表 ⇔ 3回とも裏'),
+      renderExpression(['1 −', { numerator: 1, denominator: 8 }, '＝', { numerator: 7, denominator: 8 }], { size: 'md' })),
+    text: [
+      '「少なくとも1回は表が出る」のように直接数えるのが大変なときは、反対の場合「3回とも裏が出る」を考えます。',
+      'あることが起こる確率と起こらない確率をたすと1になるので、求めたい確率 ＝ 1 − 反対の場合の確率 です。反対の場合はオレンジ色で選ばれます。',
+    ],
+  },
+  {
+    title: 'ヒント・答え合わせ・再挑戦',
     figure: () => h('div', { class: 'help-pad', 'aria-hidden': 'true' },
       h('div', { class: 'help-pad__display' }, '6 通り'),
       h('div', { class: 'help-pad__keys' }, ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'C', '0', '⌫'].map((k) => h('span', {}, k)))),
     text: [
       '場合の数は、画面のテンキーで入力します（パソコンでは数字キーとEnterキーも使えます）。',
       'こまったら「ヒント」。まちがえても何度でも直せます。3回まちがえると「正解を見る」を選べます。',
+      '結果画面の「間違えた問題に再挑戦」では、同じ問題にもう一度挑戦できます。',
     ],
   },
 ];

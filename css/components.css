@@ -72,6 +72,7 @@
 .title__catch-word.is-1 { color: var(--color-primary-dark); }
 .title__catch-word.is-2 { color: var(--color-selected); }
 .title__catch-word.is-3 { color: var(--color-hint-dark); }
+.title__catch-word.is-4 { color: #C2410C; }
 .title__warning { padding: 8px 12px; border-radius: var(--radius); background: var(--color-hint-light); color: var(--color-hint-dark); }
 
 .menu-card {

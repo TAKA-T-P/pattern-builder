@@ -6,11 +6,17 @@
  * - 複数選択できる。「すべて選択」「すべて解除」あり。1つも選ばれていないと開始できない
  * - 学習コース・出題形式を変えたら、出題できるカテゴリをすべて選んだ状態にする
  * - 難易度を変えて出題できなくなったカテゴリは選択から外す
- * 並び順（上から）：開始ボタン（ヘッダーのすぐ下・上に固定）／問題数／学習コース／出題形式／難易度／出題カテゴリ
+ * 並び順（上から）：開始ボタン（ヘッダーのすぐ下・上に固定）／問題数／学習コース／学習内容／出題形式／難易度／出題カテゴリ／比較問題
+ * 学習内容（場合の数・確率・ミックス）は中学2年生・すべてのコースで選ぶ（小学6年生は場合の数だけなので表示しない）。
+ * 学習コースを変えると、そのコースの学習内容の初期値（中2：確率、すべて：ミックス）にする。
+ * 比較問題のチェックは、学習内容が場合の数・ミックスのときだけ表示する。
  * 問題数は1問から10問までをスライダーで選ぶ。上限は、固定問題と自動生成で実際に用意できる問題数（最大10問）。
  * 設定はメモリ上だけで保持し、「もう一度トレーニング」では直前の設定を使う。
  */
-import { DEFAULT_SETTINGS, DIFFICULTIES, MODES, QUESTION_COUNT_OPTIONS } from '../config.js';
+import {
+  DEFAULT_SETTINGS, DIFFICULTIES, LEARNING_CONTENTS, LEARNING_CONTENTS_BY_GRADE, MODES, QUESTION_COUNT_OPTIONS,
+} from '../config.js';
+import { resolveLearningContent } from '../core/question-manager.js';
 import { h, clearElement } from '../utils/helpers.js';
 
 const MODE_DESCRIPTIONS = {
@@ -34,6 +40,7 @@ function fillPercent(value, max) {
 
 export function renderSetupScreen(container, { bank, settings, onBack, onStart }) {
   const current = { ...DEFAULT_SETTINGS, ...settings };
+  current.learningContent = resolveLearningContent(current);
   const grades = bank.categories?.grades ?? [
     { id: 'elementary6', label: '小学6年生', description: '' },
     { id: 'junior2', label: '中学2年生', description: '' },
@@ -53,7 +60,9 @@ export function renderSetupScreen(container, { bank, settings, onBack, onStart }
     dataset: { group, value: String(value) },
     onClick: onClick ?? (() => {
       current[group] = value;
-      if (group === 'grade' || group === 'mode') current.categories = 'all';
+      if (group === 'grade' || group === 'mode' || group === 'learningContent') current.categories = 'all';
+      // 学習コースを変えたら、そのコースの学習内容の初期値にする
+      if (group === 'grade') current.learningContent = (LEARNING_CONTENTS_BY_GRADE[value] ?? LEARNING_CONTENTS_BY_GRADE.all).default;
       render();
     }),
   }, content);
@@ -80,6 +89,9 @@ export function renderSetupScreen(container, { bank, settings, onBack, onStart }
     const effectiveCount = () => Math.max(1, Math.min(current.questionCount || 1, maxCount || 1));
     const showComparison = selectedIds.length > 0 && bank.canIncludeComparison(current);
     const grade = grades.find((g) => g.id === current.grade) ?? grades[0];
+    const contentOptions = (LEARNING_CONTENTS_BY_GRADE[current.grade] ?? LEARNING_CONTENTS_BY_GRADE.all).options;
+    const contentDefs = new Map((bank.categories?.learningContents ?? []).map((c) => [c.id, c]));
+    const contentDescription = (id) => contentDefs.get(id)?.description ?? LEARNING_CONTENTS[id].description;
     const startState = () => ({
       canStart: selectedIds.length > 0 && maxCount > 0,
       emptyReason: selectedIds.length === 0 ? 'カテゴリを選んでください' : '出題できる問題がありません',
@@ -136,6 +148,13 @@ export function renderSetupScreen(container, { bank, settings, onBack, onStart }
         h('div', { class: 'option-row option-row--3' }, grades.map((g) => option('grade', g.id, current.grade === g.id, true, [
           h('span', { class: 'option__title' }, g.label),
         ], g.description)))),
+      // 学習内容（小学6年生は場合の数だけなので表示しない）
+      contentOptions.length > 1 ? h('section', { class: 'setup__group', 'aria-labelledby': 'setup-content' },
+        head('setup-content', '学習内容', contentDescription(current.learningContent)),
+        h('div', { class: 'option-row option-row--3' }, contentOptions.map((id) => option('learningContent', id, current.learningContent === id, true, [
+          h('span', { class: 'option__icon', 'aria-hidden': 'true' }, LEARNING_CONTENTS[id].icon),
+          h('span', { class: 'option__title' }, LEARNING_CONTENTS[id].label),
+        ], contentDescription(id))))) : null,
       h('section', { class: 'setup__group', 'aria-labelledby': 'setup-mode' },
         head('setup-mode', '出題形式', MODE_DESCRIPTIONS[current.mode]),
         h('div', { class: 'option-row option-row--3' }, Object.values(MODES).map((m) => option('mode', m.id, current.mode === m.id, true, [

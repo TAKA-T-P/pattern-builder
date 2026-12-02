@@ -30,7 +30,19 @@ const CORRECT_MESSAGES = {
   [STEP_TYPES.MARK_VALID_CELLS]: 'もれなく、重なりなく選べた！',
   [STEP_TYPES.SELECT_CELLS]: '条件に合うマスをすべて見つけた！',
   [STEP_TYPES.COUNT_OUTCOMES]: '正しく数えられた！',
+  [STEP_TYPES.CHOOSE_COMPLEMENT]: '反対の場合を正しく選べた！',
+  [STEP_TYPES.CALCULATE_PROBABILITY]: '確率を正しく求められた！',
+  [STEP_TYPES.CALCULATE_COMPLEMENT]: '1から引いて確率を求められた！',
 };
+
+/** 約分が足りないときの声かけ（毎回同じにならないように順番に使う。約分した答えは示さない） */
+export const REDUCE_TIPS = Object.freeze([
+  '分子と分母を同じ数で割っても、分数の大きさは変わらないよ。',
+  '分子と分母の両方を割れる数を探してみよう。',
+  '分子と分母に共通する約数がないか確認しよう。',
+]);
+
+const ANSWER_STEPS = [STEP_TYPES.COUNT_OUTCOMES, STEP_TYPES.CALCULATE_PROBABILITY, STEP_TYPES.CALCULATE_COMPLEMENT, STEP_TYPES.CHOOSE_COMPLEMENT];
 
 export function getCorrectMessage(stepType) {
   return CORRECT_MESSAGES[stepType] ?? '正解！';
@@ -56,6 +68,17 @@ function quote(labels) {
  * @returns {{ title, lines: string[], focus: object, canReveal: boolean }}
  */
 export function buildIncorrectFeedback(p) {
+  // 値は正しく、約分だけが足りない（誤答には数えない）
+  if (p.result.isSoft) {
+    const n = Math.max(0, (p.softCount ?? 1) - 1);
+    return {
+      title: 'あと少し！',
+      lines: ['確率の値は合っているよ！ これ以上約分できない分数にしよう。', REDUCE_TIPS[n % REDUCE_TIPS.length]],
+      focus: {},
+      canReveal: p.incorrectCount >= REVEAL_AFTER_INCORRECT,
+      soft: true,
+    };
+  }
   const level = Math.min(p.incorrectCount, 3);
   let content;
   switch (p.stepType) {
@@ -65,12 +88,15 @@ export function buildIncorrectFeedback(p) {
     case STEP_TYPES.MARK_VALID_CELLS:
     case STEP_TYPES.SELECT_CELLS: content = tableSelectFeedback(p, level); break;
     case STEP_TYPES.COUNT_OUTCOMES: content = countFeedback(p, level); break;
+    case STEP_TYPES.CALCULATE_PROBABILITY:
+    case STEP_TYPES.CALCULATE_COMPLEMENT: content = probabilityFeedback(p, level); break;
+    case STEP_TYPES.CHOOSE_COMPLEMENT: content = complementChoiceFeedback(p, level); break;
     default: content = { lines: ['もう一度確認しよう。'], focus: {} };
   }
   const canReveal = p.incorrectCount >= REVEAL_AFTER_INCORRECT;
   const lines = [...content.lines];
   if (canReveal) {
-    const target = p.stepType === STEP_TYPES.COUNT_OUTCOMES ? '正しい答え'
+    const target = ANSWER_STEPS.includes(p.stepType) ? '正しい答え'
       : (p.question.type === 'tree' ? '正しい樹形図' : '正しい表');
     lines.push(`もう一度挑戦するか、${target}を確認しよう。`);
   }
@@ -231,6 +257,40 @@ function countFeedback({ result, question }, level) {
       lines.push('1行ずつ数えて、最後にたし合わせよう。');
     }
   }
+  return { lines, focus: {} };
+}
+
+/**
+ * 確率の誤り。理由を判別できるもの（分母と分子が逆・0以上1以下でない・反対の場合の確率のまま）は具体的に、
+ * 判別できないものは確認の声かけにとどめる。
+ */
+function probabilityFeedback({ result, stepType, stepDef }, level) {
+  const type = result.errors[0]?.type;
+  const isComplementTarget = stepDef?.probabilityTarget === 'complement';
+  const part = isComplementTarget ? '反対の場合の数' : '条件に合う場合の数';
+  const lines = [];
+  if (type === 'probability-reversed') {
+    lines.push('分母と分子が逆になっていないかな？');
+    lines.push(`確率は「${part} ÷ すべての場合の数」だよ。分母には「すべての場合の数」が入るね。`);
+  } else if (type === 'probability-out-of-range') {
+    lines.push('確率は0以上1以下の数になるよ。分子が分母より大きくなっていないか確認しよう。');
+  } else if (type === 'complement-not-subtracted') {
+    lines.push('それは「反対の場合」の確率だね。');
+    lines.push('求めたい確率は「1 − 反対の場合の確率」で求めよう。');
+  } else if (stepType === STEP_TYPES.CALCULATE_COMPLEMENT) {
+    lines.push('1から反対の場合の確率を引く計算を確かめよう。');
+    if (level >= 2) lines.push('1を、反対の場合の確率と分母が同じ分数（例：8/8）にしてから引こう。');
+  } else {
+    lines.push('確率の値がちがうよ。分子と分母が、それぞれ何の数か確かめよう。');
+    if (level >= 2) lines.push(`分子は「${part}」、分母は「すべての場合の数」だよ。「かぞえる」で求めた数を使おう。`);
+  }
+  return { lines, focus: {} };
+}
+
+function complementChoiceFeedback(p, level) {
+  const lines = ['その条件は、求めたい場合の「反対」になっていないよ。'];
+  lines.push('求めたい場合に入らない結果が、ちょうど全部入る条件を選ぼう。');
+  if (level >= 2) lines.push('「少なくとも1回」の反対は「1回も〜ない」だよ。');
   return { lines, focus: {} };
 }
 

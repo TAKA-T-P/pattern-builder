@@ -44,9 +44,13 @@ export function isWithinBuilderLimits(question) {
   return (cfg.blankCells ?? []).length <= GENERATION_LIMITS.maxBlanks;
 }
 
-/** 条件つきの問題は「1 ≦ 条件に合う場合の数 ＜ すべての場合の数」にする */
+/**
+ * 条件つきの問題は「1 ≦ 条件に合う場合の数 ＜ すべての場合の数」にする。
+ * 確率0・1を学ぶ問題（probabilityConfig.allowExtremeProbability）だけは、0通り・すべての場合も認める。
+ */
 export function hasAppropriateTargetCount(question) {
   if (!question.condition) return true;
+  if (question.probabilityConfig?.allowExtremeProbability) return question.targetCount >= 0 && question.targetCount <= question.totalCount;
   return question.targetCount >= 1 && question.targetCount < question.totalCount;
 }
 
@@ -63,6 +67,7 @@ export function finalize(raw, template, { type, difficulty }) {
   };
   q.type = type;
   q.difficulty = difficulty;
+  q.learningContent = raw.learningContent ?? 'counting';
   q.signature = computeSignature(q);
   return q;
 }
@@ -80,17 +85,20 @@ export function isAcceptable(q, exclude) {
  * 1つのテンプレートから検証済みの問題を作る。
  * @returns {object|null}
  */
-export function generateFromTemplate(template, { type, difficulty, rng, pools, params, exclude }) {
+export function generateFromTemplate(template, {
+  type, difficulty, rng, pools, params, exclude, learningContent = 'counting',
+}) {
   for (let i = 0; i < GENERATION_LIMITS.maxAttempts; i += 1) {
     let raw;
     try {
-      raw = template.generate({ type, difficulty, rng, pools, params });
+      raw = template.generate({ type, difficulty, rng, pools, params, learningContent });
     } catch (e) {
       // テンプレートの不具合は黙って出題しない（テストで検出する）
       if (typeof process !== 'undefined' && process.env?.PB_DEBUG) console.error(template.id, e);
       raw = null;
     }
     if (!raw) continue;
+    if ((raw.learningContent ?? 'counting') !== learningContent) continue;
     const q = finalize(raw, template, { type, difficulty });
     if (!isAcceptable(q, exclude)) continue;
     return q;
@@ -103,12 +111,15 @@ export function generateFromTemplate(template, { type, difficulty, rng, pools, p
  * テンプレートは毎回ランダムな順に試し、だめなら次のテンプレートへ移る。
  */
 export function generateQuestion({
-  grade, categoryGroup, type, difficulty, rng, pools, exclude, templateId,
+  grade, categoryGroup, type, difficulty, rng, pools, exclude, templateId, learningContent = 'counting',
 }) {
-  const templates = findTemplates({ grade, categoryGroup, type, difficulty })
-    .filter((t) => !templateId || t.id === templateId);
+  const templates = findTemplates({
+    grade, categoryGroup, type, difficulty, learningContent,
+  }).filter((t) => !templateId || t.id === templateId);
   for (const template of shuffled(rng, templates)) {
-    const q = generateFromTemplate(template, { type, difficulty, rng, pools, exclude });
+    const q = generateFromTemplate(template, {
+      type, difficulty, rng, pools, exclude, learningContent,
+    });
     if (q) return q;
   }
   return null;

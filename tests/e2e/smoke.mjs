@@ -14,6 +14,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { probabilityScenarios } from './probability.part.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const shotDir = path.join(root, 'tests', 'e2e', 'screenshots');
@@ -230,21 +231,24 @@ async function scenarioTitleSetupHelp(browser) {
   await check('タイトル：トレーニング・あそびかたのみ表示、バージョン表記', async () => {
     const buttons = await page.locator('.title button').allTextContents();
     assert(buttons.length === 2, `ボタン数 ${buttons.length}`);
-    assert((await page.locator('.title__footer').textContent()).includes('Ver. 0.2.5'), 'バージョン');
+    assert((await page.locator('.title__footer').textContent()).includes('Ver. 0.3.0'), 'バージョン');
   });
-  await check('あそびかた：8ページのスライド（前へ・次へ・閉じる・ページ番号）', async () => {
+  await check('あそびかた：12ページのスライド（前へ・次へ・閉じる・ページ番号）', async () => {
     await page.locator('[data-action="help"]').click();
     await page.waitForSelector('.modal--help');
-    assert((await page.locator('.help__page-number').textContent()).trim() === '1 / 8', '1ページ目');
+    assert((await page.locator('.help__page-number').textContent()).trim() === '1 / 12', '1ページ目');
     assert(await page.locator('[data-action="prev"]').isDisabled(), '1ページ目で前へは無効');
     await page.locator('[data-action="next"]').click();
-    assert((await page.locator('.modal--help').textContent()).includes('学習コース'), '2ページ目：学習コース・カテゴリ');
-    for (let i = 0; i < 6; i += 1) await page.locator('[data-action="next"]').click();
-    assert((await page.locator('.help__page-number').textContent()).trim() === '8 / 8', '8ページ目');
+    assert((await page.locator('.modal--help').textContent()).includes('学習内容'), '2ページ目：学習コース・学習内容・カテゴリ');
+    for (let i = 0; i < 10; i += 1) {
+      await page.locator('[data-action="next"]').click();
+      if (i === 7) assert((await page.locator('.modal--help').textContent()).includes('赤①'), '10ページ目：同じ色の玉を区別するページ');
+    }
+    assert((await page.locator('.help__page-number').textContent()).trim() === '12 / 12', '12ページ目');
     assert(await page.locator('[data-action="next"]').isDisabled(), '最後のページで次へは無効');
     await page.locator('[data-action="prev"]').click();
-    assert((await page.locator('.help__page-number').textContent()).trim() === '7 / 8', '前へ');
-    assert((await page.locator('.modal--help').textContent()).includes('並べ方と組み合わせ方'), '7ページ目：並べ方と組み合わせ方のちがい');
+    assert((await page.locator('.help__page-number').textContent()).trim() === '11 / 12', '前へ');
+    assert((await page.locator('.modal--help').textContent()).includes('反対の場合'), '11ページ目：反対の場合を考える');
     await page.screenshot({ path: path.join(shotDir, 'help-1024x768.png') });
     await page.locator('[data-action="close-help"]').click();
     assert(await page.locator('.modal').count() === 0, '閉じる');
@@ -315,15 +319,16 @@ async function scenarioTitleSetupHelp(browser) {
     // 中学2年生：コイン・サイコロが加わる。学習コースを変えるとすべて選択に戻る
     await page.locator('[data-group="category"][data-value="menu"]').click();
     await page.locator('[data-group="grade"][data-value="junior2"]').click();
-    assert((await note('setup-grade')).includes('確率の準備'), '中2コースの説明');
-    assert((await note('setup-category')) === '8/8カテゴリ', '中2は8カテゴリ・すべて選択');
-    // 固定問題だけのカテゴリ（サイコロ・表・★）は出題可能数で問題数を制限する
+    assert((await note('setup-grade')).includes('確率を求めよう'), '中2コースの説明');
+    // 中2は学習内容「確率」が初期値。★の確率は11カテゴリ（試合の組み合わせは確率の対象外、反対の場合は★★から）
+    assert((await note('setup-category')) === '11/11カテゴリ', `中2の確率は11カテゴリ・すべて選択 ${await note('setup-category')}`);
+    // 作れる問題が少ないカテゴリ（じゃんけん・表・★：6問）は出題可能数で問題数を制限する
     await page.locator('[data-group="mode"][data-value="table"]').click();
     await page.locator('[data-action="categories-none"]').click();
-    await page.locator('[data-group="category"][data-value="dice"]').click();
-    assert((await page.locator('[aria-labelledby="setup-count"] .setup__available').textContent()).includes('3問'), 'サイコロ★は3問');
-    assert((await page.locator('[data-action="question-count"]').getAttribute('max')) === '3', 'スライダーの上限は3問');
-    assert((await page.locator('[data-action="start"]').textContent()).includes('3問'), '3問に調整');
+    await page.locator('[data-group="category"][data-value="janken"]').click();
+    assert((await page.locator('[aria-labelledby="setup-count"] .setup__available').textContent()).includes('6問'), 'じゃんけん★は6問');
+    assert((await page.locator('[data-action="question-count"]').getAttribute('max')) === '6', 'スライダーの上限は6問');
+    assert((await page.locator('[data-action="start"]').textContent()).includes('5問'), '選んだ5問のまま');
     await page.screenshot({ path: path.join(shotDir, 'setup-1024x768.png'), fullPage: true });
     // 開始ボタンはヘッダーと一緒に画面の上に固定（下までスクロールしても見える）
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
@@ -1303,6 +1308,22 @@ try {
   await startServer();
   browser = await getBrowser();
   console.log(`ブラウザ: ${browser.version()}  URL: ${BASE}`);
+  // PB_ONLY=prob のように指定すると、その部分だけを実行する（開発用）
+  const only = process.env.PB_ONLY;
+  const prob = probabilityScenarios({
+    newPage, check, assert, assertInViewport, assertNoHorizontalOverflow, startQuestions, getRunState, shotDir,
+  });
+  if (!only || only === 'prob') {
+    console.log('■ 第3段階（確率・分数の入力・反対の場合）');
+    await prob.scenarioLearningContentSetup(browser);
+    await prob.scenarioProbabilityPhone(browser);
+    await prob.scenarioProbabilityInputs(browser);
+    await prob.scenarioComplement(browser, { width: 1024, height: 768 }, '1024x768');
+    await prob.scenarioComplement(browser, { width: 844, height: 390 }, '844x390');
+    await prob.scenarioBallFigure(browser);
+    await prob.scenarioFractionResponsive(browser);
+  }
+  if (only) throw new Error(`PB_ONLY=${only} のため、ほかの確認は省略しました`);
   console.log('■ タイトル・設定・あそびかた');
   await scenarioTitleSetupHelp(browser);
   console.log('■ 樹形図（空欄補充）');
@@ -1325,8 +1346,12 @@ try {
   console.log('■ レスポンシブ表示');
   await scenarioResponsive(browser);
 } catch (error) {
-  console.error(error);
-  results.push({ name: 'setup', ok: false, error });
+  if (String(error.message).startsWith('PB_ONLY')) {
+    console.log(`  （${error.message}）`);
+  } else {
+    console.error(error);
+    results.push({ name: 'setup', ok: false, error });
+  }
 } finally {
   await browser?.close().catch(() => {});
   for (const c of children) c.kill();

@@ -7,14 +7,15 @@ export const APP_INFO = Object.freeze({
   name: 'パターン・ビルダー',
   subtitle: '場合の数と確率',
   english: 'PATTERN BUILDER',
-  catchCopy: 'つくる！ さがす！ かぞえる！',
-  version: '0.2.5',
+  catchCopy: 'つくる！ さがす！ かぞえる！ もとめる！',
+  version: '0.3.0',
   credit: 'KEC数学科ラボ',
 });
 
 export const QUESTION_FILES = Object.freeze({
   tree: 'data/tree-questions.json',
   table: 'data/table-questions.json',
+  probability: 'data/probability-questions.json',
 });
 
 /** 学年・カテゴリの定義と、問題の自動生成で使う素材 */
@@ -44,7 +45,33 @@ export const STEP_TYPES = Object.freeze({
   SELECT_OUTCOMES: 'select-outcomes',
   SELECT_CELLS: 'select-cells',
   COUNT_OUTCOMES: 'count-outcomes',
+  // 第3段階：確率
+  CHOOSE_COMPLEMENT: 'choose-complement-condition', // 反対の場合の条件を選ぶ（表示は「さがす」）
+  CALCULATE_PROBABILITY: 'calculate-probability', // 確率を分数で求める（もとめる）
+  CALCULATE_COMPLEMENT: 'calculate-complement', // 1 から反対の場合の確率を引く（もとめる）
 });
+
+/** 確率を答えるステップ（分数の入力パネルを使う） */
+export const PROBABILITY_STEPS = Object.freeze(['calculate-probability', 'calculate-complement']);
+
+/** 学習内容（場合の数／確率／ミックス） */
+export const LEARNING_CONTENTS = Object.freeze({
+  counting: { id: 'counting', label: '場合の数', icon: '🔢', description: '何通りあるかを求める' },
+  probability: { id: 'probability', label: '確率', icon: '🎯', description: '場合の数から確率を求める' },
+  mix: { id: 'mix', label: 'ミックス', icon: '🔀', description: '場合の数と確率の両方' },
+});
+
+/** 学習コースごとに選べる学習内容と初期値（小学6年生は場合の数だけ） */
+export const LEARNING_CONTENTS_BY_GRADE = Object.freeze({
+  elementary6: { options: ['counting'], default: 'counting' },
+  junior2: { options: ['counting', 'probability', 'mix'], default: 'probability' },
+  all: { options: ['counting', 'probability', 'mix'], default: 'mix' },
+});
+
+/** 問題の学習内容（省略時は場合の数） */
+export function learningContentOf(question) {
+  return question?.learningContent ?? 'counting';
+}
 
 export const STEP_STATUS = Object.freeze({
   ANSWERING: 'answering',
@@ -55,15 +82,18 @@ export const STEP_STATUS = Object.freeze({
 
 /** 出題形式ごとに使用できるステップ */
 export const STEP_TYPES_BY_QUESTION_TYPE = Object.freeze({
-  tree: [STEP_TYPES.BUILD_TREE, STEP_TYPES.SELECT_OUTCOMES, STEP_TYPES.COUNT_OUTCOMES],
-  table: [STEP_TYPES.FILL_TABLE, STEP_TYPES.MARK_VALID_CELLS, STEP_TYPES.SELECT_CELLS, STEP_TYPES.COUNT_OUTCOMES],
+  tree: [STEP_TYPES.BUILD_TREE, STEP_TYPES.SELECT_OUTCOMES, STEP_TYPES.COUNT_OUTCOMES,
+    STEP_TYPES.CHOOSE_COMPLEMENT, STEP_TYPES.CALCULATE_PROBABILITY, STEP_TYPES.CALCULATE_COMPLEMENT],
+  table: [STEP_TYPES.FILL_TABLE, STEP_TYPES.MARK_VALID_CELLS, STEP_TYPES.SELECT_CELLS, STEP_TYPES.COUNT_OUTCOMES,
+    STEP_TYPES.CHOOSE_COMPLEMENT, STEP_TYPES.CALCULATE_PROBABILITY, STEP_TYPES.CALCULATE_COMPLEMENT],
 });
 
-/** 学習ステップ（つくる・さがす・かぞえる）と内部ステップの対応 */
+/** 学習ステップ（つくる・さがす・かぞえる・もとめる）と内部ステップの対応 */
 export const LEARNING_PHASES = Object.freeze([
   { id: 'build', label: 'つくる', steps: [STEP_TYPES.BUILD_TREE, STEP_TYPES.FILL_TABLE, STEP_TYPES.MARK_VALID_CELLS] },
-  { id: 'search', label: 'さがす', steps: [STEP_TYPES.SELECT_OUTCOMES, STEP_TYPES.SELECT_CELLS] },
+  { id: 'search', label: 'さがす', steps: [STEP_TYPES.SELECT_OUTCOMES, STEP_TYPES.SELECT_CELLS, STEP_TYPES.CHOOSE_COMPLEMENT] },
   { id: 'count', label: 'かぞえる', steps: [STEP_TYPES.COUNT_OUTCOMES] },
+  { id: 'solve', label: 'もとめる', steps: [STEP_TYPES.CALCULATE_PROBABILITY, STEP_TYPES.CALCULATE_COMPLEMENT] },
 ]);
 
 export const TREE_LIMITS = Object.freeze({
@@ -125,6 +155,8 @@ export const DEFAULT_SETTINGS = Object.freeze({
   categories: 'all',
   difficulty: 1,
   questionCount: 5,
+  // 学習内容（counting：場合の数／probability：確率／mix）。学習コースを変えると、そのコースの初期値になる
+  learningContent: 'counting',
   // 並べ方と組み合わせ方の比較問題を含める（条件がそろったときだけ表示・使用）
   includeComparison: true,
 });

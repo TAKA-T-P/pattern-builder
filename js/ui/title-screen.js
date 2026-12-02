@@ -45,7 +45,7 @@ export function renderTitleScreen(container, { onTraining, onHelp, warning }) {
         h('p', { class: 'title__subtitle' }, `～ ${APP_INFO.subtitle} ～`),
         h('p', { class: 'title__english', 'aria-label': APP_INFO.english }, APP_INFO.english.split('').join(' ').replace(/ {3}/g, '　')),
         h('p', { class: 'title__catch' },
-          ['つくる！', 'さがす！', 'かぞえる！'].map((t, i) => h('span', { class: `title__catch-word is-${i + 1}` }, t)))),
+          ['つくる！', 'さがす！', 'かぞえる！', 'もとめる！'].map((t, i) => h('span', { class: `title__catch-word is-${i + 1}` }, t)))),
       warning ? h('p', { class: 'title__warning', role: 'alert' }, warning) : null,
       h('div', { class: 'title__menu' },
         h('button', {

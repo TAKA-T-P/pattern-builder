@@ -4,7 +4,7 @@
  * この画面が持つのは描画状態（選択中の対象・表示倍率・ヒント表示など）だけ。
  */
 import {
-  ANIMATION, DIFFICULTIES, LEARNING_PHASES, MODES, STEP_STATUS, STEP_TYPES,
+  ANIMATION, DIFFICULTIES, LEARNING_PHASES, MODES, PROBABILITY_STEPS, STEP_TYPES,
 } from '../config.js';
 import {
   ADD_BLOCK_REASONS, ROOT_ID, addNode, canAddChild, canEditNode, getBlankNodeIds, getChoiceStates,
@@ -23,6 +23,9 @@ import { buildIncorrectFeedback, getCorrectMessage, showCompleteBurst } from './
 import { openExplanation } from './explanation-view.js';
 import { openHelp } from './help-screen.js';
 import { defaultZoom, renderZoomControl } from './zoom-control.js';
+import { applyFractionKey, renderFractionPad, switchFractionMode } from './fraction-pad.js';
+import { renderFraction, renderProbabilityInput } from './fraction-view.js';
+import { renderExperiment } from './experiment-view.js';
 import { h, clearElement } from '../utils/helpers.js';
 
 const SELECT_STEPS = [STEP_TYPES.SELECT_OUTCOMES, STEP_TYPES.SELECT_CELLS, STEP_TYPES.MARK_VALID_CELLS];
@@ -37,7 +40,9 @@ function freshUi() {
     activeCellKey: null,
     hintOpen: false,
     instructionHidden: false, // 操作の説明を閉じたか（ステップが変わると再表示）
-    countPadOpen: true, // 「かぞえる」ステップのテンキー（画面下のパネル）を開いているか
+    countPadOpen: true, // 「かぞえる」「もとめる」ステップのテンキー（画面下のパネル）を開いているか
+    fractionField: 'numerator', // 確率の入力先（分子・分母）
+    showRecord: false, // ★★★：「かぞえる」で求めた数を表示するか
     feedback: null,
     notice: null,
     busy: false,
@@ -136,7 +141,9 @@ export class PlayScreen {
                 dataset: { action: 'question-close' },
                 onClick: () => this.setQuestionHidden(true),
               }, '×')),
-            h('p', { class: 'qcard__text' }, q.question)),
+            h('p', { class: 'qcard__text' }, q.question),
+            // 玉・くじ・ルーレットなどの題材の図（静的な図）
+            q.experimentConfig ? renderExperiment(q, { size: 'sm' }) : null),
           this.instructionEl),
         this.controlsEl),
         this.workEl,
@@ -273,9 +280,14 @@ export class PlayScreen {
     const isTree = this.question.type === 'tree';
     // 作業エリアの左上に、いまのステップ（つくる・さがす・かぞえる）をバッジで示す
     const phase = LEARNING_PHASES.find((p) => p.steps.includes(this.stepType)) ?? LEARNING_PHASES[0];
+    const complementStep = this.isComplementStep();
     const toolbar = [h('span', {
-      class: `phase-badge phase-badge--${phase.id}`, 'aria-label': `いまのステップ：${phase.label}`, dataset: { phase: phase.id },
-    }, phase.label)];
+      class: `phase-badge phase-badge--${phase.id}`,
+      'aria-label': `いまのステップ：${phase.label}${complementStep ? '（反対の場合）' : ''}`,
+      dataset: { phase: phase.id },
+    }, phase.label, complementStep ? h('span', { class: 'phase-badge__tag', 'aria-hidden': 'true' }, '反対の場合') : null)];
+    // 反対の場合を選んだ結果・マスは、通常の選択（青）と区別してオレンジ色で表示する
+    this.workEl.classList.toggle('is-complement', this.showsComplementSelection());
     // 表：対角線（左上から右下）のマスに×をまとめて付ける・消す（最初から対角線に×がある問題では出さない）
     if (!isTree && this.run.isEditable && this.stepType !== STEP_TYPES.COUNT_OUTCOMES && canCrossDiagonal(this.run.model)) {
       const on = Boolean(this.run.answer.table.diagonalCrossed);
@@ -351,6 +363,24 @@ export class PlayScreen {
     zoomEl = updated;
   }
 
+  /** いまのステップが「反対の場合」に関するステップか（選ぶ・数える・確率） */
+  isComplementStep() {
+    const def = this.step.def;
+    return def.selectTarget === 'complement' || def.countTarget === 'complement' || def.probabilityTarget === 'complement'
+      || this.stepType === STEP_TYPES.CHOOSE_COMPLEMENT;
+  }
+
+  /** 図で選ばれている結果・マスが「反対の場合」か（反対の場合を選ぶステップ以降） */
+  showsComplementSelection() {
+    const steps = this.question.steps.slice(0, this.run.stepIndex + 1);
+    const lastSelect = [...steps].reverse().find((s) => [STEP_TYPES.SELECT_OUTCOMES, STEP_TYPES.SELECT_CELLS].includes(s.type));
+    return lastSelect?.selectTarget === 'complement';
+  }
+
+  isProbabilityStep() {
+    return PROBABILITY_STEPS.includes(this.stepType);
+  }
+
   renderControls() {
     const parts = [];
     const fb = this.ui.feedback;
@@ -359,9 +389,14 @@ export class PlayScreen {
     // 解答を入力・変更するパネル（カードの選択・テンキー）は、すべて画面下（操作ボタンの場所）に一時的に置く。
     // 表示中は「1つ戻す」「リセット」「ヒント」「答え合わせ」を隠し、「閉じる」で元のボタンに戻る（renderActions）
     const isCount = this.stepType === STEP_TYPES.COUNT_OUTCOMES;
-    const panel = this.buildPanel() ?? (isCount ? this.buildCountPanel() : null);
+    const isProbability = this.isProbabilityStep();
+    const panel = this.buildPanel()
+      ?? (isCount ? this.buildCountPanel() : null)
+      ?? (isProbability ? this.buildProbabilityPanel() : null);
     this.footerPanel = panel;
     if (isCount) parts.push(this.buildCountCard());
+    if (isProbability) parts.push(this.buildProbabilityCard());
+    if (this.stepType === STEP_TYPES.CHOOSE_COMPLEMENT) parts.push(this.buildComplementChoiceCard());
     if (this.ui.hintOpen) {
       parts.push(renderHintCard({
         hints: this.run.getVisibleHints(),
@@ -378,6 +413,7 @@ export class PlayScreen {
     this.playEl.classList.toggle('has-panel', Boolean(panel));
     // テンキーを開いているか（スマートフォンでは、重複する説明を隠して画面内に収める）
     this.playEl.classList.toggle('has-numpad', Boolean(panel?.querySelector('.numpad')));
+    this.playEl.classList.toggle('has-fraction-pad', Boolean(panel?.querySelector('.fpad')));
 
     // パネルが新しく開いたときだけ表示アニメーション（再描画のたびには動かさない。renderActions で付ける）
     const target = panel ? `panel:${this.ui.activeNodeId ?? this.ui.activeParentId ?? this.ui.activeCellKey ?? `count${this.run.stepIndex}`}` : null;
@@ -389,7 +425,7 @@ export class PlayScreen {
 
   renderFeedbackCard(fb) {
     if (fb.type === 'incorrect') {
-      return h('section', { class: 'feedback feedback--error', role: 'alert' },
+      return h('section', { class: `feedback ${fb.soft ? 'feedback--soft' : 'feedback--error'}`, role: 'alert' },
         h('div', { class: 'feedback__title' }, h('span', { class: 'feedback__icon', 'aria-hidden': 'true' }, '!'), fb.title,
           // 閉じても誤りの範囲の強調（樹形図・表）はそのまま。次の答え合わせで新しい内容を表示する
           h('button', {
@@ -418,9 +454,16 @@ export class PlayScreen {
     const title = fb.type === 'revealed' ? '正解を表示しました' : '正解！';
     const lines = [];
     if (fb.type === 'revealed') {
-      lines.push(this.stepType === STEP_TYPES.COUNT_OUTCOMES
-        ? `答えは ${this.run.getExpectedCount()}${this.question.countUnit ?? '通り'} です。`
-        : `正しい${this.question.type === 'tree' ? '樹形図' : '表'}を表示しています。よく見て確認しよう。`);
+      if (this.stepType === STEP_TYPES.COUNT_OUTCOMES) {
+        lines.push(`答えは ${this.run.getExpectedCount()}${this.question.countUnit ?? '通り'} です。`);
+      } else if (this.isProbabilityStep()) {
+        lines.push(h('span', { class: 'feedback__frac' }, '答えは ', renderFraction(this.run.getExpectedProbability(), { size: 'sm', integerWhenWhole: true }), ' です。'));
+      } else if (this.stepType === STEP_TYPES.CHOOSE_COMPLEMENT) {
+        const answer = this.question.complementChoices.find((c) => c.id === this.question.complementChoiceAnswer);
+        lines.push(`反対の場合は「${answer?.label}」です。`);
+      } else {
+        lines.push(`正しい${this.question.type === 'tree' ? '樹形図' : '表'}を表示しています。よく見て確認しよう。`);
+      }
     } else {
       lines.push(fb.message);
     }
@@ -436,7 +479,8 @@ export class PlayScreen {
     const run = this.run;
     const editable = run.isEditable;
     const avail = editable ? run.getCheckAvailability() : { ok: true };
-    const isCount = this.stepType === STEP_TYPES.COUNT_OUTCOMES;
+    // 「かぞえる」「もとめる」では「1つ戻す」「リセット」を使わない（テンキーの C・⌫ を使う）
+    const isCount = this.stepType === STEP_TYPES.COUNT_OUTCOMES || this.isProbabilityStep();
     // スマートフォン横向きではアイコンだけを表示するので、ボタンの名前は aria-label・title で持たせる
     const btn = (label, icon, attrs) => h('button', {
       type: 'button', 'aria-label': label, title: label, ...attrs,
@@ -580,7 +624,7 @@ export class PlayScreen {
     const op = model.config.cellOperation;
     let title;
     if (op === 'difference') {
-      title = `${Math.max(row.value, col.value)} － ${Math.min(row.value, col.value)} ＝ ？`;
+      title = `${Math.max(row.num, col.num)} － ${Math.min(row.num, col.num)} ＝ ？`;
     } else if (model.operationSymbol) {
       title = `${row.label} ${model.operationSymbol} ${col.label} ＝ ？`;
     } else if (op === 'pair') {
@@ -653,6 +697,128 @@ export class PlayScreen {
       closeVariant: this.run.answer.count === '' ? undefined : 'primary',
       onClose: () => this.closePanel(),
     });
+  }
+
+  // ------------------------------------------------------------------ もとめる（確率）
+  /** 確率の意味のラベル（分子・分母） */
+  probabilityLabels() {
+    const def = this.step.def;
+    if (this.stepType === STEP_TYPES.CALCULATE_COMPLEMENT) return null;
+    return def.probabilityTarget === 'complement'
+      ? { numerator: '反対の場合の数', denominator: 'すべての場合の数' }
+      : { numerator: '条件に合う場合の数', denominator: 'すべての場合の数' };
+  }
+
+  /** 「かぞえる」で確定した数（記録） */
+  countRecords() {
+    const unit = this.question.countUnit ?? '通り';
+    const counts = this.run.answer.counts;
+    const list = [];
+    if (counts.all !== undefined) list.push({ key: 'all', label: 'すべての場合', value: `${counts.all}${unit}` });
+    if (counts.target !== undefined) list.push({ key: 'target', label: '条件に合う場合', value: `${counts.target}${unit}` });
+    if (counts.complement !== undefined) list.push({ key: 'complement', label: '反対の場合', value: `${counts.complement}${unit}` });
+    return list;
+  }
+
+  /**
+   * 「もとめる」ステップ：問い・参考の数（難易度で変える）・入力した確率。
+   * ★：分子・分母の意味のラベルを表示 ／ ★★：数だけ表示（対応は示さない） ／ ★★★：数は「これまでの答え」を開くと見られる
+   * 条件に合う場合の数を分子に、すべての場合の数を分母に自動で入れることはしない。
+   */
+  buildProbabilityCard() {
+    const input = this.run.answer.probability;
+    const padOpen = this.run.isEditable && this.ui.countPadOpen;
+    const canOpen = this.run.isEditable && !padOpen;
+    const difficulty = this.question.difficulty;
+    const isSubtract = this.stepType === STEP_TYPES.CALCULATE_COMPLEMENT;
+    const records = this.countRecords();
+    const recordList = () => h('ul', { class: 'prob-card__records' }, records.map((r) => h('li', { class: 'prob-card__record', dataset: { record: r.key } },
+      h('span', { class: 'prob-card__record-label' }, r.label), h('span', { class: 'prob-card__record-value' }, r.value))));
+
+    let reference = null;
+    if (isSubtract) {
+      // 1から引くステップ：反対の場合の確率（前のステップで求めた答え）を示す
+      const prev = this.run.answer.probabilities.complement;
+      reference = h('div', { class: 'prob-card__ref' },
+        h('div', { class: 'prob-card__ref-line' }, '反対の場合の確率：', prev ? renderProbabilityInput(prev, { size: 'sm' }) : '?'),
+        difficulty <= 2 ? h('div', { class: 'prob-card__formula' }, '求めたい確率 ＝ 1 − 反対の場合の確率') : null);
+    } else if (records.length) {
+      if (difficulty === 3 && !this.ui.showRecord) {
+        reference = h('button', {
+          type: 'button', class: 'btn btn--small btn--ghost prob-card__toggle', dataset: { action: 'show-record' },
+          onClick: () => { this.ui.showRecord = true; this.render(); },
+        }, '「かぞえる」の答えを見る');
+      } else {
+        reference = recordList();
+      }
+    }
+    const labels = difficulty === 1 ? this.probabilityLabels() : null;
+    return h('section', { class: 'prob-card', 'aria-label': '確率' },
+      h('div', { class: 'prob-card__question' }, this.step.def.instruction),
+      reference,
+      labels ? h('p', { class: 'prob-card__labels' }, `分子：${labels.numerator}／分母：${labels.denominator}`) : null,
+      padOpen ? null : h('div', { class: 'prob-card__answer' },
+        h('span', { class: 'prob-card__value' }, renderProbabilityInput(input, { size: 'lg' })),
+        canOpen ? h('button', {
+          type: 'button',
+          class: 'btn btn--small btn--secondary prob-card__open',
+          dataset: { action: 'probability-open' },
+          onClick: () => { this.ui.countPadOpen = true; this.render(); },
+        }, '✎ 確率を入力') : null));
+  }
+
+  /** 確率の入力パネル（画面下）。分子・分母を切り替えて入力する */
+  buildProbabilityPanel() {
+    if (!this.run.isEditable || !this.ui.countPadOpen) return null;
+    const input = this.run.answer.probability;
+    const empty = input.mode === 'integer' ? input.integer === '' : (input.numerator === '' && input.denominator === '');
+    return renderSelectionPanel({
+      ariaLabel: '確率の入力',
+      choices: [],
+      onChoose: () => {},
+      extra: h('div', { class: 'panel__numpad' }, renderFractionPad({
+        input,
+        field: this.ui.fractionField,
+        labels: this.question.difficulty === 1 ? this.probabilityLabels() : null,
+        onKey: (k) => this.onFractionKey(k),
+        onField: (f) => { this.ui.fractionField = f; this.render(); },
+        onMode: (m) => { this.run.answer.probability = switchFractionMode(this.run.answer.probability, m); this.render(); },
+      })),
+      closeLabel: empty ? '閉じる' : '決定',
+      closeVariant: empty ? undefined : 'primary',
+      onClose: () => this.closePanel(),
+    });
+  }
+
+  onFractionKey(key) {
+    if (!this.run.isEditable) return;
+    this.run.answer.probability = applyFractionKey(this.run.answer.probability, this.ui.fractionField, key);
+    this.render();
+  }
+
+  /** 反対の場合の条件を選ぶ（★★★） */
+  buildComplementChoiceCard() {
+    const q = this.question;
+    const selected = this.run.answer.complementChoice;
+    const editable = this.run.isEditable;
+    return h('section', { class: 'choice-card', 'aria-label': '反対の場合の条件' },
+      h('div', { class: 'choice-card__question' }, this.step.def.instruction),
+      h('div', { class: 'choice-card__list', role: 'radiogroup', 'aria-label': '反対の場合' }, q.complementChoices.map((c) => h('button', {
+        type: 'button',
+        role: 'radio',
+        class: ['choice-card__option', selected === c.id ? 'is-selected' : ''].join(' '),
+        'aria-checked': String(selected === c.id),
+        disabled: !editable,
+        dataset: { choice: c.id },
+        onClick: () => {
+          this.run.mutate((a) => {
+            if (a.complementChoice === c.id) return false;
+            a.complementChoice = c.id;
+            return true;
+          });
+          this.render();
+        },
+      }, h('span', { class: 'choice-card__mark', 'aria-hidden': 'true' }, selected === c.id ? '●' : '○'), c.label))));
   }
 
   // ------------------------------------------------------------------ 樹形図の操作
@@ -932,7 +1098,8 @@ export class PlayScreen {
       this.ui.hintOpen = false;
       const message = getCorrectMessage(stepType);
       this.ui.feedback = { type: 'correct', message };
-      const isCount = stepType === STEP_TYPES.COUNT_OUTCOMES;
+      const isCount = stepType === STEP_TYPES.COUNT_OUTCOMES || PROBABILITY_STEPS.includes(stepType)
+        || stepType === STEP_TYPES.CHOOSE_COMPLEMENT;
       showCompleteBurst(this.layerEl, { title: isCount ? '正解！' : 'COMPLETE!', message });
       if (run.isLastStep) this.completeQuestion();
       this.render();
@@ -944,7 +1111,9 @@ export class PlayScreen {
     } else {
       const fb = buildIncorrectFeedback({
         stepType,
+        stepDef: run.step.def,
         result,
+        softCount: run.step.softErrors.length,
         incorrectCount: run.step.incorrectCount,
         question: this.question,
         tree: run.answer.tree,
@@ -952,10 +1121,14 @@ export class PlayScreen {
         labelOf: (id) => run.labelOf(id) ?? id,
       });
       this.ui.feedback = { type: 'incorrect', ...fb };
+      // 答え合わせのあとはパネルを閉じて、メッセージと入力した答えを見られるようにする
+      if (PROBABILITY_STEPS.includes(stepType)) this.ui.countPadOpen = false;
       this.render();
-      this.workEl.classList.remove('is-shake');
-      void this.workEl.offsetWidth; // アニメーションを再生し直す
-      this.workEl.classList.add('is-shake');
+      if (!fb.soft) {
+        this.workEl.classList.remove('is-shake');
+        void this.workEl.offsetWidth; // アニメーションを再生し直す
+        this.workEl.classList.add('is-shake');
+      }
       this.controlsEl.querySelector('.feedback')?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
     }
   }
@@ -991,6 +1164,33 @@ export class PlayScreen {
       return;
     }
     const stepType = this.stepType;
+    if (this.isProbabilityStep() && this.run.isEditable) {
+      const padOpen = this.ui.countPadOpen;
+      if (e.key === 'Enter') {
+        if (e.target.closest?.('button') && !e.target.closest('.numpad')) return;
+        e.preventDefault();
+        // パネルを開いているときは「決定」（閉じる）、閉じているときは答え合わせ
+        if (padOpen) this.closePanel();
+        else this.onCheck();
+        return;
+      }
+      if ((e.key === 'Tab' || e.key === '/') && padOpen && this.run.answer.probability.mode === 'fraction') {
+        e.preventDefault();
+        this.ui.fractionField = this.ui.fractionField === 'numerator' ? 'denominator' : 'numerator';
+        this.render();
+        return;
+      }
+      if (e.key === 'Escape') {
+        if (padOpen) this.closePanel();
+        return;
+      }
+      const key = keyFromKeyboard(e);
+      if (key) {
+        e.preventDefault();
+        this.onFractionKey(key);
+      }
+      return;
+    }
     if (stepType === STEP_TYPES.COUNT_OUTCOMES && this.run.isEditable) {
       if (e.key === 'Enter') {
         if (e.target.closest?.('button') && !e.target.closest('.numpad')) return;

@@ -13,6 +13,9 @@
  * - duplicate: 重複マス（場合としては存在するが、別のマスで数える。例：右上を使う指定がある組み合わせの左下）
  */
 import { filterOutcomes, getTableInvalidReason, tableOutcomeKey } from '../utils/combinatorics.js';
+import { jankenResult } from '../utils/conditions.js';
+
+const JANKEN_LABELS = { win: '勝ち', lose: '負け', draw: 'あいこ' };
 
 export const CELL_KINDS = Object.freeze({
   VALID: 'valid',
@@ -21,15 +24,18 @@ export const CELL_KINDS = Object.freeze({
 });
 
 export const CELL_OPERATIONS = Object.freeze({
-  sum: { symbol: '＋', compute: (r, c) => r.value + c.value },
-  difference: { symbol: '－', compute: (r, c) => Math.abs(r.value - c.value) },
-  product: { symbol: '×', compute: (r, c) => r.value * c.value },
-  max: { symbol: null, compute: (r, c) => Math.max(r.value, c.value) },
-  min: { symbol: null, compute: (r, c) => Math.min(r.value, c.value) },
+  // r.num / c.num：行・列の数値（項目を使う表では項目の value。同じ数字の区画などは内部IDで区別し、計算には数値を使う）
+  sum: { symbol: '＋', compute: (r, c) => r.num + c.num },
+  difference: { symbol: '－', compute: (r, c) => Math.abs(r.num - c.num) },
+  product: { symbol: '×', compute: (r, c) => r.num * c.num },
+  max: { symbol: null, compute: (r, c) => Math.max(r.num, c.num) },
+  min: { symbol: null, compute: (r, c) => Math.min(r.num, c.num) },
   pair: { symbol: null, compute: (r, c, cfg) => `${r.label}${cfg.pairJoiner ?? ''}${c.label}` },
   tuple: { symbol: null, compute: (r, c) => `${r.label},${c.label}` },
   // 数字を順に並べて整数を作る（行＝十の位、列＝一の位）。行が2・列が3 → 23
-  number: { symbol: null, compute: (r, c) => Number(`${r.value}${c.value}`) },
+  number: { symbol: null, compute: (r, c) => Number(`${r.num}${c.num}`) },
+  // じゃんけん（行の人から見た結果）。手は項目のグループ（rock / scissors / paper）
+  janken: { symbol: null, compute: (r, c) => JANKEN_LABELS[jankenResult([r.group, c.group], 0)] },
   none: { symbol: null, compute: () => null },
 });
 
@@ -37,13 +43,20 @@ export function cellKey(rowId, columnId) {
   return `${rowId}:${columnId}`;
 }
 
-function normalizeAxis(entries, prefix) {
+/**
+ * 行・列の見出し。value は場合を区別するための値（項目を使う表では項目ID）。
+ * 項目（question.items）を使う表では、表示ラベル・計算に使う数値（num）・グループを項目から取る。
+ */
+function normalizeAxis(entries, prefix, itemsById = {}) {
   return entries.map((entry, index) => {
-    if (entry !== null && typeof entry === 'object') {
-      const value = entry.value ?? entry.id;
-      return { id: `${prefix}${index + 1}`, label: entry.label ?? String(value), value, index };
-    }
-    return { id: `${prefix}${index + 1}`, label: String(entry), value: entry, index };
+    const isObject = entry !== null && typeof entry === 'object';
+    const value = isObject ? (entry.value ?? entry.id) : entry;
+    const item = itemsById[value];
+    const label = (isObject ? entry.label : null) ?? item?.label ?? String(value);
+    const num = item && item.value !== undefined ? item.value : value;
+    return {
+      id: `${prefix}${index + 1}`, label, value, num, group: item?.group ?? value, index,
+    };
   });
 }
 
@@ -56,8 +69,9 @@ export function findCellKeyByValues(model, rowValue, columnValue) {
 
 export function buildTableModel(question) {
   const cfg = question.tableConfig;
-  const rows = normalizeAxis(cfg.rows, 'r');
-  const columns = normalizeAxis(cfg.columns, 'c');
+  const itemsById = Object.fromEntries((question.items ?? []).map((i) => [i.id, i]));
+  const rows = normalizeAxis(cfg.rows, 'r', itemsById);
+  const columns = normalizeAxis(cfg.columns, 'c', itemsById);
   const orderMatters = cfg.orderMatters !== false;
   const selectionRule = cfg.selectionRule ?? 'any-orientation';
   const operation = CELL_OPERATIONS[cfg.cellOperation ?? 'none'];
@@ -108,9 +122,14 @@ export function buildTableModel(question) {
     canonicalCellByOutcome[cell.outcomeKey] = key;
     validOutcomes.push({ key: cell.outcomeKey, outcome: cell.outcome });
   }
+  const context = { itemsById };
   const targetOutcomes = question.condition
-    ? filterOutcomesWithKeys(validOutcomes, question.condition)
+    ? filterOutcomesWithKeys(validOutcomes, question.condition, context)
     : validOutcomes;
+  // 反対の場合（余事象の問題）
+  const complementOutcomes = question.complementCondition
+    ? filterOutcomesWithKeys(validOutcomes, question.complementCondition, context)
+    : [];
 
   return {
     questionId: question.id,
@@ -124,12 +143,14 @@ export function buildTableModel(question) {
     operationSymbol: operation.symbol,
     validOutcomeKeys: validOutcomes.map((o) => o.key),
     targetOutcomeKeys: targetOutcomes.map((o) => o.key),
+    complementOutcomeKeys: complementOutcomes.map((o) => o.key),
     canonicalCellByOutcome,
+    itemsById,
   };
 }
 
-function filterOutcomesWithKeys(list, condition) {
-  const matched = new Set(filterOutcomes(list.map((o) => o.outcome), condition).map((o) => JSON.stringify(o)));
+function filterOutcomesWithKeys(list, condition, context) {
+  const matched = new Set(filterOutcomes(list.map((o) => o.outcome), condition, context).map((o) => JSON.stringify(o)));
   return list.filter((o) => matched.has(JSON.stringify(o.outcome)));
 }
 

@@ -3,7 +3,12 @@
  *
  * 状態の分離
  * - 問題データ　: this.question（変更しない）
- * - 解答状態　　: this.answer = { tree, table, count }
+ * - 解答状態　　: this.answer = { tree, table, count, counts, probability, probabilities, complementChoice }
+ *   count       … いまの「かぞえる」ステップで入力中の数（ステップが変わると空にする）
+ *   counts      … 答えが確定した「かぞえる」の数（{ all, target, complement }。後のステップで上書きしない）
+ *   probability … いまの「もとめる」ステップで入力中の確率（分数・整数）
+ *   probabilities … 答えが確定した確率（{ target, complement }）
+ *   complementChoice … 反対の条件を選ぶステップで選んだ選択肢のID
  * - ステップ状態: this.steps[i] = { status, incorrectCount, hintLevel, ... }
  * - 操作履歴　　: this.history（ステップごとにクリア）
  * 描画状態（座標・スクロール・選択中の対象）は UI 側で保持する。
@@ -15,6 +20,10 @@ import {
   getCorrectTreeOutcomes, getOutcomeKeyFn,
 } from './answer-validator.js';
 import { buildQuestionResult } from './session-manager.js';
+import {
+  emptyProbabilityInput, expectedProbability, inputFromFraction, judgeProbability,
+  parseProbabilityInput,
+} from '../utils/probability.js';
 import { computeTreeOutcomeSets, createItemContext } from './question-validator.js';
 import {
   createTreeFromOutcomes, createTreeFromSpec, getBlankNodeIds, getCompletedOutcomes,
@@ -25,6 +34,17 @@ import {
 import { outcomeKey } from '../utils/combinatorics.js';
 
 const RESOLVED = [STEP_STATUS.CORRECT, STEP_STATUS.REVEALED];
+
+function emptyInputs() {
+  return {
+    count: '',
+    counts: {},
+    probability: emptyProbabilityInput(),
+    probabilities: {},
+    complementChoice: null,
+  };
+}
+
 
 export class QuestionRun {
   constructor(question, { now = Date.now } = {}) {
@@ -39,11 +59,11 @@ export class QuestionRun {
       this.answer = {
         tree: createTreeFromSpec(question.treeConfig.initialTree, question.treeConfig.depth),
         table: null,
-        count: '',
+        ...emptyInputs(),
       };
     } else {
       this.model = buildTableModel(question);
-      this.answer = { tree: null, table: createTableState(this.model), count: '' };
+      this.answer = { tree: null, table: createTableState(this.model), ...emptyInputs() };
     }
 
     this.steps = question.steps.map((def) => ({
@@ -56,6 +76,8 @@ export class QuestionRun {
       firstTryCorrect: null,
       finalCorrect: false,
       errorTypes: [],
+      // 誤答に数えない誤り（約分が足りない など）。苦手分析用に記録する
+      softErrors: [],
       lastResult: null,
     }));
     this.stepIndex = 0;
@@ -133,24 +155,65 @@ export class QuestionRun {
       }
       case STEP_TYPES.COUNT_OUTCOMES:
         return this.answer.count === '' ? { ok: false, reason: '数を入力しよう。' } : { ok: true };
+      case STEP_TYPES.CALCULATE_PROBABILITY:
+      case STEP_TYPES.CALCULATE_COMPLEMENT: {
+        // 未入力・分母が0など、分数として成立しない入力は答え合わせしない（誤答に数えない）
+        const parsed = parseProbabilityInput(this.answer.probability);
+        return parsed.status === 'ok' ? { ok: true } : { ok: false, reason: parsed.reason };
+      }
+      case STEP_TYPES.CHOOSE_COMPLEMENT:
+        return this.answer.complementChoice ? { ok: true } : { ok: false, reason: '反対の場合を1つ選ぼう。' };
       default:
         return { ok: true };
     }
   }
 
   getExpectedCount(step = this.step) {
-    return step.def.countTarget === 'target' ? this.question.targetCount : this.question.totalCount;
+    const target = step.def.countTarget;
+    if (target === 'target') return this.question.targetCount;
+    if (target === 'complement') return this.question.complementCount;
+    return this.question.totalCount;
+  }
+
+  /** 「もとめる」ステップの正しい確率（約分した分数） */
+  getExpectedProbability(step = this.step) {
+    if (step.type === STEP_TYPES.CALCULATE_COMPLEMENT) return expectedProbability(this.question, 'target');
+    return expectedProbability(this.question, step.def.probabilityTarget ?? 'target');
+  }
+
+  /** 選ぶステップで選ぶもの（反対の場合を選ぶステップでは complement） */
+  selectTargetOf(step = this.step) {
+    return step.def.selectTarget === 'complement' ? 'complement' : 'target';
   }
 
   validateCurrent() {
     const { tree, table, count } = this.answer;
+    const isComplement = this.selectTargetOf() === 'complement';
+    const requireReduced = this.question.probabilityConfig?.requireReduced !== false;
     switch (this.step.type) {
       case STEP_TYPES.BUILD_TREE: return validateTree(tree, this.question);
-      case STEP_TYPES.SELECT_OUTCOMES: return validateTreeSelection(tree, this.outcomeSets.target, getOutcomeKeyFn(this.question));
+      case STEP_TYPES.SELECT_OUTCOMES:
+        return validateTreeSelection(tree, isComplement ? this.outcomeSets.complement : this.outcomeSets.target, getOutcomeKeyFn(this.question));
       case STEP_TYPES.FILL_TABLE: return validateTableValues(this.model, table);
       case STEP_TYPES.MARK_VALID_CELLS: return validateTableSelection(this.model, table, this.model.validOutcomeKeys);
-      case STEP_TYPES.SELECT_CELLS: return validateTableSelection(this.model, table, this.model.targetOutcomeKeys);
+      case STEP_TYPES.SELECT_CELLS:
+        return validateTableSelection(this.model, table, isComplement ? this.model.complementOutcomeKeys : this.model.targetOutcomeKeys);
       case STEP_TYPES.COUNT_OUTCOMES: return validateCount(count, this.getExpectedCount());
+      case STEP_TYPES.CALCULATE_PROBABILITY:
+        return judgeProbability(this.answer.probability, this.getExpectedProbability(), { requireReduced });
+      case STEP_TYPES.CALCULATE_COMPLEMENT:
+        // 反対の場合の確率をそのまま答えた（1から引いていない）ときは、それと分かるように判定する
+        return judgeProbability(this.answer.probability, this.getExpectedProbability(), {
+          requireReduced, complement: expectedProbability(this.question, 'complement'),
+        });
+      case STEP_TYPES.CHOOSE_COMPLEMENT: {
+        const isCorrect = this.answer.complementChoice === this.question.complementChoiceAnswer;
+        return {
+          isCorrect,
+          errors: isCorrect ? [] : [{ type: 'complement-wrong-choice', choiceId: this.answer.complementChoice }],
+          summary: {},
+        };
+      }
       default: throw new Error(`未対応のステップ: ${this.step.type}`);
     }
   }
@@ -162,6 +225,12 @@ export class QuestionRun {
     const step = this.step;
     const result = this.validateCurrent();
     step.lastResult = result;
+    if (result.isSoft) {
+      // 値は正しく、約分だけが足りない：誤答回数に数えず、初回正解の資格も保つ（記録だけ残す）
+      step.status = STEP_STATUS.INCORRECT;
+      for (const e of result.errors) step.softErrors.push({ type: e.type });
+      return result;
+    }
     if (result.isCorrect) {
       step.status = STEP_STATUS.CORRECT;
       step.finalCorrect = true;
@@ -192,7 +261,8 @@ export class QuestionRun {
         break;
       case STEP_TYPES.SELECT_OUTCOMES: {
         const keyOf = getOutcomeKeyFn(this.question);
-        const targets = new Set(this.outcomeSets.target.map(keyOf));
+        const list = this.selectTargetOf(step) === 'complement' ? this.outcomeSets.complement : this.outcomeSets.target;
+        const targets = new Set(list.map(keyOf));
         answer.tree.selectedOutcomeNodeIds = getCompletedOutcomes(answer.tree)
           .filter((o) => targets.has(keyOf(o.path)))
           .map((o) => o.nodeId);
@@ -205,8 +275,10 @@ export class QuestionRun {
         break;
       case STEP_TYPES.MARK_VALID_CELLS:
       case STEP_TYPES.SELECT_CELLS: {
-        const keys = step.type === STEP_TYPES.MARK_VALID_CELLS
-          ? this.model.validOutcomeKeys : this.model.targetOutcomeKeys;
+        let keys = this.model.validOutcomeKeys;
+        if (step.type === STEP_TYPES.SELECT_CELLS) {
+          keys = this.selectTargetOf(step) === 'complement' ? this.model.complementOutcomeKeys : this.model.targetOutcomeKeys;
+        }
         const selected = new Set(getCanonicalSelection(this.model, keys));
         for (const key of this.model.cellOrder) answer.table.cells[key].isSelected = selected.has(key);
         // 生徒が付けた対角線の×が正解のマスと重なるときは、×を消して正解を見せる
@@ -215,6 +287,13 @@ export class QuestionRun {
       }
       case STEP_TYPES.COUNT_OUTCOMES:
         answer.count = String(this.getExpectedCount());
+        break;
+      case STEP_TYPES.CALCULATE_PROBABILITY:
+      case STEP_TYPES.CALCULATE_COMPLEMENT:
+        answer.probability = inputFromFraction(this.getExpectedProbability());
+        break;
+      case STEP_TYPES.CHOOSE_COMPLEMENT:
+        answer.complementChoice = this.question.complementChoiceAnswer;
         break;
       default:
         return false;
@@ -241,6 +320,7 @@ export class QuestionRun {
   /** 次のステップへ。最後のステップなら問題を完了する */
   nextStep() {
     if (!this.isStepResolved || this.isComplete) return null;
+    this.saveResolvedInput();
     if (this.isLastStep) {
       this.completedAt = this.now();
       return 'complete';
@@ -252,14 +332,34 @@ export class QuestionRun {
       for (const key of this.model.cellOrder) this.answer.table.cells[key].isSelected = false;
     }
     if (type === STEP_TYPES.COUNT_OUTCOMES) this.answer.count = '';
+    if (type === STEP_TYPES.CALCULATE_PROBABILITY || type === STEP_TYPES.CALCULATE_COMPLEMENT) {
+      this.answer.probability = emptyProbabilityInput();
+    }
     this.history.clear();
     this.stepStartAnswer = structuredClone(this.answer);
     return 'next';
   }
 
+  /**
+   * 確定した「かぞえる」の数・確率を残す（同じ問題の中で「かぞえる」が複数あっても上書きしない）。
+   * 「もとめる」ステップでは、ここに残した数を参照して表示する。
+   */
+  saveResolvedInput() {
+    const step = this.step;
+    if (step.type === STEP_TYPES.COUNT_OUTCOMES) {
+      this.answer.counts[step.def.countTarget ?? 'all'] = this.answer.count;
+    } else if (step.type === STEP_TYPES.CALCULATE_PROBABILITY) {
+      this.answer.probabilities[step.def.probabilityTarget ?? 'target'] = structuredClone(this.answer.probability);
+    } else if (step.type === STEP_TYPES.CALCULATE_COMPLEMENT) {
+      this.answer.probabilities.answer = structuredClone(this.answer.probability);
+    }
+  }
+
   getStepResults() {
     return this.steps.map((s) => ({
       type: s.type,
+      target: s.def.countTarget ?? s.def.probabilityTarget ?? s.def.selectTarget ?? null,
+      softErrors: s.softErrors.map((e) => ({ ...e })),
       firstTryCorrect: s.firstTryCorrect === true,
       finalCorrect: s.finalCorrect,
       incorrectCount: s.incorrectCount,

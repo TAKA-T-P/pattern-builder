@@ -48,7 +48,8 @@ export function buildTableQuestion(spec) {
   if (!orderMatters) config.selectionRule = difficulty === 1 ? 'upper-triangle' : 'any-orientation';
 
   // 空欄（★・★★のみ）：有効で、数える側（重複マスでない）のマスから選ぶ
-  const probe = buildTableModel({ id: 'probe', tableConfig: config, condition: spec.condition });
+  // 項目（玉・区画など）を使う表では、条件の判定に項目のグループ・値を使う
+  const probe = buildTableModel({ id: 'probe', tableConfig: config, condition: spec.condition, items: spec.items });
   const candidates = probe.cellOrder.filter((k) => probe.cells[k].kind === CELL_KINDS.VALID);
   const isNumber = config.cellOperation === 'number';
   const canFill = spec.allowFill !== false && difficulty < 3 && config.cellOperation !== 'none' && candidates.length > 0;
@@ -87,7 +88,7 @@ export function buildTableQuestion(spec) {
     hints: text.count.hints,
   });
 
-  const model = buildTableModel({ id: 'probe', tableConfig: config, condition: spec.condition });
+  const model = buildTableModel({ id: 'probe', tableConfig: config, condition: spec.condition, items: spec.items });
   const question = {
     type: 'table',
     difficulty,
@@ -97,6 +98,7 @@ export function buildTableQuestion(spec) {
     totalCount: model.validOutcomeKeys.length,
     explanation: text.explanation,
   };
+  if (spec.items) question.items = spec.items;
   if (text.outcomeNoun) question.outcomeNoun = text.outcomeNoun;
   if (text.countUnit && text.countUnit !== '通り') question.countUnit = text.countUnit;
   if (spec.condition) {
@@ -117,6 +119,6 @@ export function enumerateTable(spec) {
     invalidCellRules: spec.invalidCellRules ?? [],
     orderMatters: spec.orderMatters !== false,
   };
-  const model = buildTableModel({ id: 'probe', tableConfig: config, condition: spec.condition });
+  const model = buildTableModel({ id: 'probe', tableConfig: config, condition: spec.condition, items: spec.items });
   return { total: model.validOutcomeKeys.length, target: model.targetOutcomeKeys.length, model };
 }

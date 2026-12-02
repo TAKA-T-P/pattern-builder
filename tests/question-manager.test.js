@@ -4,12 +4,12 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { loadAllQuestions, loadCategories, loadPools, getQuestion } from './helpers.js';
-import { QuestionBank, allocate } from '../js/core/question-manager.js';
+import { loadAllQuestions, loadEveryQuestion, loadCategories, loadPools, getQuestion } from './helpers.js';
+import { QuestionBank, allocate, resolveLearningContent } from '../js/core/question-manager.js';
 import {
   createSession, getRetryQuestions, recordQuestionResult, buildQuestionResult, summarizeSession,
 } from '../js/core/session-manager.js';
-import { computeSignature } from '../js/generators/question-signature.js';
+import { computeBaseSignature, computeSignature } from '../js/generators/question-signature.js';
 import { numberQuestion } from '../js/generators/templates/number.js';
 import { generateComparisonPair, COMPARISON_THEMES } from '../js/generators/comparison-generator.js';
 import { QuestionRun } from '../js/core/game-manager.js';
@@ -17,22 +17,30 @@ import { createRng } from '../js/utils/random.js';
 
 const categories = loadCategories();
 const pools = loadPools();
-const bank = new QuestionBank(loadAllQuestions(), { categories, pools });
+const bank = new QuestionBank(loadEveryQuestion(), { categories, pools });
 const base = {
-  grade: 'elementary6', mode: 'mix', categories: 'all', difficulty: 2, questionCount: 10, includeComparison: true,
+  grade: 'elementary6', mode: 'mix', categories: 'all', difficulty: 2, questionCount: 10, includeComparison: true, learningContent: 'counting',
 };
 const build = (over, seed = 1) => bank.buildSessionQuestions({ ...base, ...over }, createRng(seed));
 const sigOf = (q) => q.signature ?? computeSignature(q);
 
-test('カテゴリ定義：8つの大カテゴリ、小6は6カテゴリ・中2は8カテゴリ', () => {
-  assert.equal(categories.groups.length, 8);
-  const ids = (grade) => bank.getAvailableGroups({ grade, mode: 'mix', difficulty: 1 }).map((g) => g.id);
+test('カテゴリ定義：13の大カテゴリ、小6は6カテゴリ・中2の場合の数は12カテゴリ', () => {
+  assert.equal(categories.groups.length, 13);
+  const ids = (grade, learningContent = 'counting') => bank.getAvailableGroups({
+    grade, mode: 'mix', difficulty: 1, learningContent,
+  }).map((g) => g.id);
   assert.deepEqual(ids('elementary6'), ['permutation', 'number', 'people', 'menu', 'combination', 'match']);
-  assert.deepEqual(ids('junior2'), ['permutation', 'number', 'people', 'menu', 'combination', 'match', 'coin', 'dice']);
-  assert.equal(ids('all').length, 8);
-  // 樹形図だけなら「試合」「サイコロ」は出題できない
-  const treeIds = bank.getAvailableGroups({ grade: 'junior2', mode: 'tree', difficulty: 1 }).map((g) => g.id);
-  assert.ok(!treeIds.includes('match') && !treeIds.includes('dice') && treeIds.includes('coin'));
+  // 小6コースは学習内容を選べない（確率を指定しても場合の数）
+  assert.deepEqual(ids('elementary6', 'probability'), ids('elementary6'));
+  assert.deepEqual(ids('junior2'), ['permutation', 'number', 'people', 'menu', 'combination', 'match', 'coin', 'dice', 'ball', 'lottery', 'janken', 'roulette']);
+  // 反対の場合は確率だけ、試合の組み合わせは場合の数だけ
+  assert.ok(!ids('junior2').includes('complement'));
+  assert.ok(!ids('junior2', 'probability').includes('match'));
+  assert.equal(ids('all', 'mix').length, 12, '★では反対の場合（★★から）を除く12カテゴリ');
+  assert.ok(bank.getAvailableGroups({ grade: 'junior2', mode: 'mix', difficulty: 2, learningContent: 'probability' }).some((g) => g.id === 'complement'));
+  // 樹形図だけなら「試合」は出題できない。サイコロは1個のサイコロだけ樹形図で出題する
+  const treeIds = bank.getAvailableGroups({ grade: 'junior2', mode: 'tree', difficulty: 1, learningContent: 'counting' }).map((g) => g.id);
+  assert.ok(!treeIds.includes('match') && treeIds.includes('dice') && treeIds.includes('coin'));
 });
 
 test('小6コース：小6対象の問題だけ／中2コース：中2対象の問題だけを出題する', () => {
@@ -129,14 +137,15 @@ test('ミックス：樹形図と表をできるだけ均等に。表だけの�
 test('全カテゴリを解除すると出題できない／候補が不足すると出題可能数を制限する', () => {
   assert.equal(build({ categories: [] }).length, 0);
   assert.equal(bank.getAvailability({ ...base, categories: [] }).count, 0);
-  // 固定問題しかないカテゴリ（サイコロ・★）：表は5問だけ
+  // 固定問題しかない場合（自動生成の素材なし・サイコロ・★・場合の数）：表は3問だけ
+  const fixedOnly = new QuestionBank(loadAllQuestions(), { categories });
   const dice = { ...base, grade: 'junior2', mode: 'table', categories: ['dice'], difficulty: 1 };
-  const av = bank.getAvailability(dice);
+  const av = fixedOnly.getAvailability(dice);
   assert.equal(av.count, 3);
   assert.equal(av.atLeastMax, false);
-  assert.deepEqual(bank.getQuestionCountOptions(dice).map((o) => o.enabled), [true, true, false, false]);
-  assert.equal(bank.resolveQuestionCount(dice, 10), 3);
-  assert.equal(build(dice).length, 3);
+  assert.deepEqual(fixedOnly.getQuestionCountOptions(dice).map((o) => o.enabled), [true, true, false, false]);
+  assert.equal(fixedOnly.resolveQuestionCount(dice, 10), 3);
+  assert.equal(fixedOnly.buildSessionQuestions(dice, createRng(1)).length, 3);
   // 自動生成できるカテゴリは「10問以上」
   assert.deepEqual(bank.getAvailability(base), { count: 10, atLeastMax: true });
 });
@@ -232,3 +241,60 @@ test('比較問題の片方だけ再挑戦しても、比較解説の情報は�
   assert.ok(retry[0].comparison, '比較解説の情報');
 });
 
+
+// ---------------------------------------------------------------- 第3段階：学習内容
+
+test('学習内容：小6は場合の数だけ／中2は確率が初期値／すべてはミックスが初期値', () => {
+  assert.equal(resolveLearningContent({ grade: 'elementary6', learningContent: 'probability' }), 'counting');
+  assert.equal(resolveLearningContent({ grade: 'junior2' }), 'probability');
+  assert.equal(resolveLearningContent({ grade: 'all' }), 'mix');
+  assert.equal(resolveLearningContent({ grade: 'junior2', learningContent: 'counting' }), 'counting');
+});
+
+test('学習内容「確率」：確率の問題だけを出題し、比較問題は入れない', () => {
+  const s = { grade: 'junior2', learningContent: 'probability', mode: 'mix', difficulty: 2, questionCount: 10, categories: 'all', includeComparison: true };
+  assert.equal(bank.canIncludeComparison(s), false);
+  for (let seed = 1; seed <= 10; seed += 1) {
+    const list = bank.buildSessionQuestions(s, createRng(seed));
+    assert.equal(list.length, 10);
+    for (const q of list) assert.equal(q.learningContent, 'probability', q.id);
+    assert.ok(list.every((q) => !q.comparisonRole));
+  }
+});
+
+test('学習内容「ミックス」：場合の数と確率をできるだけ均等にし、同じ題材・同じ条件の2問を続けない', () => {
+  const s = { grade: 'all', learningContent: 'mix', mode: 'mix', difficulty: 2, questionCount: 10, categories: 'all', includeComparison: false };
+  for (let seed = 1; seed <= 15; seed += 1) {
+    const list = bank.buildSessionQuestions(s, createRng(seed));
+    const p = list.filter((q) => q.learningContent === 'probability').length;
+    assert.ok(Math.abs(p - (list.length - p)) <= 2, `seed ${seed}: 確率 ${p} / ${list.length}`);
+    for (let i = 1; i < list.length; i += 1) {
+      assert.notEqual(computeBaseSignature(list[i]), computeBaseSignature(list[i - 1]), `seed ${seed}: ${list[i - 1].id} → ${list[i].id}`);
+    }
+    // 実質的に同じ問題は出さない
+    assert.equal(new Set(list.map(sigOf)).size, list.length);
+  }
+});
+
+test('確率のカテゴリ：反対の場合は確率だけ・試合の組み合わせは場合の数だけ', () => {
+  const groups = (learningContent, difficulty = 2) => bank.getAvailableGroups({
+    grade: 'junior2', mode: 'mix', difficulty, learningContent,
+  }).map((g) => g.id);
+  assert.ok(groups('probability').includes('complement'));
+  assert.ok(!groups('counting').includes('complement'));
+  assert.ok(groups('counting').includes('match'));
+  assert.ok(!groups('probability').includes('match'));
+  for (const g of ['coin', 'dice', 'ball', 'lottery', 'janken', 'roulette', 'permutation', 'number', 'people', 'menu', 'combination']) {
+    assert.ok(groups('probability').includes(g), g);
+  }
+});
+
+test('確率の問題の再挑戦：出題時と同じ問題オブジェクト（内部ID・選択肢・正解も同じ）を使う', () => {
+  const s = { grade: 'junior2', learningContent: 'probability', mode: 'mix', difficulty: 3, questionCount: 5, categories: ['complement', 'ball'], includeComparison: false };
+  const list = bank.buildSessionQuestions(s, createRng(5));
+  const session = createSession(s, list);
+  for (const q of list) recordQuestionResult(session, buildQuestionResult(q.id, [{ firstTryCorrect: false, finalCorrect: true, hintCount: 0, incorrectCount: 1, usedSolution: false, errors: [] }], 1000));
+  const retry = getRetryQuestions(session);
+  assert.equal(retry.length, list.length);
+  for (let i = 0; i < list.length; i += 1) assert.deepEqual(retry[i], list[i]);
+});

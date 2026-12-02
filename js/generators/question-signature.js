@@ -25,6 +25,7 @@ function sortedLabels(list) {
 function normalizeCondition(condition, labelOf) {
   if (!condition) return null;
   if ('logic' in condition) {
+    if (condition.logic === 'not') return { logic: 'not', condition: normalizeCondition(condition.condition, labelOf) };
     const parts = condition.conditions.map((c) => JSON.stringify(normalizeCondition(c, labelOf))).sort();
     return { logic: condition.logic, conditions: parts };
   }
@@ -34,9 +35,27 @@ function normalizeCondition(condition, labelOf) {
   return stable(c);
 }
 
-export function computeSignature(question) {
+/**
+ * 確率の問題で重複判定に加える情報：学習内容・反対の場合を使うか（反対の条件）・反対の条件を選ぶか。
+ * 戻すかどうか（reuse・無効マス）・回数（階層）・条件・順番の区別は、もとのシグネチャに含まれている。
+ */
+function probabilityPart(question, labelOf) {
+  if ((question.learningContent ?? 'counting') === 'counting') return {};
+  return {
+    lc: question.learningContent,
+    comp: normalizeCondition(question.complementCondition, labelOf),
+    choose: Array.isArray(question.complementChoices),
+  };
+}
+
+/** 学習内容を除いたシグネチャ（場合の数と確率で同じ題材・同じ条件の問題を、続けて出題しないために使う） */
+export function computeBaseSignature(question) {
+  return computeSignature({ ...question, learningContent: 'counting', complementCondition: undefined, complementChoices: undefined, steps: question.steps?.filter((s) => s.type !== 'calculate-probability') }, { base: true });
+}
+
+export function computeSignature(question, { base = false } = {}) {
   const group = question.categoryGroup ?? question.category ?? '';
-  const countStep = question.steps?.[question.steps.length - 1];
+  const countStep = base ? null : question.steps?.[question.steps.length - 1];
   if (question.type === 'tree') {
     const cfg = question.treeConfig;
     const items = Object.fromEntries((question.items ?? []).map((i) => [i.id, i]));
@@ -56,15 +75,18 @@ export function computeSignature(question) {
       pos: (cfg.positionRules ?? []).map((r) => ({ level: r.level, items: sortedLabels((r.disallowItems ?? []).map(labelOf)) })),
       cond: normalizeCondition(question.condition, labelOf),
       count: countStep?.countTarget ?? 'all',
+      ...probabilityPart(question, labelOf),
     }));
   }
   const cfg = question.tableConfig;
-  const axis = (entries) => sortedLabels(entries.map((e) => (e !== null && typeof e === 'object' ? (e.label ?? e.value ?? e.id) : e)));
+  // 項目（玉・区画など）を使う表は、内部IDではなく表示ラベルで比べる
+  const tableItems = Object.fromEntries((question.items ?? []).map((i) => [i.id, i]));
+  const axis = (entries) => sortedLabels(entries.map((e) => (e !== null && typeof e === 'object' ? (e.label ?? e.value ?? e.id) : (tableItems[e]?.label ?? e))));
   const valueToLabel = new Map();
   for (const e of [...cfg.rows, ...cfg.columns]) {
     if (e !== null && typeof e === 'object') valueToLabel.set(e.value ?? e.id, e.label ?? String(e.value ?? e.id));
   }
-  const labelOf = (v) => (valueToLabel.has(v) ? valueToLabel.get(v) : String(v));
+  const labelOf = (v) => (valueToLabel.has(v) ? valueToLabel.get(v) : (tableItems[v]?.label ?? String(v)));
   return JSON.stringify(stable({
     t: 'table',
     g: group,
@@ -77,5 +99,6 @@ export function computeSignature(question) {
     order: cfg.orderMatters !== false,
     cond: normalizeCondition(question.condition, labelOf),
     count: countStep?.countTarget ?? 'all',
+    ...probabilityPart(question, labelOf),
   }));
 }

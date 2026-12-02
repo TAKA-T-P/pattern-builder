@@ -1,0 +1,246 @@
+/* =========================================================
+   第3段階：確率（分数の表示・分数の入力パネル・確率のカード・反対の場合・題材の図）
+   ========================================================= */
+
+/* ---------- 分数の表示（分子・横線・分母を上下に並べる） ---------- */
+.frac {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  vertical-align: middle;
+  margin: 0 0.15em;
+  font-family: var(--font-number);
+  font-weight: 800;
+  line-height: 1.1;
+}
+.frac__num, .frac__den { padding: 0 0.2em; }
+.frac__bar { align-self: stretch; height: 2px; margin: 0.08em 0; background: currentColor; border-radius: 1px; }
+.frac--sm { font-size: 0.95rem; }
+.frac--md { font-size: 1.2rem; }
+.frac--lg { font-size: 1.6rem; }
+.frac-int { font-family: var(--font-number); font-weight: 800; }
+.frac-int.frac--lg { font-size: 1.9rem; }
+.frac-expr { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 0.25em; }
+.frac-expr__op { font-weight: 800; }
+.feedback__frac { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 2px; }
+
+/* ---------- 「もとめる」のカード ---------- */
+.prob-card {
+  padding: 12px;
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  border: 2px solid var(--color-primary);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.prob-card__question { font-weight: 800; color: var(--color-primary-dark); text-align: center; }
+.prob-card__records { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 10px; margin: 0; padding: 0; list-style: none; }
+.prob-card__record {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--color-surface-alt);
+  border: 1px solid var(--color-border);
+  font-size: 0.9rem;
+}
+.prob-card__record-label { color: var(--color-muted); font-weight: 700; }
+.prob-card__record-value { font: 900 1.05rem var(--font-number); color: var(--color-heading); }
+.prob-card__labels { margin: 0; font-size: 0.85rem; font-weight: 700; color: var(--color-hint-dark); text-align: center; }
+.prob-card__ref { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.prob-card__ref-line { display: inline-flex; align-items: center; gap: 4px; font-weight: 700; }
+.prob-card__formula {
+  padding: 2px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--color-hint-light);
+  color: var(--color-hint-dark);
+  font-weight: 800;
+  font-size: 0.9rem;
+}
+.prob-card__answer { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 12px; }
+.prob-card__value {
+  display: inline-flex;
+  align-items: center;
+  min-width: 80px;
+  min-height: 64px;
+  justify-content: center;
+  padding: 2px 12px;
+  border-radius: var(--radius);
+  border: 3px solid var(--color-selected);
+  background: var(--color-selected-light);
+  color: var(--color-heading);
+}
+
+/* ---------- 分数の入力パネル ---------- */
+.fpad { display: flex; flex-direction: column; align-items: center; gap: 8px; width: min(360px, 100%); }
+.fpad__top { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 8px; width: 100%; }
+.fpad__modes { display: flex; flex-direction: column; gap: 4px; }
+.fpad__mode { min-height: 36px; padding: 2px 10px; }
+.fpad__display { display: flex; justify-content: center; }
+.fpad__fraction { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; }
+.fpad__bar { width: 100%; min-width: 96px; height: 3px; background: var(--color-heading); border-radius: 2px; }
+.fpad__box {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 96px;
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: var(--radius);
+  border: 2px dashed var(--color-border);
+  background: #fff;
+  color: var(--color-heading);
+  cursor: pointer;
+}
+.fpad__box.is-active { border: 3px solid var(--color-selected); background: var(--color-selected-light); }
+.fpad__box.is-empty .fpad__value { color: var(--color-subtle); }
+.fpad__value { font: 900 1.6rem var(--font-number); line-height: 1.2; }
+.fpad__label { font-size: 0.7rem; font-weight: 700; color: var(--color-hint-dark); white-space: nowrap; }
+.fpad__box--integer { min-height: 64px; cursor: default; }
+.fpad__switch { min-height: 40px; padding: 2px 10px; white-space: nowrap; }
+.fpad__switch-space { width: 1px; }
+
+/* ---------- 反対の場合の条件を選ぶ ---------- */
+.choice-card {
+  padding: 12px;
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  border: 2px solid #EA580C;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.choice-card__question { font-weight: 800; color: #9A3412; }
+.choice-card__list { display: grid; gap: 6px; }
+.choice-card__option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--tap);
+  padding: 6px 12px;
+  border-radius: var(--radius);
+  border: 2px solid var(--color-border);
+  background: #fff;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+.choice-card__option.is-selected { border-color: #EA580C; background: #FFF7ED; color: #9A3412; }
+.choice-card__option:disabled { cursor: default; }
+.choice-card__mark { color: #EA580C; }
+
+/* ---------- 反対の場合（オレンジ色で、通常の選択の青と区別する） ---------- */
+.is-complement {
+  --color-selected: #EA580C;
+  --color-selected-dark: #C2410C;
+  --color-selected-light: #FFEDD5;
+}
+.phase-badge__tag {
+  margin-left: 6px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #EA580C;
+  color: #fff;
+  font-size: 0.75em;
+}
+.feedback--soft { border-color: var(--color-hint); background: var(--color-hint-light); }
+.feedback--soft .feedback__icon { background: var(--color-hint); }
+
+/* ---------- 題材の図（袋の玉・くじ・ルーレット） ---------- */
+.exp { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 6px; }
+.exp__bag {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+  max-width: 220px;
+  padding: 8px 10px 10px;
+  border: 2px solid #A16207;
+  border-radius: 14px 14px 40px 40px;
+  background: #FEF9C3;
+}
+.exp__ball {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.6em;
+  height: 2.6em;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--ball);
+  color: var(--ball-text, #fff);
+  font-size: 0.78rem;
+  font-weight: 800;
+  border: 2px solid rgba(15, 23, 42, 0.25);
+}
+.exp__lot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.8em;
+  padding: 10px 4px;
+  border-radius: 6px 6px 2px 2px;
+  border: 2px solid #64748B;
+  background: #F8FAFC;
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+.exp__lot.is-win { border-color: #DC2626; background: #FEE2E2; color: #991B1B; }
+.exp__wheel-box { display: flex; flex-direction: column; align-items: center; margin: 0; }
+.exp__wheel-label { font: 800 11px var(--font-number); fill: #fff; paint-order: stroke; stroke: rgba(15, 23, 42, 0.45); stroke-width: 2px; }
+.exp__needle { fill: var(--color-heading); }
+.exp__hub { fill: #fff; stroke: var(--color-heading); stroke-width: 2; }
+.exp__caption { font-size: 0.8rem; font-weight: 700; color: var(--color-muted); }
+
+/* ---------- 解説（確率の計算） ---------- */
+.explain__prob {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  background: var(--color-surface-alt);
+  border: 1px solid var(--color-border);
+}
+.explain__prob-title { font-weight: 900; color: var(--color-primary-dark); }
+.explain__prob-line { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.explain__prob-note { margin: 0; font-size: 0.88rem; color: var(--color-muted); }
+.outcome-chip.is-complement { border-color: #EA580C; background: #FFF7ED; color: #9A3412; }
+
+/* ---------- スマートフォン（縦向き・横向き） ---------- */
+@media (orientation: landscape) and (max-height: 500px), (orientation: portrait) and (max-width: 599px) {
+  .fpad { width: 100%; gap: 4px; }
+  .fpad__top { gap: 6px; }
+  .fpad__mode { min-height: 32px; padding: 1px 8px; font-size: 0.82rem; }
+  .fpad__box { min-width: 76px; min-height: 34px; padding: 0 8px; }
+  .fpad__value { font-size: 1.3rem; }
+  .fpad__bar { min-width: 76px; }
+  .fpad__box--integer { min-height: 50px; }
+  .fpad__switch { min-height: 34px; padding: 1px 8px; font-size: 0.82rem; }
+  .prob-card { padding: 8px; gap: 6px; }
+  .prob-card__value { min-height: 52px; }
+  .play:not(.has-numpad) .prob-card__question { display: none; }
+}
+
+/* ---------- ヒントの分数・結果画面の学習内容ラベル ---------- */
+.hint-card__expr { display: flex; justify-content: center; padding: 2px 0; }
+.qresult__content {
+  padding: 0 6px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  border: 1px solid var(--color-border);
+  color: var(--color-muted);
+  white-space: nowrap;
+}
+.qresult__content.is-probability { border-color: var(--color-selected); color: var(--color-selected-dark); }
+.qresult__content.is-complement { border-color: #EA580C; color: #9A3412; }
+
+/* ---------- あそびかた（確率のページ） ---------- */
+.help-prob { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 6px; }
+.help-prob .frac--sm .frac__num, .help-prob .frac--sm .frac__den { font-size: 0.8rem; }

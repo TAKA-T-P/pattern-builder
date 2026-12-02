@@ -6,7 +6,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { loadPools } from './helpers.js';
-import { TEMPLATES, findTemplates } from '../js/generators/template-registry.js';
+import { COUNTING_TEMPLATES as TEMPLATES, findTemplates } from '../js/generators/template-registry.js';
 import { generateFromTemplate, isWithinBuilderLimits, hasAppropriateTargetCount, GENERATION_LIMITS } from '../js/generators/question-generator.js';
 import { validateQuestion } from '../js/core/question-validator.js';
 import { validateTree, validateTableValues } from '../js/core/answer-validator.js';

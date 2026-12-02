@@ -1,7 +1,7 @@
 {
   "grades": [
     { "id": "elementary6", "label": "小学6年生", "description": "並べ方・組み合わせ方" },
-    { "id": "junior2", "label": "中学2年生", "description": "確率の準備！ 場合の数を整理しよう" },
+    { "id": "junior2", "label": "中学2年生", "description": "樹形図や表を使って、確率を求めよう！" },
     { "id": "all", "label": "すべて", "description": "全学年の問題から出題" }
   ],
   "groups": [
@@ -35,8 +35,33 @@
     },
     {
       "id": "dice", "label": "サイコロ", "icon": "🎲",
-      "grades": ["junior2"], "types": ["table"]
+      "grades": ["junior2"], "types": ["tree", "table"]
+    },
+    {
+      "id": "ball", "label": "袋から玉を取り出す", "icon": "🔴",
+      "grades": ["junior2"], "types": ["tree", "table"]
+    },
+    {
+      "id": "lottery", "label": "くじ引き", "icon": "🎫",
+      "grades": ["junior2"], "types": ["tree", "table"]
+    },
+    {
+      "id": "janken", "label": "じゃんけん", "icon": "✊",
+      "grades": ["junior2"], "types": ["tree", "table"]
+    },
+    {
+      "id": "roulette", "label": "ルーレット", "icon": "🎯",
+      "grades": ["junior2"], "types": ["tree", "table"]
+    },
+    {
+      "id": "complement", "label": "反対の場合を考える", "icon": "🔄",
+      "grades": ["junior2"], "types": ["tree", "table"]
     }
+  ],
+  "learningContents": [
+    { "id": "counting", "label": "場合の数", "description": "樹形図や表で、何通りあるかを求める" },
+    { "id": "probability", "label": "確率", "description": "場合の数をもとに、確率を分数で求める" },
+    { "id": "mix", "label": "ミックス", "description": "場合の数と確率の両方から出題" }
   ],
   "legacyCategoryMap": {
     "card-permutation": "permutation",

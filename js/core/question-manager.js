@@ -10,16 +10,37 @@
  *
  * 自動生成に対応したカテゴリでは、自動生成問題を約80%・固定問題を約20%の割合で出題する。
  * 出題する問題はセッション開始時にすべて確定させ、問題オブジェクトをセッションに保持する。
+ *
+ * 第3段階：学習内容（場合の数／確率／ミックス）
+ * - 選んだ学習内容の問題だけを出題する（問題の learningContent。省略時は場合の数）
+ * - ミックスでは、場合の数と確率の問題数もできるだけ均等にする
+ * - 同じ題材・同じ条件で学習内容だけが違う問題（場合の数と確率）は、続けて出題しない
+ * - 比較問題（並べ方と組み合わせ方）は、学習内容が場合の数・ミックスのときだけ
  */
-import { QUESTION_COUNT_OPTIONS, QUESTION_FILES, DATA_FILES, GENERATION } from '../config.js';
+import {
+  LEARNING_CONTENTS_BY_GRADE, QUESTION_COUNT_OPTIONS, QUESTION_FILES, DATA_FILES, GENERATION, learningContentOf,
+} from '../config.js';
 import { validateQuestionSet } from './question-validator.js';
-import { computeSignature } from '../generators/question-signature.js';
+import { computeBaseSignature, computeSignature } from '../generators/question-signature.js';
 import { findTemplates } from '../generators/template-registry.js';
 import { generateQuestion } from '../generators/question-generator.js';
 import { generateComparisonPair } from '../generators/comparison-generator.js';
 import { createRng, randomSeed, shuffled } from '../utils/random.js';
 
 export const DEFAULT_GRADES = Object.freeze(['elementary6', 'junior2']);
+
+/** 設定の学習内容（学習コースで選べないものは、そのコースの初期値にする） */
+export function resolveLearningContent(settings) {
+  const byGrade = LEARNING_CONTENTS_BY_GRADE[settings?.grade] ?? LEARNING_CONTENTS_BY_GRADE.all;
+  const value = settings?.learningContent;
+  return byGrade.options.includes(value) ? value : byGrade.default;
+}
+
+/** 設定から出題する学習内容の一覧（ミックスなら場合の数と確率） */
+export function contentsFor(settings) {
+  const value = resolveLearningContent(settings);
+  return value === 'mix' ? ['counting', 'probability'] : [value];
+}
 
 export class QuestionBank {
   /**
@@ -59,18 +80,25 @@ export class QuestionBank {
     return ids.map((id) => ({ id, label: id, icon: '', grades: DEFAULT_GRADES, types: ['tree', 'table'] }));
   }
 
-  /** 条件に合う固定問題 */
-  fixedPool({ grade, group, type, difficulty }) {
+  /** 条件に合う固定問題（content を省略したときは学習内容で絞らない） */
+  fixedPool({
+    grade, group, type, difficulty, content,
+  }) {
     return this.questions.filter((q) => (!type || q.type === type)
       && (difficulty === undefined || q.difficulty === difficulty)
       && (!group || this.groupOf(q) === group)
+      && (!content || learningContentOf(q) === content)
       && this.gradeMatches(q, grade));
   }
 
   /** 自動生成できるか（テンプレートと素材がある） */
-  canGenerate({ grade, group, type, difficulty }) {
+  canGenerate({
+    grade, group, type, difficulty, content = 'counting',
+  }) {
     if (!this.pools) return false;
-    return findTemplates({ grade, categoryGroup: group, type, difficulty }).length > 0;
+    return findTemplates({
+      grade, categoryGroup: group, type, difficulty, learningContent: content,
+    }).length > 0;
   }
 
   /** その条件で出題できるか */
@@ -78,12 +106,14 @@ export class QuestionBank {
     return this.fixedPool(query).length > 0 || this.canGenerate(query);
   }
 
-  /** 学年・出題形式・難易度で出題できる大カテゴリ（表示順は categories.json の順） */
-  getAvailableGroups({ grade, mode, difficulty }) {
+  /** 学年・学習内容・出題形式・難易度で出題できる大カテゴリ（表示順は categories.json の順） */
+  getAvailableGroups(settings) {
+    const { grade, mode, difficulty } = settings;
     const types = QuestionBank.typesFor(mode);
-    return this.groupDefs.filter((g) => types.some((type) => this.canServe({
-      grade, group: g.id, type, difficulty,
-    })));
+    const contents = contentsFor(settings);
+    return this.groupDefs.filter((g) => types.some((type) => contents.some((content) => this.canServe({
+      grade, group: g.id, type, difficulty, content,
+    }))));
   }
 
   /** 選択されているカテゴリのうち、出題できるもの（categories が 'all' ならすべて） */
@@ -95,7 +125,8 @@ export class QuestionBank {
 
   /** 比較問題を出題できるカテゴリの組み合わせか（「人の並び方・役割」または「カードの並べ方」と「組み合わせ方」） */
   canIncludeComparison(settings) {
-    const groups = this.resolveCategories(settings);
+    if (!contentsFor(settings).includes('counting')) return false;
+    const groups = this.resolveCategories({ ...settings, learningContent: 'counting' });
     const cfg = this.categories?.comparison ?? { orderedGroups: ['people', 'permutation'], unorderedGroup: 'combination' };
     if (!this.pools || !groups.includes(cfg.unorderedGroup)) return false;
     return cfg.orderedGroups.some((g) => groups.includes(g));
@@ -112,9 +143,11 @@ export class QuestionBank {
     const groups = this.resolveCategories(settings);
     if (!groups.length || total <= 0) return [];
     const types = QuestionBank.typesFor(mode);
+    const contents = contentsFor(settings);
     const used = new Set();
     const usedIds = new Set();
     const counts = { tree: 0, table: 0 };
+    const contentCounts = { counting: 0, probability: 0 };
 
     // 3. 比較問題（2問続き）
     let pair = null;
@@ -129,6 +162,7 @@ export class QuestionBank {
         for (const q of pair) {
           used.add(q.signature);
           counts[q.type] += 1;
+          contentCounts.counting += 1;
         }
       }
     }
@@ -148,16 +182,20 @@ export class QuestionBank {
 
     const singles = [];
     const take = (group) => {
-      // 5. 形式：その形式で出題できるもののうち、これまでの数が少ない方
-      const candidates = shuffled(rng, types.filter((type) => this.canServe({
-        grade, group, type, difficulty,
-      }))).sort((a, b) => counts[a] - counts[b]);
-      for (const type of candidates) {
+      // 5. 学習内容・形式：出題できる組み合わせのうち、これまでの数が少ないもの（学習内容を優先して均等にする）
+      const pairs = types.flatMap((type) => contents.map((content) => ({ type, content })))
+        .filter(({ type, content }) => this.canServe({
+          grade, group, type, difficulty, content,
+        }));
+      const candidates = shuffled(rng, pairs)
+        .sort((a, b) => (contentCounts[a.content] - contentCounts[b.content]) || (counts[a.type] - counts[b.type]));
+      for (const { type, content } of candidates) {
         const q = this.pickQuestion({
-          grade, group, type, difficulty, rng, used, usedIds,
+          grade, group, type, difficulty, rng, used, usedIds, content,
         });
         if (q) {
           counts[type] += 1;
+          contentCounts[content] += 1;
           used.add(q.signature ?? this.signatures.get(q.id));
           usedIds.add(q.id);
           singles.push(q);
@@ -192,7 +230,7 @@ export class QuestionBank {
     remaining = null;
 
     // 並べ替え：単独の問題をシャッフルし、比較問題の2問は続けて（並べ方→組み合わせ方の順に）入れる
-    const list = shuffled(rng, singles);
+    const list = separateSameTopic(shuffled(rng, singles));
     if (pair) {
       const at = Math.floor(rng() * (list.length + 1));
       list.splice(at, 0, ...pair);
@@ -202,19 +240,19 @@ export class QuestionBank {
 
   /** 1問選ぶ：自動生成できるカテゴリでは約80%を自動生成、約20%を固定問題にする */
   pickQuestion({
-    grade, group, type, difficulty, rng, used, usedIds,
+    grade, group, type, difficulty, rng, used, usedIds, content = 'counting',
   }) {
     const fixed = this.fixedPool({
-      grade, group, type, difficulty,
+      grade, group, type, difficulty, content,
     }).filter((q) => !usedIds.has(q.id) && !used.has(this.signatures.get(q.id)));
     const generatable = this.canGenerate({
-      grade, group, type, difficulty,
+      grade, group, type, difficulty, content,
     });
     const useFixed = fixed.length > 0 && (!generatable || rng() < GENERATION.fixedRatio);
     if (useFixed) return fixed[Math.floor(rng() * fixed.length)];
     if (generatable) {
       const q = generateQuestion({
-        grade, categoryGroup: group, type, difficulty, rng, pools: this.pools, exclude: used,
+        grade, categoryGroup: group, type, difficulty, rng, pools: this.pools, exclude: used, learningContent: content,
       });
       if (q) return q;
     }
@@ -227,7 +265,7 @@ export class QuestionBank {
    */
   getAvailability(settings, max = Math.max(...QUESTION_COUNT_OPTIONS)) {
     const key = JSON.stringify({
-      g: settings.grade, m: settings.mode, d: settings.difficulty, c: this.resolveCategories(settings),
+      g: settings.grade, m: settings.mode, d: settings.difficulty, c: this.resolveCategories(settings), l: resolveLearningContent(settings),
     });
     if (this.availabilityCache.has(key)) return this.availabilityCache.get(key);
     const list = this.buildSessionQuestions({ ...settings, questionCount: max, includeComparison: false }, createRng(GENERATION.availabilitySeed));
@@ -249,6 +287,33 @@ export class QuestionBank {
     if (enabled.some((o) => o.count === requested)) return requested;
     const smaller = enabled.filter((o) => o.count <= requested);
     return (smaller.length ? smaller[smaller.length - 1] : enabled[0]).count;
+  }
+}
+
+/**
+ * 同じ題材・同じ条件で学習内容だけが違う問題（場合の数と確率）が続かないように並べ替える。
+ * 入れ替えられないときはそのまま（問題数を減らさない）。
+ */
+export function separateSameTopic(list) {
+  const result = list.slice();
+  const cache = new Map();
+  const base = (q) => {
+    if (!cache.has(q)) cache.set(q, computeBaseSignatureSafe(q));
+    return cache.get(q);
+  };
+  for (let i = 1; i < result.length; i += 1) {
+    if (base(result[i]) !== base(result[i - 1])) continue;
+    const j = result.findIndex((q, k) => k > i && base(q) !== base(result[i - 1]));
+    if (j > i) [result[i], result[j]] = [result[j], result[i]];
+  }
+  return result;
+}
+
+function computeBaseSignatureSafe(q) {
+  try {
+    return computeBaseSignature(q);
+  } catch {
+    return q.id;
   }
 }
 

@@ -9,12 +9,23 @@ export function loadQuestions(type) {
   return JSON.parse(fs.readFileSync(path.join(root, file), 'utf8'));
 }
 
+/** 第1・第2段階の固定問題（48問） */
 export function loadAllQuestions() {
   return [...loadQuestions('tree'), ...loadQuestions('table')];
 }
 
+/** 第3段階の固定問題（確率 24問） */
+export function loadProbabilityQuestions() {
+  return JSON.parse(fs.readFileSync(path.join(root, 'data/probability-questions.json'), 'utf8'));
+}
+
+/** すべての固定問題（72問） */
+export function loadEveryQuestion() {
+  return [...loadAllQuestions(), ...loadProbabilityQuestions()];
+}
+
 export function getQuestion(id) {
-  const q = loadAllQuestions().find((x) => x.id === id);
+  const q = loadEveryQuestion().find((x) => x.id === id);
   if (!q) throw new Error(`question not found: ${id}`);
   return structuredClone(q);
 }

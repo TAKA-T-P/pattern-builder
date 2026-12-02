@@ -40,7 +40,49 @@ export const OPERATIONS = Object.freeze({
     return raw[condition.index];
   },
   same: (values) => values.every((v) => v === values[0]),
+  // 第3段階：同じ色の玉などは内部IDが違うので、グループ（色・表裏など）で比べる
+  // すべて同じグループか（例：2個とも同じ色）
+  sameGroup: (values, raw, condition, context) => {
+    const groups = raw.map((id) => groupOf(id, context));
+    return groups.every((g) => g === groups[0]);
+  },
+  // 異なるグループの数（例：3色そろう → 3）
+  distinctGroupCount: (values, raw, condition, context) => new Set(raw.map((id) => groupOf(id, context))).size,
+  // 指定した位置の項目のグループ（例：1個目が赤）
+  itemGroupAt: (values, raw, condition, context) => {
+    if (!Number.isInteger(condition.index) || condition.index < 0 || condition.index >= raw.length) {
+      throw new Error(`itemGroupAt の index が範囲外です: ${condition.index}`);
+    }
+    return groupOf(raw[condition.index], context);
+  },
+  // じゃんけんの結果（player 番目の人から見て win / lose / draw）。手は項目のグループ（rock / scissors / paper）
+  jankenResult: (values, raw, condition, context) => {
+    if (!Number.isInteger(condition.player) || condition.player < 0 || condition.player >= raw.length) {
+      throw new Error(`jankenResult の player が範囲外です: ${condition.player}`);
+    }
+    return jankenResult(raw.map((id) => groupOf(id, context)), condition.player);
+  },
 });
+
+/** 項目のグループ（グループがなければ項目IDそのもの） */
+function groupOf(id, context) {
+  return context?.itemsById?.[id]?.group ?? id;
+}
+
+/** グー(rock)はチョキ(scissors)に、チョキはパー(paper)に、パーはグーに勝つ */
+export const JANKEN_BEATS = Object.freeze({ rock: 'scissors', scissors: 'paper', paper: 'rock' });
+
+/**
+ * じゃんけんの結果。全員が同じ手、または3種類の手がすべて出たときはあいこ。
+ * それ以外（2種類の手）は、勝つ手を出した人が勝ち。
+ */
+export function jankenResult(hands, player) {
+  const kinds = new Set(hands);
+  if (kinds.size !== 2) return 'draw';
+  const mine = hands[player];
+  const other = [...kinds].find((k) => k !== mine);
+  return JANKEN_BEATS[mine] === other ? 'win' : 'lose';
+}
 
 function isPrime(n) {
   if (!Number.isInteger(n) || n < 2) return false;
@@ -70,7 +112,7 @@ export const COMPARISONS = Object.freeze({
   isPerfectSquare: { needsValue: false, test: (v) => isPerfectSquare(v) },
 });
 
-export const LOGIC_TYPES = Object.freeze(['and', 'or']);
+export const LOGIC_TYPES = Object.freeze(['and', 'or', 'not']);
 
 /** outcome の各要素を数値などの値へ変換する */
 export function resolveValues(outcome, context) {
@@ -92,6 +134,11 @@ export function validateCondition(condition, path = 'condition') {
   if ('logic' in condition) {
     if (!LOGIC_TYPES.includes(condition.logic)) {
       errors.push(`${path}.logic: 未対応の論理演算 "${condition.logic}"`);
+    }
+    // not：{ logic: "not", condition: {...} }（反対の場合）
+    if (condition.logic === 'not') {
+      errors.push(...validateCondition(condition.condition, `${path}.condition`));
+      return errors;
     }
     if (!Array.isArray(condition.conditions) || condition.conditions.length === 0) {
       errors.push(`${path}.conditions: 条件の配列が必要です`);
@@ -118,8 +165,11 @@ export function validateCondition(condition, path = 'condition') {
   if (condition.operation === 'countItem' && typeof condition.item !== 'string') {
     errors.push(`${path}.item: countItem には item（項目IDまたはグループ）が必要です`);
   }
-  if (condition.operation === 'itemAt' && (!Number.isInteger(condition.index) || condition.index < 0)) {
-    errors.push(`${path}.index: itemAt には0以上の整数の index が必要です`);
+  if (['itemAt', 'itemGroupAt'].includes(condition.operation) && (!Number.isInteger(condition.index) || condition.index < 0)) {
+    errors.push(`${path}.index: ${condition.operation} には0以上の整数の index が必要です`);
+  }
+  if (condition.operation === 'jankenResult' && (!Number.isInteger(condition.player) || condition.player < 0)) {
+    errors.push(`${path}.player: jankenResult には0以上の整数の player が必要です`);
   }
   return errors;
 }
@@ -137,6 +187,7 @@ export function evaluateCondition(condition, outcome, context = {}) {
     if (condition.logic === 'or') {
       return condition.conditions.some((c) => evaluateCondition(c, outcome, context));
     }
+    if (condition.logic === 'not') return !evaluateCondition(condition.condition, outcome, context);
     throw new Error(`未対応の論理演算: ${condition.logic}`);
   }
   const operation = OPERATIONS[condition.operation];

@@ -11,7 +11,10 @@ import { defaultZoom, renderZoomControl } from './zoom-control.js';
 import { getCorrectTreeOutcomes } from '../core/answer-validator.js';
 import { computeTreeOutcomeSets, createItemContext } from '../core/question-validator.js';
 import { outcomeKey } from '../utils/combinatorics.js';
-import { STEP_TYPES } from '../config.js';
+import { STEP_TYPES, learningContentOf } from '../config.js';
+import { complementOf, reduceFraction } from '../utils/fraction.js';
+import { renderExpression, renderFraction } from './fraction-view.js';
+import { renderExperiment } from './experiment-view.js';
 
 /**
  * 解説の図（樹形図・表）に、プレイ画面と同じ倍率ボタン（－・倍率・＋・全体）を付ける。
@@ -31,27 +34,64 @@ function addZoomableFigure(visual, figure, draw) {
   queueMicrotask(render);
 }
 
+/**
+ * 確率の計算の説明（すべての場合 → 条件に合う場合 → 確率の式 → 約分）。
+ * 反対の場合を使う問題では「求めたい確率 ＝ 1 − 反対の場合の確率」と、1を分母の等しい分数に直して引く過程を示す。
+ */
+export function buildProbabilityBlock(question) {
+  const unit = question.countUnit ?? '通り';
+  const total = question.totalCount;
+  const target = question.targetCount;
+  const line = (...parts) => h('div', { class: 'explain__prob-line' }, ...parts);
+  const frac = (n, d) => ({ numerator: n, denominator: d });
+  const reduced = reduceFraction(target, total);
+  const block = h('section', { class: 'explain__prob', 'aria-label': '確率の求め方' },
+    h('div', { class: 'explain__prob-title' }, '確率の求め方'));
+  block.append(line(`すべての場合：${total}${unit}`));
+  if (question.complementCondition) {
+    const c = question.complementCount;
+    const cr = reduceFraction(c, total);
+    const d = cr.denominator;
+    block.append(line(`反対の場合：${c}${unit}`));
+    block.append(line('反対の場合の確率 ＝ ', renderExpression(cr.denominator !== total ? [frac(c, total), '＝', cr] : [frac(c, total)], { size: 'sm' })));
+    block.append(line('求めたい確率 ＝ 1 − 反対の場合の確率'));
+    block.append(line(renderExpression(['＝ 1 −', cr, '＝', frac(d, d), '−', cr, '＝', { ...complementOf(cr), integer: true }], { size: 'sm' })));
+    block.append(h('p', { class: 'explain__prob-note' }, `直接数えると、条件に合う場合は${target}${unit}なので、${target}/${total}${reduced.denominator !== total ? `＝${reduced.numerator}/${reduced.denominator}` : ''} となり、同じ答えになります。`));
+  } else {
+    block.append(line(`条件に合う場合：${target}${unit}`));
+    const parts = ['確率 ＝', frac(target, total)];
+    if (reduced.denominator !== total || reduced.numerator !== target) parts.push('＝', { ...reduced, integer: true });
+    block.append(line(renderExpression(parts, { size: 'sm', integerWhenWhole: false })));
+    block.append(h('p', { class: 'explain__prob-note' }, 'それぞれの場合が同様に確からしいので、（条件に合う場合の数）÷（すべての場合の数）で求めます。'));
+  }
+  return block;
+}
+
 export function buildExplanation(question) {
   const unit = question.countUnit ?? '通り';
-  const countStep = question.steps[question.steps.length - 1];
+  const countStep = [...question.steps].reverse().find((s) => s.type === STEP_TYPES.COUNT_OUTCOMES) ?? question.steps[question.steps.length - 1];
+  const isProbability = learningContentOf(question) === 'probability';
+  const isComplement = Boolean(question.complementCondition);
   const answer = countStep.countTarget === 'target' ? question.targetCount : question.totalCount;
   // 左に図（樹形図・表）、右に問題文・すべての場合・答え・解説文（幅の狭い縦長の画面では上下に並べる）
   const visual = h('div', { class: 'explain__visual' });
   const body = h('div', { class: 'explain__body' });
   const wrap = h('div', { class: 'explain' }, visual, body);
   body.append(h('p', { class: 'explain__question' }, question.question));
+  if (question.experimentConfig) body.append(renderExperiment(question, { size: 'sm' }));
 
   if (question.type === 'tree') {
     const items = createItemContext(question).itemsById;
     const cfg = question.treeConfig;
     const tree = createTreeFromOutcomes(getCorrectTreeOutcomes(question), cfg.depth);
-    const { target } = computeTreeOutcomeSets(question);
+    const { target, complement } = computeTreeOutcomeSets(question);
     const hasCondition = Boolean(question.condition);
     if (hasCondition) {
-      const keys = new Set(target.map(outcomeKey));
+      // 反対の場合を使う問題では、図には反対の場合（オレンジ色）を示す
+      const keys = new Set((isComplement ? complement : target).map(outcomeKey));
       tree.selectedOutcomeNodeIds = getCompletedOutcomes(tree).filter((o) => keys.has(outcomeKey(o.path))).map((o) => o.nodeId);
     }
-    const figure = h('div', { class: 'explain__figure explain__figure--tree' });
+    const figure = h('div', { class: ['explain__figure', 'explain__figure--tree', isComplement ? 'is-complement' : ''].join(' ') });
     const view = new TreeView(figure);
     addZoomableFigure(visual, figure, (zoom) => {
       view.render(tree, {
@@ -61,34 +101,45 @@ export function buildExplanation(question) {
     });
     const outcomes = getCompletedOutcomes(tree);
     const targetKeys = new Set(target.map(outcomeKey));
-    body.append(h('div', { class: 'explain__label' }, hasCondition ? `すべての場合（${question.totalCount}通り）と、条件に合う場合（✓）` : `すべての場合（${question.totalCount}通り）`));
+    const complementKeys = new Set(complement.map(outcomeKey));
+    body.append(h('div', { class: 'explain__label' }, isComplement
+      ? `すべての場合（${question.totalCount}通り）：✓は求めたい場合、反は反対の場合（オレンジ色）`
+      : (hasCondition ? `すべての場合（${question.totalCount}通り）と、条件に合う場合（✓）` : `すべての場合（${question.totalCount}通り）`)));
     body.append(h('ul', { class: 'outcome-chips' }, outcomes.map((o) => {
       const hit = hasCondition && targetKeys.has(outcomeKey(o.path));
-      return h('li', { class: ['outcome-chip', hit ? 'is-target' : ''].join(' ') },
-        hit ? '✓ ' : '', formatOutcome(o.path, items, cfg.resultJoiner ?? ''));
+      const opposite = isComplement && complementKeys.has(outcomeKey(o.path));
+      return h('li', { class: ['outcome-chip', hit ? 'is-target' : '', opposite ? 'is-complement' : ''].join(' ') },
+        hit ? '✓ ' : '', opposite ? '反 ' : '', formatOutcome(o.path, items, cfg.resultJoiner ?? ''));
     })));
   } else {
     const model = buildTableModel(question);
     const state = createTableState(model);
     const usesSelection = question.steps.some((s) => [STEP_TYPES.SELECT_CELLS, STEP_TYPES.MARK_VALID_CELLS].includes(s.type));
     if (usesSelection) {
-      const keys = question.condition ? model.targetOutcomeKeys : model.validOutcomeKeys;
+      let keys = question.condition ? model.targetOutcomeKeys : model.validOutcomeKeys;
+      if (isComplement) keys = model.complementOutcomeKeys;
       for (const k of getCanonicalSelection(model, keys)) state.cells[k].isSelected = true;
     }
-    const figure = h('div', { class: 'explain__figure explain__figure--table' });
+    const figure = h('div', { class: ['explain__figure', 'explain__figure--table', isComplement ? 'is-complement' : ''].join(' ') });
     const view = new TableView(figure);
     addZoomableFigure(visual, figure, (zoom) => {
       view.render(model, state, { mode: 'readonly', revealAll: true, zoom });
       return view.scale;
     });
     if (usesSelection) {
-      visual.append(h('div', { class: 'explain__label' }, question.condition ? '✓ は条件に合うマス' : '✓ は数えるマス'));
+      visual.append(h('div', { class: 'explain__label' }, isComplement
+        ? '✓（オレンジ色）は反対の場合のマス'
+        : (question.condition ? '✓ は条件に合うマス' : '✓ は数えるマス')));
     }
   }
 
+  // 答え：確率の問題は分数（0・1は整数）で表示する
+  const correct = isProbability ? reduceFraction(question.targetCount, question.totalCount) : null;
   body.append(h('div', { class: 'explain__answer' },
     h('span', { class: 'explain__answer-label' }, '答え'),
-    h('span', { class: 'explain__answer-value' }, `${answer}${unit}`)));
+    h('span', { class: 'explain__answer-value', dataset: { answer: correct ? `${correct.numerator}/${correct.denominator}` : String(answer) } },
+      correct ? renderFraction(correct, { size: 'lg', integerWhenWhole: true }) : `${answer}${unit}`)));
+  if (isProbability) body.append(buildProbabilityBlock(question));
   body.append(h('p', { class: 'explain__text' }, question.explanation));
   if (question.comparison) body.append(buildComparison(question.comparison));
   return wrap;

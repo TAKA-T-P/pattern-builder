@@ -6,6 +6,7 @@
 import { h } from '../utils/helpers.js';
 import { createTreeFromOutcomes } from '../builders/tree-builder.js';
 import { renderStaticTree } from '../builders/tree-renderer.js';
+import { renderExpression } from './fraction-view.js';
 
 /**
  * @param {object} p { hints, total, onNext, onClose, itemsById, treeConfig }
@@ -14,7 +15,9 @@ export function renderHintCard(p) {
   const list = h('ol', { class: 'hint-card__list' }, p.hints.map((hint, i) => {
     const li = h('li', { class: 'hint-card__item' },
       h('span', { class: 'hint-card__badge' }, `ヒント${i + 1}`),
-      h('p', { class: 'hint-card__text' }, hint.text));
+      h('p', { class: 'hint-card__text' }, hint.text),
+      // 分数を使うヒントは、分子・分母を上下に並べた表示で示す（約分した答えは示さない）
+      hint.expression ? h('div', { class: 'hint-card__expr' }, renderExpression(hint.expression, { size: 'md' })) : null);
     if (hint.highlightPaths?.length && p.treeConfig) {
       const figure = h('div', { class: 'hint-card__figure', 'aria-label': 'ヒントの図' });
       const depth = p.treeConfig.depth;

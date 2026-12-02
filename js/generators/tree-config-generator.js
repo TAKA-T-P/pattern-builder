@@ -94,7 +94,8 @@ export function buildTreeQuestion(spec) {
   const context = { itemsById: Object.fromEntries(spec.items.map((i) => [i.id, i])) };
   const target = spec.condition ? filterOutcomes(all, spec.condition, context) : all;
   if (difficulty === 1) config.initialTree = makeFillBlankTree(all, spec.depth, rng);
-  else if (difficulty === 2) config.initialTree = outcomesToSpec(all, 1);
+  // 1階層だけの樹形図（サイコロ1個・コイン1回など）は、★★でもスタートから作る
+  else if (difficulty === 2 && spec.depth > 1) config.initialTree = outcomesToSpec(all, 1);
 
   const buildInstruction = text.build?.instruction
     ?? `${DEFAULT_BUILD_INSTRUCTIONS[difficulty]}${text.buildNote ? text.buildNote : ''}`;
