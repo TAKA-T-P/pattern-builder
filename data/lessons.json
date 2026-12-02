@@ -1,0 +1,1087 @@
+{
+  "chapters": [
+    { "id": "chapter-01", "number": 1, "title": "場合の数の基本" },
+    { "id": "chapter-02", "number": 2, "title": "場合の数を使いこなそう" },
+    { "id": "chapter-03", "number": 3, "title": "確率の基本" },
+    { "id": "chapter-04", "number": 4, "title": "確率を使いこなそう" }
+  ],
+  "lessons": [
+    {
+      "id": "lesson-01",
+      "chapterId": "chapter-01",
+      "lessonNumber": 1,
+      "title": "樹形図って何だろう？",
+      "icon": "🌳",
+      "summary": "枝分かれの意味",
+      "grades": ["elementary6", "junior2"],
+      "estimatedMinutes": 4,
+      "objectives": [
+        "樹形図の枝分かれが何を表しているか分かる",
+        "1つの経路が1通りの場合を表すことが分かる",
+        "樹形図を使うと、すべての場合を整理できる"
+      ],
+      "pages": [
+        { "id": "intro", "type": "intro", "title": "今日のレッスン", "text": ["樹形図を使って、選び方が何通りあるかを調べてみよう。"] },
+        {
+          "id": "question", "type": "explain", "title": "何通りあるかな？",
+          "text": [
+            "パンと飲み物を1つずつ選ぶとき、全部で何通りの組み合わせがあるかな？",
+            "頭の中だけで考えると、同じ組み合わせを2回数えたり、数え忘れたりするかもしれないね。",
+            "そこで、樹形図を使って整理してみよう！"
+          ],
+          "visual": { "type": "items", "groups": [
+            { "label": "パン", "items": ["食パン", "クロワッサン"] },
+            { "label": "飲み物", "items": ["牛乳", "ジュース", "お茶"] }
+          ] }
+        },
+        {
+          "id": "grow", "type": "demonstration", "title": "枝がのびていく様子",
+          "text": ["まずパンを選んで、そのパンから選べる飲み物へ枝をのばしていくよ。"],
+          "visual": { "type": "tree", "question": "lesson-01-menu", "frames": [
+            { "paths": [], "caption": "左のスタートから考えるよ。" },
+            { "paths": [["bread"], ["croissant"]], "caption": "まずパンを選ぶよ。パンは2種類だから、枝は2本。" },
+            { "paths": [["bread", "milk"], ["bread", "juice"], ["bread", "tea"], ["croissant"]], "caption": "食パンを選んだとき、飲み物は3種類から選べるね。枝が3本にわかれたよ。" },
+            { "paths": "all", "caption": "クロワッサンのときも、同じように3本の枝がのびるよ。" },
+            { "paths": "all", "select": [["bread", "milk"]], "caption": "スタートから最後まで枝をたどると、1通りの組み合わせ（食パン・牛乳）が分かるね。" }
+          ] }
+        },
+        {
+          "id": "fill", "type": "guided-action", "title": "空欄をうめよう",
+          "text": ["樹形図の一部ができているよ。", "クロワッサンの右の空欄に、飲み物を入れてみよう。"],
+          "task": {
+            "question": "lesson-01-menu",
+            "goals": [{ "type": "tree-complete", "instruction": "空欄（？）をタップして、入る飲み物を選ぼう。" }],
+            "announceFill": "「{result}」の組み合わせができたね！",
+            "doneMessage": "樹形図が完成したね！ どの経路も、パンと飲み物の1つの組み合わせを表しているよ。"
+          }
+        },
+        {
+          "id": "count", "type": "interactive-task", "title": "結果を数えよう",
+          "text": ["右はしの結果を数えると、組み合わせが全部で何通りか分かるよ。"],
+          "task": {
+            "question": "lesson-01-menu", "from": "fill", "startStep": 1,
+            "goals": [{ "type": "step-resolved", "instruction": "右はしの結果を数えて、テンキーで数を入れ、「答え合わせ」を押そう。" }],
+            "doneMessage": "正解！ 組み合わせは全部で6通りだね。"
+          }
+        },
+        { "id": "practice", "type": "practice", "title": "確認問題", "text": ["お菓子と飲み物の選び方を、樹形図で調べよう。"], "questions": ["lesson-01-practice"] },
+        {
+          "id": "summary", "type": "summary", "title": "まとめ",
+          "points": [
+            "樹形図は、選び方を枝分かれで整理する図。",
+            "スタートから最後までの1つの経路が1通り。",
+            "最後まで完成した経路を数えると、すべての場合の数が分かる。"
+          ]
+        }
+      ],
+      "recommendedTraining": { "mode": "tree", "difficulty": 1, "categories": ["menu"], "learningContent": "counting", "questionCount": 3 }
+    },
+    {
+      "id": "lesson-02",
+      "chapterId": "chapter-01",
+      "lessonNumber": 2,
+      "title": "樹形図を作ってみよう！",
+      "icon": "✏️",
+      "summary": "樹形図の自由作成",
+      "grades": ["elementary6", "junior2"],
+      "estimatedMinutes": 5,
+      "objectives": [
+        "自分で樹形図を作ることができる",
+        "同じカードを2回使えないときの枝分かれが分かる",
+        "選べるものが1つずつ減ることに気付く"
+      ],
+      "pages": [
+        { "id": "intro", "type": "intro", "title": "今日のレッスン", "text": ["カードの並べ方を、自分で樹形図を作って調べよう。"] },
+        {
+          "id": "first-card", "type": "explain", "title": "1枚目に使えるカード",
+          "text": ["A・B・Cの3枚から、異なる2枚を選んで並べてみよう。", "1枚目にはA・B・Cのどれでも使えるね。"],
+          "visual": { "type": "items", "style": "card", "groups": [{ "label": "カード", "items": ["A", "B", "C"] }] }
+        },
+        {
+          "id": "first-level", "type": "guided-action", "title": "1枚目の枝を作ろう",
+          "text": ["スタートの右の「＋」を押すと、1枚目のカードを選ぶパネルが出るよ。"],
+          "task": {
+            "question": "lesson-02-cards",
+            "goals": [{ "type": "tree-paths", "paths": [["A"], ["B"], ["C"]], "instruction": "スタートの右の「＋」を押して、A・B・Cの枝を1本ずつ作ろう。" }],
+            "rules": { "allowParents": [[]], "noDuplicateSibling": true, "parentMessage": "まずは、スタートの右の「＋」から1枚目のカードを3枚とも並べよう。" },
+            "doneMessage": "1枚目の枝が3本できたね！"
+          }
+        },
+        {
+          "id": "after-a", "type": "guided-action", "title": "Aの次の枝を作ろう",
+          "text": ["1枚目にAを使ったら、2枚目にもAを使えるかな？", "同じカードは1枚しかないので、2枚目に使えるのはBかCだね。"],
+          "task": {
+            "question": "lesson-02-cards", "from": "first-level",
+            "goals": [{ "type": "tree-paths", "paths": [["A", "B"], ["A", "C"]], "instruction": "Aの右の「＋」を押して、2枚目のカードの枝を作ろう。" }],
+            "rules": {
+              "allowParents": [["A"]], "noReuse": true, "noDuplicateSibling": true,
+              "parentMessage": "まずは、Aの右側の「＋」を押してみよう。",
+              "reuseMessage": "おしい！ 今回は同じカードを2回使うことはできないよ。"
+            },
+            "doneMessage": "Aから始まる並べ方は、AB・ACの2通りだね。"
+          }
+        },
+        {
+          "id": "rest", "type": "interactive-task", "title": "残りの枝を作ろう",
+          "text": ["BやCから始まる場合も、同じように考えよう。", "「次の「＋」へ ▶」を押すと、枝を追加する場所を移動できるよ。"],
+          "task": {
+            "question": "lesson-02-cards", "from": "after-a",
+            "goals": [
+              { "type": "tree-paths", "paths": "all", "instruction": "BとCの右にも枝を追加して、樹形図を完成させよう。" },
+              { "type": "step-resolved", "instruction": "完成したら「答え合わせ」を押そう。" }
+            ],
+            "rules": { "noReuse": true, "noDuplicateSibling": true, "reuseMessage": "{label}は1枚目で使っているよ。2枚目には、残りのカードを選ぼう。" },
+            "doneMessage": "樹形図が完成したね！ 途中で終わる枝もないね。"
+          }
+        },
+        {
+          "id": "count", "type": "interactive-task", "title": "場合の数を求めよう",
+          "text": ["完成した樹形図の、右はしの結果を数えよう。"],
+          "task": {
+            "question": "lesson-02-cards", "from": "rest", "startStep": 1,
+            "goals": [{ "type": "step-resolved", "instruction": "並べ方が全部で何通りか数えて、「答え合わせ」を押そう。" }],
+            "doneMessage": "並べ方は6通り。1枚目が3通り、2枚目がそれぞれ2通りなので、3×2＝6（通り）とも考えられるね。"
+          }
+        },
+        { "id": "practice", "type": "practice", "title": "確認問題", "text": ["1・2・3・4の数字カードで、2けたの整数を作ろう。十の位の枝はできているよ。"], "questions": ["lesson-02-practice"] },
+        {
+          "id": "summary", "type": "summary", "title": "まとめ",
+          "points": [
+            "1枚目に選べるものをすべて考える。",
+            "それぞれについて、次に選べるものを考える。",
+            "同じものを2回使えない条件に注意する。",
+            "途中で終わる枝を残さないようにする。"
+          ]
+        }
+      ],
+      "recommendedTraining": { "mode": "tree", "difficulty": 2, "categories": ["permutation"], "learningContent": "counting", "questionCount": 3 }
+    },
+    {
+      "id": "lesson-03",
+      "chapterId": "chapter-01",
+      "lessonNumber": 3,
+      "title": "表を使って整理しよう！",
+      "icon": "▦",
+      "summary": "行・列・マスの意味",
+      "grades": ["elementary6", "junior2"],
+      "estimatedMinutes": 5,
+      "objectives": [
+        "表の行と列が何を表しているか分かる",
+        "1つのマスが1通りの場合を表すことが分かる",
+        "表を使って、すべての場合を整理できる"
+      ],
+      "pages": [
+        { "id": "intro", "type": "intro", "title": "今日のレッスン", "text": ["表を使って、選び方を整理してみよう。"] },
+        {
+          "id": "rows-cols", "type": "explain", "title": "行と列の意味",
+          "text": [
+            "場合の数は、樹形図だけでなく表を使っても調べられるよ。",
+            "たての見出しには上着、横の見出しにはズボンを並べよう。",
+            "上着とズボンが交わる1つのマスが、1通りの組み合わせを表しているんだ。"
+          ],
+          "visual": { "type": "table", "question": "lesson-03-clothes", "reveal": true, "frames": [
+            { "rows": ["parka"], "cols": ["jeans"], "highlight": [["parka", "jeans"]], "caption": "パーカーの行とジーンズの列が交わるマスは「パーカー・ジーンズ」。" }
+          ] }
+        },
+        {
+          "id": "find-cell", "type": "guided-action", "title": "組み合わせのマスを選ぼう",
+          "text": ["行の見出しで上着を、列の見出しでズボンを探そう。"],
+          "task": {
+            "question": "lesson-03-select",
+            "goals": [
+              { "type": "cells-selected", "cells": [["parka", "jeans"]], "assist": "cell", "instruction": "「パーカー」と「ジーンズ」の組み合わせのマスをタップしよう。" },
+              { "type": "cells-selected", "cells": [["parka", "jeans"], ["sweater", "shorts"]], "assist": "lines", "instruction": "次は「セーター」と「短パン」の組み合わせのマスをタップしよう。" },
+              { "type": "cells-selected", "cells": [["parka", "jeans"], ["sweater", "shorts"], ["shirt", "shorts"]], "assist": "none", "instruction": "最後は「Tシャツ」と「短パン」。今度は自分で探してみよう。" }
+            ],
+            "rules": { "onlyGoalCells": true, "cellMessage": "そのマスは「{row}」と「{col}」の組み合わせだよ。今回は「{goalRow}」と「{goalCol}」のマスを探そう。" },
+            "doneMessage": "行と列が交わるマスが、1つの組み合わせだね！"
+          }
+        },
+        {
+          "id": "fill", "type": "interactive-task", "title": "表の空欄をうめよう",
+          "text": ["空欄のマスには、上着とズボンの組み合わせが入るよ。"],
+          "task": {
+            "question": "lesson-03-clothes",
+            "goals": [{ "type": "step-resolved", "instruction": "空欄をタップして組み合わせを選び、すべてうめたら「答え合わせ」を押そう。" }],
+            "doneMessage": "表が完成したね！ マスは全部で6個、組み合わせも6通りだよ。"
+          }
+        },
+        {
+          "id": "link", "type": "demonstration", "title": "樹形図と表をくらべよう",
+          "text": ["樹形図では1本の完成した経路、表では1つのマスが1通りに対応しているよ。", "どちらかの結果をタップすると、もう一方の同じ組み合わせが光るよ。"],
+          "visual": { "type": "tree-table", "tree": "lesson-03-tree", "table": "lesson-03-clothes" }
+        },
+        { "id": "practice", "type": "practice", "title": "確認問題", "text": ["パンと飲み物の表を完成させて、選び方が何通りか求めよう。"], "questions": ["lesson-03-practice"] },
+        {
+          "id": "summary", "type": "summary", "title": "まとめ",
+          "points": [
+            "行と列に、選ぶものを整理する。",
+            "行と列が交わるマスが1通り。",
+            "表でも樹形図でも、正しく整理すれば場合の数は同じになる。"
+          ]
+        }
+      ],
+      "recommendedTraining": { "mode": "table", "difficulty": 1, "categories": ["menu"], "learningContent": "counting", "questionCount": 3 }
+    },
+    {
+      "id": "lesson-04",
+      "chapterId": "chapter-01",
+      "lessonNumber": 4,
+      "title": "もれなく、重なりなく調べよう！",
+      "icon": "🔍",
+      "summary": "不足・重複・存在しない場合",
+      "grades": ["elementary6", "junior2"],
+      "estimatedMinutes": 6,
+      "objectives": [
+        "数え忘れ（もれ）と重複（重なり）のちがいが分かる",
+        "存在しない場合を除くことができる",
+        "完成した樹形図や表を見直す習慣を身に付ける"
+      ],
+      "pages": [
+        { "id": "intro", "type": "intro", "title": "今日のレッスン", "text": ["「もれ」や「重なり」がない数え方を身に付けよう。"] },
+        {
+          "id": "missing-demo", "type": "demonstration", "title": "枝が足りない樹形図",
+          "text": ["A・B・Cの3枚から2枚を並べる樹形図だよ。"],
+          "visual": { "type": "tree", "question": "lesson-04-cards", "frames": [
+            { "paths": [["A", "B"], ["A", "C"], ["B", "A"], ["C", "A"], ["C", "B"]], "caption": "この樹形図の結果は5通り。でも、これで全部かな？" },
+            { "paths": [["A", "B"], ["A", "C"], ["B", "A"], ["C", "A"], ["C", "B"]], "hint": [["B"]], "caption": "Bから始まる枝を見てみよう。Bの次はAとCが使えるはずなのに、Cがないね。" }
+          ] }
+        },
+        {
+          "id": "add-missing", "type": "guided-action", "title": "足りない枝を追加しよう",
+          "text": ["Bから始まる枝に、足りないものがあるよ。"],
+          "task": {
+            "question": "lesson-04-cards",
+            "initial": { "paths": [["A", "B"], ["A", "C"], ["B", "A"], ["C", "A"], ["C", "B"]], "fixed": true },
+            "goals": [{ "type": "tree-paths", "paths": [["B", "C"]], "instruction": "Bの右の「＋」を押して、足りない枝を追加しよう。" }],
+            "rules": {
+              "allowParents": [["B"]], "noReuse": true, "noDuplicateSibling": true,
+              "parentMessage": "足りないのはBから始まる枝だよ。Bの右の「＋」を押そう。",
+              "reuseMessage": "おしい！ 同じカードを2回使うことはできないよ。"
+            },
+            "doneMessage": "BCを追加して、6通りそろったね。これで「もれ」がなくなったよ。"
+          }
+        },
+        {
+          "id": "duplicate-demo", "type": "demonstration", "title": "同じ枝が2本ある樹形図",
+          "text": ["今度は、別の人が作った樹形図だよ。"],
+          "visual": { "type": "tree", "question": "lesson-04-cards", "frames": [
+            { "paths": "all", "extra": [["A", "B"]], "caption": "この樹形図の結果は7通り。でも、3枚から2枚を並べる方法は6通りのはずだね。" },
+            { "paths": "all", "extra": [["A", "B"]], "hint": [["A", "B"]], "caption": "同じ並べ方「AB」が2回出てきているよ。" }
+          ] }
+        },
+        {
+          "id": "remove-dup", "type": "guided-action", "title": "余分な枝を消そう",
+          "text": ["同じ並べ方が2回出てきているよ。どの枝を消せばいいかな？"],
+          "task": {
+            "question": "lesson-04-cards",
+            "initial": { "paths": "all", "extra": [["A", "B"]], "fixed": false },
+            "goals": [{ "type": "tree-exact", "paths": "all", "instruction": "2本ある「B」のうち1本をタップして、「削除」を押そう。" }],
+            "rules": {
+              "deleteDuplicatesOnly": true,
+              "deleteMessage": "その枝は必要な枝だよ。同じ並べ方が2回出てきている枝を消そう。",
+              "blockAdd": "今回は枝を追加しないで、余分な枝を消そう。",
+              "blockChange": "今回は内容を変えないで、余分な枝を消そう。"
+            },
+            "doneMessage": "余分なABを消して、6通りになったね。これで「重なり」がなくなったよ。"
+          }
+        },
+        {
+          "id": "invalid-table", "type": "interactive-task", "title": "存在しない場合",
+          "text": ["表でも調べてみよう。AA・BB・CCのように、同じカードを2回使う並べ方はあるかな？", "カードは1枚ずつしかないので、AA・BB・CCは存在しないね。"],
+          "task": {
+            "question": "lesson-04-table",
+            "goals": [
+              { "type": "diagonal", "instruction": "「対角線に×」を押して、存在しないマスに×を付けよう。" },
+              { "type": "step-resolved", "instruction": "存在する並べ方のマスをすべて選んで、「答え合わせ」を押そう。" }
+            ],
+            "doneMessage": "存在しない場合を除いて、6通りだね。「×」は自分のためのメモで、正解かどうかには関係しないよ。"
+          }
+        },
+        { "id": "practice", "type": "practice", "title": "確認問題", "text": ["委員長と副委員長の選び方を、表で調べよう。同じ人が両方の役割をすることはできないよ。"], "questions": ["lesson-04-practice"] },
+        {
+          "id": "summary", "type": "summary", "title": "まとめ",
+          "lead": "場合の数を調べるときは、次の3つを確認しよう。",
+          "points": [
+            "もれ：数え忘れている場合はないか。",
+            "重なり：同じ場合を2回数えていないか。",
+            "条件：存在しない場合を数えていないか。"
+          ]
+        }
+      ],
+      "recommendedTraining": { "mode": "mix", "difficulty": 2, "categories": ["permutation", "people"], "learningContent": "counting", "questionCount": 3 }
+    },
+    {
+      "id": "lesson-05",
+      "chapterId": "chapter-02",
+      "lessonNumber": 5,
+      "title": "並べ方と組み合わせ方の違い",
+      "icon": "🤝",
+      "summary": "順番を区別するかどうか",
+      "grades": ["elementary6", "junior2"],
+      "estimatedMinutes": 6,
+      "objectives": [
+        "順番や役割を区別する場合と、区別しない場合のちがいが分かる",
+        "ABとBAを別々に数えるか、同じとして数えるかを判断できる",
+        "同じ組み合わせを重ねずに整理できる"
+      ],
+      "pages": [
+        { "id": "intro", "type": "intro", "title": "今日のレッスン", "text": ["「並べ方」と「組み合わせ方」のちがいを考えよう。"] },
+        {
+          "id": "roles", "type": "explain", "title": "委員長・副委員長を選ぶ",
+          "text": ["Aさんが委員長でBさんが副委員長の場合と、Bさんが委員長でAさんが副委員長の場合は同じかな？", "選ばれている2人は同じだけど、役割が違うので別の選び方だね。"],
+          "visual": { "type": "pair", "relation": "≠", "left": ["委員長：Aさん", "副委員長：Bさん"], "right": ["委員長：Bさん", "副委員長：Aさん"], "caption": "選ばれた2人は同じでも、役割がちがう" }
+        },
+        {
+          "id": "roles-table", "type": "demonstration", "title": "ABとBAをくらべよう",
+          "text": ["4人から委員長と副委員長を選ぶ表だよ。"],
+          "visual": { "type": "table", "question": "lesson-05-roles", "frames": [
+            { "caption": "×のマス以外の12マスが、12通りの選び方だよ。" },
+            { "highlight": [["A", "B"], ["B", "A"]], "caption": "「AB」（Aさんが委員長）と「BA」（Bさんが委員長）は別のマス。役割を区別するので、別の選び方として数えるよ。" }
+          ] }
+        },
+        {
+          "id": "pairs", "type": "explain", "title": "代表者を2人選ぶ",
+          "text": ["では、代表者を2人選ぶだけならどうだろう？", "AさんとBさん、BさんとAさんは、どちらも同じ2人だね。"],
+          "visual": { "type": "pair", "relation": "＝", "left": ["Aさん", "Bさん"], "right": ["Bさん", "Aさん"], "caption": "代表者2人なら、どちらも同じ2人" }
+        },
+        {
+          "id": "find-same", "type": "guided-action", "title": "同じ組み合わせを見つけよう",
+          "text": ["代表者を選ぶ表で、同じ2人の組み合わせを探そう。"],
+          "task": {
+            "question": "lesson-05-pairs",
+            "goals": [
+              { "type": "cells-selected", "cells": [["B", "A"]], "ref": [["A", "B"]], "assist": "none", "instruction": "オレンジの枠の「AB」と同じ2人の組み合わせのマスを探して、タップしよう。" },
+              { "type": "cells-selected", "cells": [["B", "A"], ["C", "A"]], "ref": [["A", "C"]], "assist": "none", "instruction": "次は「AC」と同じ2人の組み合わせのマスを探して、タップしよう。" }
+            ],
+            "rules": {
+              "onlyGoalCells": true,
+              "cellMessage": "そのマスは「{value}」の2人だね。オレンジの枠の「{refValue}」と同じ2人が選ばれているマスを探そう。",
+              "refMessage": "そこはオレンジの枠の「{refValue}」のマスだよ。同じ2人で、順番が逆のマスを探そう。"
+            },
+            "doneMessage": "ABとBA、ACとCAは、同じ2人の組み合わせだね。対角線をはさんで、同じ組み合わせが2つずつあるよ。"
+          }
+        },
+        {
+          "id": "organize", "type": "interactive-task", "title": "12通りから6通りに整理しよう",
+          "text": ["対角線をはさんだ同じ組み合わせのマスから、どちらか一方だけを選ぼう。", "どちらのマスを選んでも正解だよ。"],
+          "task": {
+            "question": "lesson-05-pairs",
+            "goals": [
+              { "type": "one-of", "cells": [["A", "B"], ["B", "A"]], "instruction": "「AB」と「BA」は同じ組み合わせ。どちらか一方を選ぼう。" },
+              { "type": "one-of", "cells": [["A", "C"], ["C", "A"]], "instruction": "「AC」と「CA」は同じ組み合わせ。どちらか一方を選ぼう。" },
+              { "type": "one-of", "cells": [["A", "D"], ["D", "A"]], "instruction": "「AD」と「DA」は同じ組み合わせ。どちらか一方を選ぼう。" },
+              { "type": "one-of", "cells": [["B", "C"], ["C", "B"]], "instruction": "「BC」と「CB」は同じ組み合わせ。どちらか一方を選ぼう。" },
+              { "type": "one-of", "cells": [["B", "D"], ["D", "B"]], "instruction": "「BD」と「DB」は同じ組み合わせ。どちらか一方を選ぼう。" },
+              { "type": "one-of", "cells": [["C", "D"], ["D", "C"]], "instruction": "「CD」と「DC」は同じ組み合わせ。どちらか一方を選ぼう。" },
+              { "type": "step-resolved", "instruction": "6通りに整理できたね。「答え合わせ」を押そう。" }
+            ],
+            "rules": { "pairExclusive": true, "pairMessage": "「{a}」と「{b}」は同じ組み合わせだから、どちらか一方だけを選ぼう。" },
+            "doneMessage": "12通りの中に同じ組み合わせが2回ずつあったので、代表者の選び方は 12÷2＝6（通り）だね。"
+          }
+        },
+        {
+          "id": "quiz", "type": "choice", "title": "順番を区別するかな？",
+          "text": ["次の問題では、順番や役割を区別するかな？"],
+          "questions": [
+            {
+              "id": "q1", "prompt": "3人から委員長と副委員長を選ぶ",
+              "options": [{ "id": "yes", "label": "区別する（並べ方）" }, { "id": "no", "label": "区別しない（組み合わせ方）" }],
+              "answer": "yes", "correct": "そのとおり！ 委員長と副委員長は役割がちがうので、区別するよ。",
+              "wrong": { "no": "委員長と副委員長は役割がちがうね。AさんとBさんが入れかわると、別の選び方になるよ。" }
+            },
+            {
+              "id": "q2", "prompt": "5種類の果物から2種類を選ぶ",
+              "options": [{ "id": "yes", "label": "区別する（並べ方）" }, { "id": "no", "label": "区別しない（組み合わせ方）" }],
+              "answer": "no", "correct": "そのとおり！ りんごとみかん、みかんとりんごは同じ選び方だね。",
+              "wrong": { "yes": "選ぶだけなので、選んだ順番は関係ないね。りんごとみかん、みかんとりんごは同じだよ。" }
+            },
+            {
+              "id": "q3", "prompt": "5人の中からリレーの第1走者と第2走者を選ぶ",
+              "options": [{ "id": "yes", "label": "区別する（並べ方）" }, { "id": "no", "label": "区別しない（組み合わせ方）" }],
+              "answer": "yes", "correct": "そのとおり！ 走る順番がちがえば、別の選び方だね。",
+              "wrong": { "no": "第1走者と第2走者は走る順番がちがうね。入れかわると別の選び方になるよ。" }
+            }
+          ]
+        },
+        { "id": "practice", "type": "practice", "title": "確認問題", "text": ["5人から代表者を2人選ぶよ。同じ組み合わせを2回選ばないようにしよう。"], "questions": ["lesson-05-practice"] },
+        {
+          "id": "summary", "type": "summary", "title": "まとめ",
+          "points": [
+            "順番や役割が異なれば、別の場合になることがある。",
+            "選ぶだけの問題では、順番が違っても同じ組み合わせになる。",
+            "2つ選ぶ場合、順番を区別した数には同じ組み合わせが2回ずつ含まれる。",
+            "3つ選ぶ場合は6通りずつ重なるため、いつでも2で割ればよいわけではない。"
+          ]
+        }
+      ],
+      "recommendedTraining": { "mode": "table", "difficulty": 1, "categories": ["people", "combination"], "learningContent": "counting", "questionCount": 3, "includeComparison": true }
+    },
+    {
+      "id": "lesson-06",
+      "chapterId": "chapter-02",
+      "lessonNumber": 6,
+      "title": "条件に合う場合を探そう！",
+      "icon": "🎯",
+      "summary": "偶数・奇数・0の扱い",
+      "grades": ["elementary6", "junior2"],
+      "estimatedMinutes": 6,
+      "objectives": [
+        "すべての場合と、条件に合う場合を区別できる",
+        "偶数・奇数などの条件を判断できる",
+        "0から始まる数を2けたの整数として数えない"
+      ],
+      "pages": [
+        { "id": "intro", "type": "intro", "title": "今日のレッスン", "text": ["数字カードで作った整数から、条件に合うものを探そう。"] },
+        {
+          "id": "all", "type": "explain", "title": "すべての場合を整理する",
+          "text": ["条件に合うものだけを調べたいときも、まずはすべての場合を整理すると分かりやすいよ。"],
+          "visual": { "type": "tree", "question": "lesson-06-even", "frames": [
+            { "paths": "all", "caption": "1・2・3から2枚を並べると、2けたの整数は6通りできるね。" }
+          ] }
+        },
+        {
+          "id": "even-rule", "type": "choice", "title": "偶数になる条件",
+          "text": ["偶数は、2でわり切れる数だよ。"],
+          "questions": [
+            {
+              "id": "q1", "prompt": "2けたの整数が偶数かどうかは、どこを見ると分かるかな？",
+              "options": [{ "id": "tens", "label": "十の位の数字" }, { "id": "ones", "label": "一の位の数字" }, { "id": "sum", "label": "2つの数字の和" }],
+              "answer": "ones", "correct": "そのとおり！ 一の位が0・2・4・6・8の数は偶数だよ。",
+              "wrong": { "tens": "十の位が同じでも、21は奇数、22は偶数だね。どこを見ればいいかな？", "sum": "2つの数字の和では決まらないよ。12（和は3）は偶数だね。" }
+            }
+          ]
+        },
+        {
+          "id": "select-even", "type": "interactive-task", "title": "条件に合う結果を選ぼう",
+          "text": ["偶数になる結果だけを選ぼう。"],
+          "task": {
+            "question": "lesson-06-even", "startStep": 1,
+            "goals": [{ "type": "step-resolved", "instruction": "偶数になる結果をすべてタップして、「答え合わせ」を押そう。" }],
+            "doneMessage": "偶数は12と32の2通りだね。どちらも一の位が2の整数だよ。"
+          }
+        },
+        {
+          "id": "zero", "type": "demonstration", "title": "0から始まる数",
+          "text": ["0のカードを使うときは、注意が必要だよ。"],
+          "visual": { "type": "table", "question": "lesson-06-zero", "frames": [
+            { "caption": "0・1・2・3から2枚を使う表。十の位と一の位の数字を並べたよ。" },
+            { "highlight": [[0, 1], [0, 2], [0, 3]], "caption": "01・02・03は、2けたの整数かな？ 02は2と同じ大きさの数なので、2けたの整数ではないね。" },
+            { "highlight": [[0, 0], [1, 1], [2, 2], [3, 3]], "caption": "00・11・22・33は、同じカードを2回使っているね。カードは1枚ずつしかないから作れないよ。" }
+          ] }
+        },
+        {
+          "id": "invalid-cells", "type": "guided-action", "title": "作れない数のマスを確認しよう",
+          "text": ["十の位が0のマスと、同じカードを2回使うマスは、作れない数だよ。"],
+          "task": {
+            "question": "lesson-06-zero",
+            "goals": [
+              { "type": "diagonal", "instruction": "まず「対角線に×」を押して、同じカードを2回使うマスに×を付けよう。" },
+              { "type": "step-resolved", "instruction": "2けたの整数になるマスをすべて選んで、「答え合わせ」を押そう。" }
+            ],
+            "rules": { "invalidMessages": { "rule": "{value}は2けたの整数ではないね。十の位が0のマスは選ばないよ。", "diagonal": "{value}は同じカードを2回使っているね。このマスは選ばないよ。" } },
+            "doneMessage": "2けたの整数は9通り。十の位が0のマスと、同じカードを2回使うマスを除いたね。"
+          }
+        },
+        { "id": "practice", "type": "practice", "title": "確認問題", "text": ["0・1・2・3から作る2けたの整数のうち、偶数を探そう。10も偶数だよ。"], "questions": ["lesson-06-practice"] },
+        {
+          "id": "summary", "type": "summary", "title": "まとめ",
+          "points": [
+            "すべての場合を整理する。",
+            "問題の条件を確認する。",
+            "条件に合うものだけを選ぶ。",
+            "選んだ場合の数を数える。"
+          ]
+        }
+      ],
+      "recommendedTraining": { "mode": "mix", "difficulty": 2, "categories": ["number"], "learningContent": "counting", "questionCount": 3 }
+    },
+    {
+      "id": "lesson-07",
+      "chapterId": "chapter-03",
+      "lessonNumber": 7,
+      "title": "確率って何だろう？",
+      "icon": "🎲",
+      "summary": "確率の意味・分母・分子",
+      "grades": ["junior2"],
+      "estimatedMinutes": 5,
+      "objectives": [
+        "確率が、あることの起こりやすさを表す数であることが分かる",
+        "確率の分母と分子が何を表すか分かる",
+        "確率を分数で表すことができる"
+      ],
+      "pages": [
+        { "id": "intro", "type": "intro", "title": "今日のレッスン", "text": ["「確率」という数の意味を学ぼう。"] },
+        {
+          "id": "what", "type": "explain", "title": "確率とは何か",
+          "text": ["確率とは、あることがどのくらい起こりやすいかを表した数だよ。", "サイコロを1個投げると、出る目は1・2・3・4・5・6の6通り。"],
+          "visual": { "type": "cards", "kind": "dice", "items": ["1", "2", "3", "4", "5", "6"] }
+        },
+        {
+          "id": "six", "type": "demonstration", "title": "サイコロの6つの場合",
+          "text": ["それぞれの面が同様に確からしいサイコロを1個投げるよ。"],
+          "visual": { "type": "cards", "kind": "dice", "items": ["1", "2", "3", "4", "5", "6"], "frames": [
+            { "caption": "どの目も、同じように出ると考えるよ。これを「同様に確からしい」というよ。" },
+            { "highlight": ["3"], "caption": "3の目が出る場合は、6通りのうちの1通りだね。" }
+          ] }
+        },
+        {
+          "id": "select-three", "type": "guided-action", "title": "3の目が出る場合を選ぼう",
+          "text": ["樹形図の結果から、3の目を選んでみよう。"],
+          "task": {
+            "question": "lesson-07-three", "startStep": 1,
+            "goals": [
+              { "type": "outcomes-selected", "paths": [["3"]], "instruction": "3の目の結果をタップして選ぼう。" },
+              { "type": "step-resolved", "instruction": "選べたら「答え合わせ」を押そう。" }
+            ],
+            "rules": { "onlyGoalOutcomes": true, "outcomeMessage": "それは{label}の目だね。3の目を選ぼう。" },
+            "doneMessage": "3の目が出る場合は1通りだね。"
+          }
+        },
+        {
+          "id": "fraction", "type": "demonstration", "title": "分母と分子の意味",
+          "text": ["確率は分数で表すよ。"],
+          "visual": { "type": "fraction", "kind": "dice", "items": ["1", "2", "3", "4", "5", "6"], "target": ["3"], "frames": [
+            { "show": "den", "caption": "すべての場合（6通り）が、分母の「6」になるよ。" },
+            { "show": "num", "caption": "条件に合う場合（3の目の1通り）が、分子の「1」になるよ。" },
+            { "show": "result", "caption": "3の目が出る確率は1/6。それぞれの場合が同様に確からしいとき、確率 ＝ 条件に合う場合の数 ÷ すべての場合の数 だよ。" }
+          ] }
+        },
+        {
+          "id": "input", "type": "guided-action", "title": "分数を入力しよう",
+          "text": ["分数の入力パネルで、確率を入れてみよう。"],
+          "task": {
+            "question": "lesson-07-three", "from": "select-three", "startStep": 2,
+            "goals": [
+              { "type": "probability", "value": { "numerator": 1, "denominator": 6 }, "instruction": "分子の箱に1、分母の箱に6を入れよう。分母の箱をタップすると、入力先を切り替えられるよ。" },
+              { "type": "pad-closed", "instruction": "入れられたら「決定」を押そう。" },
+              { "type": "step-resolved", "instruction": "「答え合わせ」を押そう。" }
+            ],
+            "doneMessage": "3の目が出る確率は1/6だね！"
+          }
+        },
+        { "id": "practice", "type": "practice", "title": "確認問題", "text": ["サイコロを1個投げるとき、偶数の目が出る確率を求めよう。"], "questions": ["lesson-07-practice"] },
+        {
+          "id": "summary", "type": "summary", "title": "まとめ",
+          "points": [
+            "確率は、起こりやすさを表す数。",
+            "分母は、すべての場合の数。",
+            "分子は、条件に合う場合の数。",
+            "この求め方は、それぞれの場合が同様に確からしいときに使える。"
+          ]
+        }
+      ],
+      "recommendedTraining": { "mode": "tree", "difficulty": 1, "categories": ["dice", "coin"], "learningContent": "probability", "questionCount": 3 }
+    },
+    {
+      "id": "lesson-08",
+      "chapterId": "chapter-03",
+      "lessonNumber": 8,
+      "title": "確率を求めてみよう！",
+      "icon": "🧮",
+      "summary": "サイコロ・分数入力・約分",
+      "grades": ["junior2"],
+      "estimatedMinutes": 6,
+      "objectives": [
+        "2個のサイコロのすべての場合を表で整理できる",
+        "条件に合う場合を見つけられる",
+        "分数を正しく入力し、約分できる"
+      ],
+      "pages": [
+        { "id": "intro", "type": "intro", "title": "今日のレッスン", "text": ["2個のサイコロの確率を、表を使って求めよう。"] },
+        {
+          "id": "table36", "type": "explain", "title": "大小2個のサイコロの表",
+          "text": ["大小2個のサイコロを投げるときの目の出方を、表に整理したよ。"],
+          "visual": { "type": "table", "question": "lesson-08-sum7", "frames": [
+            { "rows": [1], "caption": "大きいサイコロが1のとき、小さいサイコロには1～6の6通りがあるね。" },
+            { "caption": "大きいサイコロのそれぞれの目について6通りずつあるので、全部で 6×6＝36（通り）になるよ。" }
+          ] }
+        },
+        {
+          "id": "select7", "type": "interactive-task", "title": "条件に合うマスを選ぼう",
+          "text": ["和が7になるマスだけを選んでみよう。"],
+          "task": {
+            "question": "lesson-08-sum7",
+            "goals": [{ "type": "step-resolved", "instruction": "和が7になるマスをすべて選んで、「答え合わせ」を押そう。" }],
+            "doneMessage": "和が7になるマスは6個。36通りのうちの6通りだね。"
+          }
+        },
+        {
+          "id": "input-636", "type": "guided-action", "title": "確率を分数で入力しよう",
+          "text": ["分子は条件に合う場合の数、分母はすべての場合の数だったね。"],
+          "task": {
+            "question": "lesson-08-sum7", "from": "select7", "startStep": 1,
+            "goals": [
+              { "type": "probability", "value": { "numerator": 6, "denominator": 36 }, "instruction": "分子に条件に合う場合の数「6」、分母にすべての場合の数「36」を入れよう。" },
+              { "type": "pad-closed", "instruction": "入れられたら「決定」を押そう。" },
+              { "type": "soft-check", "instruction": "「答え合わせ」を押してみよう。" }
+            ],
+            "doneMessage": "確率の値は合っているね。でも、6/36はもっと簡単な分数にできるよ。"
+          }
+        },
+        {
+          "id": "reduce", "type": "demonstration", "title": "約分する意味",
+          "text": ["6/36と1/6をくらべてみよう。"],
+          "visual": { "type": "expression", "frames": [
+            { "parts": [{ "numerator": 6, "denominator": 36 }, "＝", { "numerator": 1, "denominator": 6 }], "caption": "6/36と1/6は同じ大きさの分数だよ。" },
+            { "parts": [{ "numerator": 6, "denominator": 36 }, "→ 分子と分母を6で割る →", { "numerator": 1, "denominator": 6 }], "caption": "分子と分母を同じ数で割ると、分数の大きさを変えずに簡単な形にできるね。これを「約分」というよ。" }
+          ] }
+        },
+        {
+          "id": "reduce-op", "type": "guided-action", "title": "「約分する」を使おう",
+          "text": ["入力した6/36を、「約分する」ボタンで約分してみよう。"],
+          "task": {
+            "question": "lesson-08-sum7", "from": "input-636", "startStep": 1,
+            "goals": [
+              { "type": "reduced", "instruction": "「約分する」を押してみよう。" },
+              { "type": "pad-closed", "instruction": "1/6になったね。「決定」を押そう。" },
+              { "type": "step-resolved", "instruction": "「答え合わせ」を押そう。" }
+            ],
+            "doneMessage": "6/36を約分して1/6。和が7になる確率は1/6だね！"
+          }
+        },
+        { "id": "practice", "type": "practice", "title": "確認問題", "text": ["2個の目が等しくなる確率を求めよう。約分を忘れずに！"], "questions": ["lesson-08-practice"] },
+        {
+          "id": "summary", "type": "summary", "title": "まとめ",
+          "points": [
+            "すべての場合の数を確認する。",
+            "条件に合う場合を選ぶ。",
+            "条件に合う場合の数を分子にする。",
+            "すべての場合の数を分母にする。",
+            "約分できる分数は約分する。"
+          ]
+        }
+      ],
+      "recommendedTraining": { "mode": "table", "difficulty": 1, "categories": ["dice"], "learningContent": "probability", "questionCount": 3 }
+    },
+    {
+      "id": "lesson-09",
+      "chapterId": "chapter-03",
+      "lessonNumber": 9,
+      "title": "同様に確からしいって？",
+      "icon": "🔴",
+      "summary": "1つ1つの場合を区別する",
+      "grades": ["junior2"],
+      "estimatedMinutes": 5,
+      "objectives": [
+        "結果の種類の数だけでは、確率が決まらないことが分かる",
+        "同じ色の玉でも1個ずつ区別する理由が分かる",
+        "同様に確からしい場合をもとに確率を求められる"
+      ],
+      "pages": [
+        { "id": "intro", "type": "intro", "title": "今日のレッスン", "text": ["「同様に確からしい」とはどういうことか、考えてみよう。"] },
+        {
+          "id": "predict", "type": "choice", "title": "赤と白の2種類だから1/2？",
+          "text": ["赤玉2個・白玉1個が入った袋から、1個取り出すよ。"],
+          "visual": { "type": "bag", "items": [
+            { "id": "red-1", "label": "赤①", "name": "赤", "color": "#EF4444" },
+            { "id": "red-2", "label": "赤②", "name": "赤", "color": "#EF4444" },
+            { "id": "white-1", "label": "白①", "name": "白", "color": "#E5E7EB", "textColor": "#334155" }
+          ], "numbered": false },
+          "questions": [
+            {
+              "id": "q1", "mode": "predict",
+              "prompt": "出る色は赤か白の2種類だね。では、赤玉が出る確率は1/2になるのかな？ 予想してみよう。",
+              "options": [{ "id": "half", "label": "1/2" }, { "id": "third", "label": "1/3" }, { "id": "twothirds", "label": "2/3" }],
+              "answer": "twothirds",
+              "correct": "いい予想だね！ そうなる理由を、次のページで確かめよう。",
+              "wrong": {
+                "half": "「赤か白の2種類だから1/2」と考えたんだね。本当にそうなるか、次のページで確かめよう。",
+                "third": "次のページで、玉を1個ずつ見ながら確かめてみよう。"
+              }
+            }
+          ]
+        },
+        {
+          "id": "distinguish", "type": "demonstration", "title": "玉を1個ずつ区別する",
+          "text": ["袋の中の玉を、よく見てみよう。"],
+          "visual": { "type": "bag", "items": [
+            { "id": "red-1", "label": "赤①", "name": "赤", "color": "#EF4444" },
+            { "id": "red-2", "label": "赤②", "name": "赤", "color": "#EF4444" },
+            { "id": "white-1", "label": "白①", "name": "白", "color": "#E5E7EB", "textColor": "#334155" }
+          ], "frames": [
+            { "numbered": false, "caption": "色で考えると2種類だけど、実際には3個の玉が入っているね。" },
+            { "numbered": true, "caption": "1個ずつ区別すれば、どの玉が出る場合も同じように確からしい3通りになるよ。" },
+            { "numbered": true, "highlight": ["red-1", "red-2"], "caption": "赤玉はそのうち2個だから、赤玉が出る確率は2/3になるんだ。" }
+          ] }
+        },
+        {
+          "id": "select-red", "type": "guided-action", "title": "赤①・赤②を選ぼう",
+          "text": ["樹形図では、赤①と赤②を別の結果として区別しているよ。"],
+          "task": {
+            "question": "lesson-09-ball", "startStep": 1,
+            "goals": [
+              { "type": "outcomes-selected", "paths": [["red-1"], ["red-2"]], "instruction": "赤玉が出る結果（赤①・赤②）を、2つとも選ぼう。" },
+              { "type": "step-resolved", "instruction": "選べたら「答え合わせ」を押そう。" }
+            ],
+            "rules": { "onlyGoalOutcomes": true, "outcomeMessage": "{label}は白玉だね。赤玉が出る結果を選ぼう。" },
+            "doneMessage": "赤玉が出る場合は、赤①と赤②の2通りだね。"
+          }
+        },
+        {
+          "id": "prob", "type": "interactive-task", "title": "確率を求めよう",
+          "text": ["すべての場合は3通り、赤玉が出る場合は2通りだね。"],
+          "task": {
+            "question": "lesson-09-ball", "from": "select-red", "startStep": 2,
+            "goals": [{ "type": "step-resolved", "instruction": "赤玉が出る確率を分数で入れて、「答え合わせ」を押そう。" }],
+            "doneMessage": "赤玉が出る確率は2/3。1/2ではなかったね！"
+          }
+        },
+        {
+          "id": "roulette", "type": "demonstration", "title": "ルーレットで確かめよう",
+          "text": ["6等分されたルーレットがあるよ。どの区画に止まることも同様に確からしいとするよ。"],
+          "visual": { "type": "roulette", "items": [
+            { "id": "red-1", "label": "赤①", "group": "red", "color": "#EF4444" },
+            { "id": "blue-1", "label": "青①", "group": "blue", "color": "#2563EB" },
+            { "id": "red-2", "label": "赤②", "group": "red", "color": "#EF4444" },
+            { "id": "yellow-1", "label": "黄①", "group": "yellow", "color": "#EAB308" },
+            { "id": "red-3", "label": "赤③", "group": "red", "color": "#EF4444" },
+            { "id": "blue-2", "label": "青②", "group": "blue", "color": "#2563EB" }
+          ], "frames": [
+            { "caption": "色は赤・青・黄の3種類。では、赤に止まる確率は1/3かな？" },
+            { "highlightGroup": "red", "caption": "赤は3区画あるので、赤に止まる確率は 3/6＝1/2。" },
+            { "highlightGroup": "blue", "caption": "青は2区画なので 2/6＝1/3、黄は1区画なので1/6。色は3種類でも、確率は等しくないね。" }
+          ] }
+        },
+        { "id": "practice", "type": "practice", "title": "確認問題", "text": ["赤玉3個・白玉2個の袋から、1個取り出すよ。"], "questions": ["lesson-09-practice"] },
+        {
+          "id": "summary", "type": "summary", "title": "まとめ",
+          "points": [
+            "結果の種類の数だけで、確率を求められるとは限らない。",
+            "それぞれの場合が同様に確からしくなるように整理する。",
+            "同じ色の玉でも、1個ずつ区別して考える。"
+          ]
+        }
+      ],
+      "recommendedTraining": { "mode": "tree", "difficulty": 1, "categories": ["ball", "roulette"], "learningContent": "probability", "questionCount": 3 }
+    },
+    {
+      "id": "lesson-10",
+      "chapterId": "chapter-04",
+      "lessonNumber": 10,
+      "title": "玉を戻す？ 戻さない？",
+      "icon": "👜",
+      "summary": "取り出し方による違い",
+      "grades": ["junior2"],
+      "estimatedMinutes": 6,
+      "objectives": [
+        "取り出した玉を戻す場合と、戻さない場合のちがいが分かる",
+        "2回目に選べるものの数が変わることが分かる",
+        "取り出し方に合わせて樹形図を作れる"
+      ],
+      "pages": [
+        { "id": "intro", "type": "intro", "title": "今日のレッスン", "text": ["取り出した玉を「戻す」ときと「戻さない」ときのちがいを考えよう。"] },
+        {
+          "id": "without-bag", "type": "demonstration", "title": "戻さない場合の袋の中身",
+          "text": ["赤玉2個・白玉2個が入った袋から、1個ずつ2回取り出すよ。"],
+          "visual": { "type": "bag", "items": [
+            { "id": "red-1", "label": "赤①", "name": "赤", "color": "#EF4444" },
+            { "id": "red-2", "label": "赤②", "name": "赤", "color": "#EF4444" },
+            { "id": "white-1", "label": "白①", "name": "白", "color": "#E5E7EB", "textColor": "#334155" },
+            { "id": "white-2", "label": "白②", "name": "白", "color": "#E5E7EB", "textColor": "#334155" }
+          ], "frames": [
+            { "tap": "red-1", "caption": "袋の中に4個の玉が入っているよ。1個目として、赤①をタップして取り出してみよう。" },
+            { "outside": ["red-1"], "caption": "取り出した赤①を袋に戻さないと、袋の中は3個になるね。" },
+            { "outside": ["red-1"], "highlightInside": true, "caption": "2回目は、赤①以外の3個（赤②・白①・白②）から取り出すことになるよ。" }
+          ] }
+        },
+        {
+          "id": "without-tree", "type": "guided-action", "title": "戻さない場合の枝を作ろう",
+          "text": ["1個目に赤①を取り出したとき、2回目に取り出せる玉を枝にしよう。"],
+          "task": {
+            "question": "lesson-10-without",
+            "goals": [{ "type": "tree-paths", "paths": [["red-1", "red-2"], ["red-1", "white-1"], ["red-1", "white-2"]], "instruction": "赤①の右の「＋」を押して、2回目に取り出せる玉の枝を作ろう。" }],
+            "rules": {
+              "allowParents": [["red-1"]], "noReuse": true, "noDuplicateSibling": true,
+              "parentMessage": "まずは、赤①の右の「＋」を押してみよう。",
+              "reuseMessage": "赤①は1回目に取り出して、袋の中にないよ（戻さないから）。"
+            },
+            "doneMessage": "戻さないので、赤①のあとは3本の枝になったね。"
+          }
+        },
+        {
+          "id": "with-bag", "type": "demonstration", "title": "戻す場合の袋の中身",
+          "text": ["今度は、取り出した玉を袋に戻してから、もう1個取り出すよ。"],
+          "visual": { "type": "bag", "items": [
+            { "id": "red-1", "label": "赤①", "name": "赤", "color": "#EF4444" },
+            { "id": "red-2", "label": "赤②", "name": "赤", "color": "#EF4444" },
+            { "id": "white-1", "label": "白①", "name": "白", "color": "#E5E7EB", "textColor": "#334155" },
+            { "id": "white-2", "label": "白②", "name": "白", "color": "#E5E7EB", "textColor": "#334155" }
+          ], "frames": [
+            { "tap": "red-1", "caption": "赤①をタップして取り出そう。" },
+            { "outside": ["red-1"], "caption": "赤①を取り出したよ。色を調べたら、袋に戻そう。" },
+            { "returned": ["red-1"], "caption": "赤①を袋に戻すと、袋の中はまた4個になるね。2回目にも赤①を取り出すことができるよ。" }
+          ] }
+        },
+        {
+          "id": "with-tree", "type": "guided-action", "title": "戻す場合の枝を作ろう",
+          "text": ["戻すときは、2回目も4個の玉から選べるよ。"],
+          "task": {
+            "question": "lesson-10-with",
+            "goals": [{ "type": "tree-paths", "paths": [["red-1", "red-1"], ["red-1", "red-2"], ["red-1", "white-1"], ["red-1", "white-2"]], "instruction": "赤①の右の「＋」を押して、2回目に取り出せる玉の枝を作ろう。戻すので、赤①ももう一度選べるよ。" }],
+            "rules": { "allowParents": [["red-1"]], "noDuplicateSibling": true, "parentMessage": "まずは、赤①の右の「＋」を押してみよう。" },
+            "doneMessage": "戻すので、赤①のあとは4本の枝になったね。"
+          }
+        },
+        {
+          "id": "compare", "type": "explain", "title": "2つの樹形図をくらべよう",
+          "text": [
+            "戻さない：それぞれの玉から3本ずつ枝がのびて、4×3＝12（通り）。",
+            "戻す：それぞれの玉から4本ずつ枝がのびて、4×4＝16（通り）。",
+            "オレンジの枠は、同じ玉をもう一度取り出す場合。戻すときだけ起こるよ。"
+          ],
+          "visual": { "type": "tree-compare", "panels": [
+            { "title": "戻さない（12通り）", "question": "lesson-10-without" },
+            { "title": "戻す（16通り）", "question": "lesson-10-with", "hint": [["red-1", "red-1"], ["red-2", "red-2"], ["white-1", "white-1"], ["white-2", "white-2"]] }
+          ] }
+        },
+        {
+          "id": "quiz", "type": "choice", "title": "取り出し方を確認しよう",
+          "text": ["赤玉2個・白玉2個の袋から、1個ずつ2回取り出すよ。"],
+          "questions": [
+            {
+              "id": "q1", "prompt": "1個取り出し、袋に戻さずにもう1個取り出す。2回目は何個の玉から選ぶかな？",
+              "options": [{ "id": "4", "label": "4個" }, { "id": "3", "label": "3個" }, { "id": "2", "label": "2個" }],
+              "answer": "3", "correct": "そのとおり！ 戻さないので、袋の中は3個に減っているね。",
+              "wrong": { "4": "1個目の玉は袋に戻していないね。袋の中は何個かな？", "2": "取り出したのは1個だけだよ。4個から1個減ると？" }
+            },
+            {
+              "id": "q2", "prompt": "1個取り出して色を調べ、袋に戻してからもう1個取り出す。2回目は何個の玉から選ぶかな？",
+              "options": [{ "id": "4", "label": "4個" }, { "id": "3", "label": "3個" }, { "id": "2", "label": "2個" }],
+              "answer": "4", "correct": "そのとおり！ 戻すので、袋の中はまた4個だね。",
+              "wrong": { "3": "取り出した玉は袋に戻しているね。袋の中は何個かな？", "2": "取り出した玉は袋に戻しているね。袋の中は何個かな？" }
+            },
+            {
+              "id": "q3", "prompt": "戻す場合、1回目も2回目も「赤①」が出ることはあるかな？",
+              "options": [{ "id": "yes", "label": "ある" }, { "id": "no", "label": "ない" }],
+              "answer": "yes", "correct": "そのとおり！ 戻すと、同じ玉をもう一度取り出すことがあるね。赤①と赤②（同じ色の別の玉）とは区別しよう。",
+              "wrong": { "no": "赤①は袋に戻しているので、2回目にまた取り出すこともあるよ。" }
+            }
+          ]
+        },
+        { "id": "practice", "type": "practice", "title": "確認問題", "text": ["取り出した玉を戻すかどうかに注意して、樹形図を完成させよう。"], "questions": ["lesson-10-practice"] },
+        {
+          "id": "summary", "type": "summary", "title": "まとめ",
+          "points": [
+            "戻さない場合は、次に選べる玉が減る。",
+            "戻す場合は、次も同じ数の玉から選べる。",
+            "同じ色の別の玉と、同じ玉を再び取り出すことは区別する。",
+            "問題文の「戻す」「戻さない」を必ず確認する。"
+          ]
+        }
+      ],
+      "recommendedTraining": { "mode": "tree", "difficulty": 2, "categories": ["ball"], "learningContent": "probability", "questionCount": 3 }
+    },
+    {
+      "id": "lesson-11",
+      "chapterId": "chapter-04",
+      "lessonNumber": 11,
+      "title": "確率が0・1になるとき",
+      "icon": "📏",
+      "summary": "起こらない場合・必ず起こる場合",
+      "grades": ["junior2"],
+      "estimatedMinutes": 5,
+      "objectives": [
+        "確率は0以上1以下の数であることが分かる",
+        "起こらないことの確率は0であることが分かる",
+        "必ず起こることの確率は1であることが分かる"
+      ],
+      "pages": [
+        { "id": "intro", "type": "intro", "title": "今日のレッスン", "text": ["確率がいちばん小さいとき、いちばん大きいときを考えよう。"] },
+        {
+          "id": "line", "type": "explain", "title": "確率の大きさを数直線で見る",
+          "text": ["確率は、0から1までの数で表すよ。", "1に近いほど起こりやすく、0に近いほど起こりにくいね。"],
+          "visual": { "type": "numberline", "marks": [
+            { "value": [0, 1], "label": "0", "note": "絶対に起こらない" },
+            { "value": [1, 6], "label": "1/6" },
+            { "value": [1, 2], "label": "1/2", "note": "起こる場合と起こらない場合の確率が等しい" },
+            { "value": [5, 6], "label": "5/6" },
+            { "value": [1, 1], "label": "1", "note": "必ず起こる" }
+          ] }
+        },
+        {
+          "id": "zero", "type": "guided-action", "title": "起こらない場合",
+          "text": ["サイコロを1個投げて、7の目が出る場合を考えよう。"],
+          "task": {
+            "question": "lesson-11-zero", "startStep": 1,
+            "goals": [{ "type": "step-resolved", "instruction": "7の目が出る結果を選ぼう。…7の目はないね。何も選ばずに「答え合わせ」を押そう。" }],
+            "rules": { "noSelect": "それは{label}の目だね。サイコロに7の目はないよ。" },
+            "doneMessage": "すべての場合は6通り、条件に合う場合は0通り。確率は 0/6＝0 だね。"
+          }
+        },
+        {
+          "id": "one", "type": "guided-action", "title": "必ず起こる場合",
+          "text": ["今度は、6以下の目が出る場合を考えよう。"],
+          "task": {
+            "question": "lesson-11-one", "startStep": 1,
+            "goals": [
+              { "type": "outcomes-selected", "paths": [["1"], ["2"], ["3"], ["4"], ["5"], ["6"]], "instruction": "6以下の目が出る結果を、すべて選ぼう。" },
+              { "type": "step-resolved", "instruction": "選べたら「答え合わせ」を押そう。" }
+            ],
+            "doneMessage": "6通りすべてが条件に合うので、確率は 6/6＝1 だね。"
+          }
+        },
+        {
+          "id": "integer", "type": "interactive-task", "title": "整数0・1の入力",
+          "text": ["確率0や1は、分数ではなく整数で答えることができるよ。"],
+          "task": {
+            "question": "lesson-11-zero", "from": "zero", "startStep": 2,
+            "goals": [
+              { "type": "mode", "mode": "integer", "instruction": "7の目が出る確率は0。「整数」に切り替えよう。" },
+              { "type": "probability", "value": { "integer": 0 }, "instruction": "「0」を入れよう。" },
+              { "type": "pad-closed", "instruction": "「決定」を押そう。" },
+              { "type": "step-resolved", "instruction": "「答え合わせ」を押そう。" }
+            ],
+            "doneMessage": "7の目が出る確率は0だね。必ず起こるときは、整数の「1」で答えるよ。"
+          }
+        },
+        {
+          "id": "quiz", "type": "choice", "title": "理解度確認クイズ",
+          "text": ["確率の大きさを考えよう。"],
+          "questions": [
+            {
+              "id": "q1", "prompt": "サイコロを1個投げるとき、7以上の目が出る確率は？",
+              "options": [{ "id": "0", "label": "0" }, { "id": "1/6", "label": "1/6" }, { "id": "1", "label": "1" }],
+              "answer": "0", "correct": "そのとおり！ 7以上の目はないので、確率は0だね。",
+              "wrong": { "1/6": "サイコロに7以上の目はあるかな？", "1": "7以上の目は出るかな？ 出ないなら確率はいくつ？" }
+            },
+            {
+              "id": "q2", "prompt": "サイコロを1個投げるとき、1以上6以下の目が出る確率は？",
+              "options": [{ "id": "0", "label": "0" }, { "id": "1/2", "label": "1/2" }, { "id": "1", "label": "1" }],
+              "answer": "1", "correct": "そのとおり！ どの目が出ても条件に合うので、確率は1だね。",
+              "wrong": { "0": "1から6のどの目が出ても、条件に合うね。", "1/2": "1から6のどの目が出ても、条件に合うね。" }
+            },
+            {
+              "id": "q3", "prompt": "確率が 5/4 になることはあるかな？",
+              "options": [{ "id": "yes", "label": "ある" }, { "id": "no", "label": "ない" }],
+              "answer": "no", "correct": "そのとおり！ 条件に合う場合の数は、すべての場合の数より多くならないので、分子が分母より大きくなることはないね。",
+              "wrong": { "yes": "条件に合う場合（分子）が、すべての場合（分母）より多くなることはあるかな？" }
+            }
+          ]
+        },
+        { "id": "practice", "type": "practice", "title": "確認問題", "text": ["2問の確認問題だよ。表は完成しているので、条件に合うマスを選んで確率を求めよう。"], "questions": ["lesson-11-practice-zero", "lesson-11-practice-one"] },
+        {
+          "id": "summary", "type": "summary", "title": "まとめ",
+          "points": [
+            "確率は必ず0以上1以下。",
+            "条件に合う場合が1つもなければ、確率は0。",
+            "すべての場合が条件に合えば、確率は1。",
+            "分子が分母より大きくなることはない。"
+          ]
+        }
+      ],
+      "recommendedTraining": { "mode": "mix", "difficulty": 1, "categories": ["coin", "dice"], "learningContent": "probability", "questionCount": 3 }
+    },
+    {
+      "id": "lesson-12",
+      "chapterId": "chapter-04",
+      "lessonNumber": 12,
+      "title": "反対の場合を考えよう！",
+      "icon": "🔄",
+      "summary": "反対の場合を使った確率",
+      "grades": ["junior2"],
+      "estimatedMinutes": 6,
+      "objectives": [
+        "「少なくとも」の意味が分かる",
+        "ある条件の反対の条件を正しく判断できる",
+        "反対の場合の確率を1から引いて、確率を求められる"
+      ],
+      "pages": [
+        { "id": "intro", "type": "intro", "title": "今日のレッスン", "text": ["コインを3回投げるとき、少なくとも1回は表が出る確率を考えよう。"] },
+        {
+          "id": "meaning", "type": "choice", "title": "「少なくとも1回」の意味",
+          "text": ["コインを3回投げるよ。"],
+          "questions": [
+            {
+              "id": "q1", "prompt": "「少なくとも1回は表が出る」とは、どういう意味かな？",
+              "options": [{ "id": "one", "label": "表がちょうど1回出る" }, { "id": "atleast", "label": "表が1回以上出る（1回・2回・3回）" }, { "id": "all", "label": "3回とも表が出る" }],
+              "answer": "atleast", "correct": "そのとおり！ 表が1回だけ出る場合だけではなく、2回出る場合や3回出る場合も含まれるね。",
+              "wrong": { "one": "「少なくとも1回」は「1回だけ」とはちがうよ。2回や3回出る場合はどうかな？", "all": "3回とも表のときも入るけれど、それだけではないよ。" }
+            }
+          ]
+        },
+        {
+          "id": "direct", "type": "interactive-task", "title": "条件に合う場合を直接選ぼう",
+          "text": ["まずは、条件に合う場合を直接選んでみよう。"],
+          "task": {
+            "question": "lesson-12-direct", "startStep": 1,
+            "goals": [{ "type": "step-resolved", "instruction": "少なくとも1回は表が出る結果をすべて選んで、「答え合わせ」を押そう。" }],
+            "doneMessage": "条件に合う場合は7通り。7通りを探すのは少し大変だったね。"
+          }
+        },
+        {
+          "id": "opposite", "type": "choice", "title": "反対の条件を考えよう",
+          "text": ["でも、条件に合わない場合は何通りあるかな？"],
+          "questions": [
+            {
+              "id": "q1", "prompt": "「少なくとも1回は表が出る」の反対の場合はどれかな？",
+              "options": [
+                { "id": "one", "label": "表がちょうど1回出る" },
+                { "id": "all", "label": "3回とも表が出る" },
+                { "id": "ura", "label": "裏が少なくとも1回出る" },
+                { "id": "none", "label": "3回とも裏が出る" }
+              ],
+              "answer": "none", "correct": "そのとおり！ 表が1回も出ない「3回とも裏」の1通りだけだね。",
+              "wrong": {
+                "one": "表がちょうど1回出る場合は、「少なくとも1回は表」に入っているね。",
+                "all": "3回とも表のときも、「少なくとも1回は表」に入っているね。",
+                "ura": "「表表裏」のように、裏が出て表も出る場合があるね。それは「少なくとも1回は表」にも入っているよ。"
+              }
+            }
+          ]
+        },
+        {
+          "id": "select-comp", "type": "interactive-task", "title": "反対の場合を選ぼう",
+          "text": ["反対の場合は、オレンジ色で選ぶよ。"],
+          "task": {
+            "question": "lesson-12-coin", "startStep": 1,
+            "goals": [{ "type": "step-resolved", "instruction": "反対の場合（3回とも裏が出る）の結果を選んで、「答え合わせ」を押そう。" }],
+            "doneMessage": "反対の場合は「裏裏裏」の1通りだね。"
+          }
+        },
+        {
+          "id": "comp-prob", "type": "interactive-task", "title": "反対の場合の確率",
+          "text": ["すべての場合は8通り、反対の場合は1通りだね。"],
+          "task": {
+            "question": "lesson-12-coin", "from": "select-comp", "startStep": 2,
+            "goals": [{ "type": "step-resolved", "instruction": "反対の場合の確率を分数で入れて、「答え合わせ」を押そう。" }],
+            "doneMessage": "反対の場合の確率は1/8だね。"
+          }
+        },
+        {
+          "id": "subtract-demo", "type": "demonstration", "title": "1から引く方法",
+          "text": ["求めたい場合と反対の場合の関係を見てみよう。"],
+          "visual": { "type": "complement", "question": "lesson-12-coin", "frames": [
+            { "caption": "8通りの結果のうち、求めたい場合（青・✓）は7通り、反対の場合（オレンジ・反）は1通り。" },
+            { "parts": [{ "numerator": 7, "denominator": 8 }, "＋", { "numerator": 1, "denominator": 8 }, "＝ 1"], "caption": "2つのグループは重ならず、合わせるとすべての場合（8通り）になるね。だから、2つの確率をたすと1になるよ。" },
+            { "parts": ["1 −", { "numerator": 1, "denominator": 8 }, "＝", { "numerator": 8, "denominator": 8 }, "−", { "numerator": 1, "denominator": 8 }, "＝", { "numerator": 7, "denominator": 8 }], "caption": "求めたい確率 ＝ 1 − 反対の場合の確率。1を8/8に直して引くと、7/8になるね。" }
+          ] }
+        },
+        {
+          "id": "subtract", "type": "guided-action", "title": "求めたい確率を入力しよう",
+          "text": ["1 − 反対の場合の確率で求めよう。"],
+          "task": {
+            "question": "lesson-12-coin", "from": "comp-prob", "startStep": 3,
+            "goals": [
+              { "type": "probability", "value": { "numerator": 7, "denominator": 8 }, "instruction": "1 − 1/8 を計算して、求めたい確率を入れよう。" },
+              { "type": "pad-closed", "instruction": "「決定」を押そう。" },
+              { "type": "step-resolved", "instruction": "「答え合わせ」を押そう。" }
+            ],
+            "doneMessage": "少なくとも1回は表が出る確率は7/8。直接数えた 7/8 と同じだね！"
+          }
+        },
+        { "id": "practice", "type": "practice", "title": "確認問題", "text": ["大小2個のサイコロで、少なくとも一方が6になる確率を、反対の場合を使って求めよう。"], "questions": ["lesson-12-practice"] },
+        {
+          "id": "summary", "type": "summary", "title": "まとめ",
+          "points": [
+            "「少なくとも1回」は1回以上を意味する。",
+            "求めたい場合と反対の場合を合わせると、すべての場合になる。",
+            "2つの確率をたすと1になる。",
+            "直接数えるより反対の場合を数える方が簡単なときに活用しよう。"
+          ]
+        }
+      ],
+      "recommendedTraining": { "mode": "mix", "difficulty": 2, "categories": ["complement"], "learningContent": "probability", "questionCount": 3 }
+    }
+  ]
+}

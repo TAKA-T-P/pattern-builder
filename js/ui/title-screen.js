@@ -1,6 +1,8 @@
 /**
- * タイトル画面。学習コース（小学6年生以上／中学2年生以上）の選択・トレーニング・あそびかた。
+ * タイトル画面。学習コース（小学6年生以上／中学2年生以上）の選択・レッスン・トレーニング・あそびかた。
  * 小学6年生以上を選んでいるときは、副題を「場合の数」にし、「もとめる！」を表示しない。
+ * レッスン（考え方を基本から学ぶ）とトレーニング（問題に挑戦する）は同じ大きさの主要ボタン、
+ * あそびかた（アプリの操作方法）は補助的なボタンにする。レッスンを受けなくてもトレーニングはできる。
  */
 import { APP_INFO, TITLE_COURSES } from '../config.js';
 import { h, s } from '../utils/helpers.js';
@@ -38,7 +40,7 @@ export function buildLogo() {
 }
 
 export function renderTitleScreen(container, {
-  onTraining, onHelp, warning, grade = 'elementary6', onGrade,
+  onTraining, onHelp, onLessons, lessonsAvailable = true, warning, grade = 'elementary6', onGrade,
 }) {
   const course = TITLE_COURSES.find((c) => c.id === grade) ?? TITLE_COURSES[0];
   container.append(
@@ -61,17 +63,27 @@ export function renderTitleScreen(container, {
             dataset: { course: c.id },
             onClick: () => { if (c.id !== course.id) onGrade?.(c.id); },
           }, c.label))),
-        h('button', {
-          type: 'button', class: 'menu-card', onClick: onTraining, dataset: { action: 'training' },
-        },
-        h('span', { class: 'menu-card__icon', 'aria-hidden': 'true' }, '🌳'),
-        h('span', { class: 'menu-card__body' },
-          h('span', { class: 'menu-card__title' }, 'トレーニング'),
-          h('span', { class: 'menu-card__desc' }, '樹形図や表を使って練習しよう！')),
-        h('span', { class: 'menu-card__arrow', 'aria-hidden': 'true' }, '›')),
+        h('div', { class: 'title__main-menu' },
+          h('button', {
+            type: 'button', class: 'menu-card menu-card--lesson', onClick: onLessons, dataset: { action: 'lessons' }, disabled: !lessonsAvailable,
+          },
+          h('span', { class: 'menu-card__icon', 'aria-hidden': 'true' }, '📘'),
+          h('span', { class: 'menu-card__body' },
+            h('span', { class: 'menu-card__title' }, 'レッスン'),
+            h('span', { class: 'menu-card__desc' }, lessonsAvailable ? '基本から学んでみよう！' : 'レッスンのデータを読み込めませんでした')),
+          h('span', { class: 'menu-card__arrow', 'aria-hidden': 'true' }, '›')),
+          h('button', {
+            type: 'button', class: 'menu-card', onClick: onTraining, dataset: { action: 'training' },
+          },
+          h('span', { class: 'menu-card__icon', 'aria-hidden': 'true' }, '▶'),
+          h('span', { class: 'menu-card__body' },
+            h('span', { class: 'menu-card__title' }, 'トレーニング'),
+            h('span', { class: 'menu-card__desc' }, 'いろいろな問題にチャレンジ！')),
+          h('span', { class: 'menu-card__arrow', 'aria-hidden': 'true' }, '›'))),
         h('button', {
           type: 'button', class: 'btn btn--secondary btn--wide title__help', onClick: onHelp, dataset: { action: 'help' },
-        }, h('span', { 'aria-hidden': 'true' }, '？ '), 'あそびかた')),
+        }, h('span', { 'aria-hidden': 'true' }, '❔ '), 'あそびかた',
+        h('span', { class: 'title__help-desc' }, 'アプリの操作方法を確認しよう！'))),
       h('footer', { class: 'title__footer' }, `${APP_INFO.credit} ｜ Ver. ${APP_INFO.version}`)),
   );
 }

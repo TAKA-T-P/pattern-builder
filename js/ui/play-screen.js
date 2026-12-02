@@ -8,7 +8,7 @@ import {
 } from '../config.js';
 import {
   ADD_BLOCK_REASONS, ROOT_ID, addNode, canAddChild, canEditNode, getBlankNodeIds, getChoiceStates,
-  getDescendantIds, removeNode, toggleOutcomeSelection, traverse, updateNode,
+  getDescendantIds, getNodePath, removeNode, toggleOutcomeSelection, traverse, updateNode,
 } from '../builders/tree-builder.js';
 import { GHOST_ID, TreeView, findNodesByPaths } from '../builders/tree-renderer.js';
 import { TableView } from '../builders/table-renderer.js';
@@ -60,6 +60,8 @@ export class PlayScreen {
   constructor(root, opts) {
     this.root = root;
     this.opts = opts;
+    // レッスンモードで使うときの差し込み口（見出し・説明・操作ガイド・ボタン）。通常のトレーニングでは null
+    this.lesson = opts.lesson ?? null;
     this.run = opts.run;
     this.question = this.run.question;
     this.items = this.run.itemContext.itemsById;
@@ -94,8 +96,9 @@ export class PlayScreen {
     const mode = MODES[q.type];
     const diff = DIFFICULTIES[q.difficulty];
     const { session } = this.opts;
-    const index = session.currentQuestionIndex;
-    const total = session.questionIds.length;
+    const index = session?.currentQuestionIndex ?? 0;
+    const total = session?.questionIds.length ?? 1;
+    const lessonCard = this.lesson?.card ?? null;
 
     this.instructionEl = h('div', { class: 'instruction', 'aria-live': 'polite' });
     this.toolbarEl = h('div', { class: 'work-toolbar' });
@@ -106,10 +109,11 @@ export class PlayScreen {
     this.controlsEl = h('div', { class: 'play-controls' });
     this.actionsEl = h('div', { class: 'play-actions' });
 
-    this.playEl = h('div', { class: 'play' });
+    this.playEl = h('div', { class: `play${this.lesson ? ' play--lesson' : ''}` });
     this.root.append(this.playEl);
-    this.playEl.append(
-      h('header', { class: 'play-header' },
+    this.restoreEl = h('div', { class: 'play-header__restore' });
+    // レッスンでは、見出し（レッスン名・ページ番号・進捗）をレッスン側で作る
+    const header = this.lesson?.buildHeader?.({ restoreEl: this.restoreEl }) ?? h('header', { class: 'play-header' },
         h('button', {
           type: 'button', class: 'btn btn--ghost btn--icon play-header__back', 'aria-label': 'タイトルへ戻る', dataset: { action: 'quit' }, onClick: () => this.opts.onQuit(),
         }, '‹ もどる'),
@@ -118,22 +122,24 @@ export class PlayScreen {
             h('span', { 'aria-hidden': 'true' }, `${mode.icon} `),
             h('span', { class: 'play-header__mode-text', 'aria-hidden': 'true' }, mode.label)),
           h('span', { class: 'play-header__diff', 'aria-label': `難易度 ${diff.label}` }, `${diff.stars} ${diff.label}`)),
-        this.restoreEl = h('div', { class: 'play-header__restore' }),
+        this.restoreEl,
         h('div', { class: 'play-header__progress', 'aria-label': `${total}問中${index + 1}問目` },
           h('span', { class: 'play-header__count' }, h('strong', {}, String(index + 1)), ` / ${total}問`),
           h('span', { class: 'progress', 'aria-hidden': 'true' },
             h('span', { class: 'progress__bar', style: { width: `${((index + 1) / total) * 100}%` } }))),
         h('button', {
           type: 'button', class: 'btn btn--ghost btn--icon play-header__help', 'aria-label': 'あそびかた', onClick: () => openHelp(this.opts.screens),
-        }, '？')),
+        }, '？'));
+    this.playEl.append(
+      header,
       h('main', { class: 'play-body' },
         // 右側の列（問題文・説明・パネル・ヒント・テンキー・正解表示）は、まとめて1つのスクロール領域にする
         this.sideEl = h('div', { class: 'play-side' },
         h('div', { class: 'play-info' },
           this.qcardEl = h('section', { class: 'qcard', 'aria-labelledby': 'qcard-label' },
             h('div', { class: 'qcard__head' },
-              h('h1', { class: 'qcard__label', id: 'qcard-label', 'data-autofocus': '' }, `第${index + 1}問`,
-                q.comparisonRole ? h('span', { class: 'qcard__badge' }, q.comparisonRole === 'ordered' ? '比較問題 1/2：並べ方' : '比較問題 2/2：組み合わせ方') : null),
+              h('h1', { class: 'qcard__label', id: 'qcard-label', 'data-autofocus': '' }, lessonCard ? lessonCard.label : `第${index + 1}問`,
+                !lessonCard && q.comparisonRole ? h('span', { class: 'qcard__badge' }, q.comparisonRole === 'ordered' ? '比較問題 1/2：並べ方' : '比較問題 2/2：組み合わせ方') : null),
               h('button', {
                 type: 'button',
                 class: 'btn btn--ghost close-x qcard__close',
@@ -141,7 +147,10 @@ export class PlayScreen {
                 dataset: { action: 'question-close' },
                 onClick: () => this.setQuestionHidden(true),
               }, '×')),
-            h('p', { class: 'qcard__text' }, q.question),
+            // レッスン：ページの説明文（短い文を1〜3個）。問題文は必要なページだけ表示する
+            lessonCard ? (lessonCard.lines ?? []).map((line) => h('p', { class: 'qcard__lesson-text' }, line)) : null,
+            !lessonCard || lessonCard.showQuestion ? h('p', { class: `qcard__text${lessonCard ? ' qcard__text--sub' : ''}` }, q.question) : null,
+            lessonCard?.extra ?? null,
             // 玉・くじ・ルーレットなどの題材の図（静的な図）
             q.experimentConfig ? renderExperiment(q, { size: 'sm' }) : null),
           this.instructionEl),
@@ -192,11 +201,31 @@ export class PlayScreen {
     this.renderWorkspace();
     this.renderControls();
     this.renderActions();
+    // レッスン：操作の目標の確認と、操作ガイド（次に操作する場所の強調）を描き直す
+    this.lesson?.afterRender?.(this, 'all');
   }
 
   renderInstruction() {
     const type = this.stepType;
     const lines = [this.step.def.instruction];
+    // レッスン：いまの操作の指示（吹き出し）を、ステップの指示の代わりに表示する
+    const guide = this.lesson?.instruction?.(this) ?? null;
+    if (guide) {
+      clearElement(this.instructionEl);
+      this.instructionEl.hidden = false;
+      this.instructionEl.className = `instruction instruction--guide${guide.tone ? ` is-${guide.tone}` : ''}`;
+      this.renderHeaderRestore();
+      this.instructionEl.append(
+        h('span', { class: 'instruction__icon', 'aria-hidden': 'true' }, guide.tone === 'done' ? '✓' : '👉'),
+        h('div', { class: 'instruction__body' },
+          h('p', { class: 'instruction__main', dataset: { guideText: '' } }, guide.main),
+          guide.sub ? h('p', { class: 'instruction__sub instruction__sub--guide' }, guide.sub) : null,
+          guide.actions?.length ? h('div', { class: 'instruction__actions' }, guide.actions.map((a) => h('button', {
+            type: 'button', class: 'btn btn--small btn--secondary', dataset: { action: a.action }, onClick: a.onClick,
+          }, a.label))) : null));
+      return;
+    }
+    if (this.lesson) this.instructionEl.className = 'instruction';
     if (this.run.isEditable) {
       const mode = this.question.type === 'tree' ? this.treeMode() : this.tableMode();
       if (type === STEP_TYPES.BUILD_TREE && mode === 'free') {
@@ -361,6 +390,8 @@ export class PlayScreen {
     const updated = zoomControl();
     zoomEl.replaceWith(updated);
     zoomEl = updated;
+    // 倍率の変更・画面の大きさの変更で描き直したときも、操作ガイドを付け直す
+    this.lesson?.afterRender?.(this, 'workspace');
   }
 
   /** いまのステップが「反対の場合」に関するステップか（選ぶ・数える・確率） */
@@ -385,7 +416,11 @@ export class PlayScreen {
     const parts = [];
     const fb = this.ui.feedback;
     if (fb && !fb.hidden) parts.push(...[this.renderFeedbackCard(fb)].flat().filter(Boolean));
-    if (this.ui.notice) parts.push(h('div', { class: 'notice', role: 'status' }, this.ui.notice));
+    if (this.ui.notice) {
+      // レッスンの案内（誤操作のときの案内・できたことの声かけ）は色を変えて表示する
+      const tone = this.ui.noticeTone?.text === this.ui.notice ? this.ui.noticeTone.tone : null;
+      parts.push(h('div', { class: `notice${tone ? ` notice--${tone}` : ''}`, role: 'status' }, this.ui.notice));
+    }
     // 解答を入力・変更するパネル（カードの選択・テンキー）は、すべて画面下（操作ボタンの場所）に一時的に置く。
     // 表示中は「1つ戻す」「リセット」「ヒント」「答え合わせ」を隠し、「閉じる」で元のボタンに戻る（renderActions）
     const isCount = this.stepType === STEP_TYPES.COUNT_OUTCOMES;
@@ -488,7 +523,16 @@ export class PlayScreen {
     h('span', { class: 'btn__icon', 'aria-hidden': 'true' }, icon), h('span', { class: 'btn__text', 'aria-hidden': 'true' }, label));
 
     let primary;
-    if (editable) {
+    // レッスン：「答え合わせ」の代わりに「次へ」（ページを進める）を置くことがある
+    const lessonPrimary = this.lesson?.primaryAction?.(this) ?? null;
+    if (lessonPrimary) {
+      primary = btn(lessonPrimary.label, lessonPrimary.icon ?? '▶', {
+        class: `btn btn--primary ${lessonPrimary.className ?? 'action--next'}`,
+        disabled: Boolean(lessonPrimary.disabled) || this.ui.busy,
+        dataset: { action: lessonPrimary.action ?? 'lesson-next' },
+        onClick: () => lessonPrimary.onClick?.(),
+      });
+    } else if (editable) {
       primary = btn('答え合わせ', '✓', {
         class: 'btn btn--primary action--check', disabled: !avail.ok || this.ui.busy, dataset: { action: 'check' }, onClick: () => this.onCheck(),
       });
@@ -497,10 +541,11 @@ export class PlayScreen {
         class: 'btn btn--primary action--next', disabled: this.ui.busy, dataset: { action: 'next-question' }, onClick: () => this.opts.onNext(),
       });
     } else {
-      primary = btn('次へ', '▶', {
+      primary = btn(this.lesson ? '次のステップへ' : '次へ', '▶', {
         class: 'btn btn--primary action--next', disabled: this.ui.busy, dataset: { action: 'next-step' }, onClick: () => this.onNextStep(),
       });
     }
+    const leading = this.lesson?.leadingActions?.(this, btn) ?? [];
     clearElement(this.actionsEl);
     this.actionsEl.classList.toggle('has-panel', Boolean(this.footerPanel));
     if (this.footerPanel) {
@@ -509,9 +554,10 @@ export class PlayScreen {
       this.actionsEl.append(this.footerPanel);
       return;
     }
-    if (editable && !avail.ok) this.actionsEl.append(h('p', { class: 'play-actions__reason' }, avail.reason));
+    if (editable && !avail.ok && !lessonPrimary) this.actionsEl.append(h('p', { class: 'play-actions__reason' }, avail.reason));
     this.actionsEl.append(
-      h('div', { class: 'play-actions__row' },
+      h('div', { class: `play-actions__row${leading.length ? ' has-leading' : ''}` },
+        ...leading,
         btn('1つ戻す', '↶', {
           class: 'btn btn--tool', disabled: !editable || isCount || !run.canUndo(), dataset: { action: 'undo' }, onClick: () => this.onUndo(),
         }),
@@ -787,10 +833,16 @@ export class PlayScreen {
         labels: this.question.difficulty === 1 ? this.probabilityLabels() : null,
         onKey: (k) => this.onFractionKey(k),
         onField: (f) => { this.ui.fractionField = f; this.render(); },
-        onMode: (m) => { this.run.answer.probability = switchFractionMode(this.run.answer.probability, m); this.render(); },
+        onMode: (m) => {
+          if (!this.lessonAllows({ type: 'mode', mode: m })) return;
+          this.run.answer.probability = switchFractionMode(this.run.answer.probability, m);
+          this.render();
+        },
         onReduce: () => {
           if (!this.run.isEditable) return;
+          if (!this.lessonAllows({ type: 'reduce' })) return;
           this.run.answer.probability = reduceInput(this.run.answer.probability);
+          this.lessonNotify({ type: 'reduce' });
           this.render();
         },
       })),
@@ -861,8 +913,36 @@ export class PlayScreen {
     this.render();
   }
 
+  /**
+   * レッスン：操作の前に、いまのページで受け付ける操作か確かめる。受け付けないときは案内を表示して false。
+   * 通常のトレーニングでは常に true。
+   */
+  lessonAllows(event) {
+    if (!this.lesson?.beforeAction) return true;
+    const r = this.lesson.beforeAction(event, this);
+    if (!r || r.ok !== false) return true;
+    this.ui.notice = r.message ?? null;
+    this.ui.noticeTone = { tone: 'guide', text: this.ui.notice };
+    this.render();
+    return false;
+  }
+
+  /** レッスン：操作のあとに知らせる（目標の確認・できたことの声かけ） */
+  lessonNotify(event) {
+    const message = this.lesson?.afterAction?.(event, this);
+    if (message) {
+      this.ui.notice = message;
+      this.ui.noticeTone = { tone: 'good', text: message };
+    }
+  }
+
+  pathOf(nodeId) {
+    return getNodePath(this.run.answer.tree, nodeId);
+  }
+
   onPlusTap(id) {
     if (!this.run.isEditable || this.treeMode() !== 'free') return;
+    if (!this.lessonAllows({ type: 'plus', path: this.pathOf(id) })) return;
     const tree = this.run.answer.tree;
     const check = canAddChild(tree, id);
     this.ui.notice = check.ok ? null : ADD_BLOCK_REASONS[check.reason];
@@ -876,7 +956,11 @@ export class PlayScreen {
 
   onOutcomeTap(id) {
     if (!this.run.isEditable || this.treeMode() !== 'select') return;
+    const selected = this.run.answer.tree.selectedOutcomeNodeIds.includes(id);
+    if (!this.lessonAllows({ type: 'outcome', path: this.pathOf(id), selecting: !selected })) return;
+    this.ui.notice = null;
     this.run.mutate((a) => toggleOutcomeSelection(a.tree, id));
+    this.lessonNotify({ type: 'outcome', path: this.pathOf(id), selecting: !selected });
     this.render();
   }
 
@@ -906,6 +990,7 @@ export class PlayScreen {
     const now = performance.now();
     if (this.ui.lastChoice && this.ui.lastChoice.key === `${parentId}:${itemId}` && now - this.ui.lastChoice.time < 250) return;
     this.ui.lastChoice = { key: `${parentId}:${itemId}`, time: now };
+    if (!this.lessonAllows({ type: 'add', parentPath: this.pathOf(parentId), itemId })) return;
     let reason = null;
     this.run.mutate((a) => {
       const r = addNode(a.tree, parentId, itemId);
@@ -913,11 +998,14 @@ export class PlayScreen {
       return r.ok;
     });
     this.ui.notice = reason ? ADD_BLOCK_REASONS[reason] : null;
+    if (!reason) this.lessonNotify({ type: 'add', parentPath: this.pathOf(parentId), itemId });
     this.ui.scrollToId = GHOST_ID; // 次に追加される場所（空欄の枠）が見えるように
     this.render();
   }
 
   fillNode(nodeId, itemId) {
+    const parentPath = this.pathOf(this.run.answer.tree.nodes[nodeId].parentId);
+    if (!this.lessonAllows({ type: 'fill', parentPath, itemId })) return;
     this.run.mutate((a) => updateNode(a.tree, nodeId, itemId));
     // 次の空欄を自動選択
     const tree = this.run.answer.tree;
@@ -932,10 +1020,12 @@ export class PlayScreen {
       this.ui.scrollToId = next;
     }
     this.ui.notice = null;
+    this.lessonNotify({ type: 'fill', path: this.pathOf(nodeId), itemId });
     this.render();
   }
 
   changeNode(nodeId, itemId) {
+    if (!this.lessonAllows({ type: 'change', path: this.pathOf(nodeId), itemId })) return;
     this.run.mutate((a) => {
       if (a.tree.nodes[nodeId].itemId === itemId) return false;
       return updateNode(a.tree, nodeId, itemId);
@@ -945,6 +1035,8 @@ export class PlayScreen {
   }
 
   deleteNode(nodeId) {
+    const path = this.pathOf(nodeId);
+    if (!this.lessonAllows({ type: 'delete', path, nodeId })) return;
     let ok = false;
     this.run.mutate((a) => {
       ok = removeNode(a.tree, nodeId).ok;
@@ -952,6 +1044,7 @@ export class PlayScreen {
     });
     this.ui.activeNodeId = null;
     this.ui.notice = ok ? '削除しました。「1つ戻す」で元に戻せます。' : 'このノードは削除できません。';
+    if (ok) this.lessonNotify({ type: 'delete', path });
     this.render();
   }
 
@@ -984,14 +1077,20 @@ export class PlayScreen {
       this.ui.activeCellKey = key;
       this.ui.padValue = this.run.answer.table.cells[key].inputValue ?? '';
     } else if (mode === 'select') {
+      const cell = model.cells[key];
+      const selecting = !this.run.answer.table.cells[key].isSelected;
+      const event = { type: 'cell', key, row: cell.rowValue, column: cell.columnValue, selecting };
+      if (!this.lessonAllows(event)) return;
       const ok = this.run.mutate((a) => toggleCellSelection(model, a.table, key));
       if (!ok && model.cells[key].kind === CELL_KINDS.INVALID) this.ui.notice = '×のマスは選べません。';
+      if (ok) this.lessonNotify(event);
     }
     this.render();
   }
 
   /** 対角線のマスに×を付ける・消す（「1つ戻す」で取り消せる） */
   onDiagonalCross(on) {
+    if (!this.lessonAllows({ type: 'diagonal', on })) return;
     const model = this.run.model;
     this.run.mutate((a) => setDiagonalCross(model, a.table, on));
     this.ui.notice = null;
@@ -1092,6 +1191,7 @@ export class PlayScreen {
   onCheck() {
     const run = this.run;
     if (this.ui.busy || !run.isEditable) return;
+    if (!this.lessonAllows({ type: 'check' })) return;
     const avail = run.getCheckAvailability();
     if (!avail.ok) {
       this.ui.notice = avail.reason;
@@ -1105,6 +1205,7 @@ export class PlayScreen {
     const stepType = this.stepType;
     const result = run.check();
     if (!result) return;
+    this.lesson?.onCheck?.(result, this);
     if (result.isCorrect) {
       this.ui.busy = true;
       this.ui.hintOpen = false;

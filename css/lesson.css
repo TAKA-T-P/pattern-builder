@@ -1,0 +1,374 @@
+/* =========================================================
+   第4段階：レッスンモード（タイトルのボタン・レッスン一覧・レッスンのページ・操作ガイド・図解・完了画面）
+   phone.css より前に読み込み、スマートフォンの調整はこのファイルの最後にまとめる
+   ========================================================= */
+
+/* ---------- タイトル：レッスン・トレーニング（主要）、あそびかた（補助） ---------- */
+.title__main-menu { display: flex; flex-direction: column; gap: 12px; }
+.menu-card--lesson {
+  background: linear-gradient(135deg, #2563EB, #0EA5E9);
+  box-shadow: 0 5px 0 #1D4ED8, var(--shadow);
+}
+.menu-card--lesson:active { box-shadow: 0 3px 0 #1D4ED8; }
+.menu-card:disabled { opacity: 0.55; cursor: not-allowed; }
+.title__help { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 0 8px; }
+.title__help-desc { font-size: 0.8rem; font-weight: 500; color: var(--color-muted); }
+
+/* ---------- 設定画面：レッスンのおすすめ設定の案内 ---------- */
+.setup__notice {
+  padding: 10px 14px;
+  border-radius: var(--radius);
+  background: #EFF6FF;
+  border: 2px solid #BFDBFE;
+  color: #1E3A8A;
+}
+.setup__notice-title { font-weight: 800; }
+.setup__notice-line { margin-top: 4px; font-size: 0.9rem; }
+
+/* ---------- レッスン一覧 ---------- */
+.lessons { display: flex; flex-direction: column; min-height: 100dvh; }
+.lessons__body {
+  display: flex; flex-direction: column; gap: 16px;
+  width: min(880px, 100%); margin: 0 auto; padding: 14px 16px calc(24px + var(--safe-bottom));
+}
+.lessons__status {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px;
+  padding: 10px 14px; border-radius: var(--radius); background: var(--color-surface); border: 1px solid var(--color-border);
+}
+.lessons__course { font-weight: 800; color: var(--color-primary-dark); }
+.lessons__clear { font-weight: 700; }
+.lessons__clear strong { font-size: 1.3rem; color: var(--color-success-dark); }
+.lessons__done { color: var(--color-muted); font-size: 0.9rem; }
+.lessons__lead { color: var(--color-muted); font-size: 0.92rem; }
+.lessons__chapter-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; margin-bottom: 8px; font-size: 1.08rem; color: var(--color-heading); }
+.lessons__chapter-num { font-size: 0.78rem; font-weight: 900; letter-spacing: 0.08em; color: #fff; background: var(--color-primary); padding: 1px 8px; border-radius: 999px; }
+.lessons__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr)); gap: 10px; }
+.lesson-card {
+  position: relative;
+  display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px;
+  min-height: 84px; padding: 10px 12px; text-align: left; cursor: pointer;
+  border: 2px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-surface);
+  box-shadow: 0 3px 0 var(--color-border); color: var(--color-text); font: inherit;
+}
+.lesson-card:hover { border-color: var(--color-primary); }
+.lesson-card:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--color-border); }
+.lesson-card:focus-visible { outline: 3px solid var(--color-selected); outline-offset: 2px; }
+.lesson-card.is-cleared { border-color: #86EFAC; background: #F0FDF4; }
+.lesson-card.is-completed { border-color: #BFDBFE; }
+.lesson-card__icon { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 12px; background: var(--color-primary-soft); font-size: 1.5rem; }
+.lesson-card__body { display: flex; flex-direction: column; min-width: 0; }
+.lesson-card__code { font-size: 0.72rem; font-weight: 900; letter-spacing: 0.08em; color: var(--color-primary); }
+.lesson-card__title { font-weight: 800; font-size: 1.02rem; line-height: 1.35; color: var(--color-heading); }
+.lesson-card__summary { font-size: 0.85rem; color: var(--color-muted); }
+.lesson-card__time { font-size: 0.78rem; color: var(--color-muted); }
+.lesson-card__status { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; font-weight: 900; }
+.lesson-card__status:empty { display: none; }
+.lesson-card__status.is-cleared { background: var(--color-success); color: #fff; }
+.lesson-card__status.is-completed { background: #DBEAFE; color: #1D4ED8; font-size: 0.8rem; }
+
+/* ---------- レッスンのページ（説明・図解・選択・まとめ） ---------- */
+.lesson { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
+.lesson-header { grid-template-columns: auto minmax(0, 1fr) auto auto; }
+.lesson-header__title { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+.lesson-header__code { font-size: 0.72rem; font-weight: 900; letter-spacing: 0.08em; color: var(--color-primary); }
+.lesson-header__name { font-weight: 800; color: var(--color-heading); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lesson-body {
+  flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+  display: flex; flex-direction: column; gap: 12px;
+  width: min(1100px, 100%); margin: 0 auto; padding: 12px 14px 16px;
+}
+.lesson-content {
+  display: flex; flex-direction: column; gap: 10px;
+  padding: 14px 16px; border-radius: var(--radius-lg); background: var(--color-surface);
+  border: 2px solid var(--color-primary-light); box-shadow: var(--shadow-sm);
+}
+.lesson:not(.has-visual) .lesson-content { width: min(680px, 100%); margin: 0 auto; }
+.lesson-content__kicker { font-size: 0.75rem; font-weight: 900; letter-spacing: 0.08em; color: var(--color-primary); }
+.lesson-content__title { font-size: 1.25rem; color: var(--color-heading); }
+.lesson-text { line-height: 1.75; }
+.lesson-text--lead { font-size: 1.08rem; font-weight: 700; }
+.lesson-caption {
+  padding: 8px 12px; border-radius: var(--radius); background: #FFF7ED; border-left: 5px solid var(--color-hint);
+  font-weight: 700; color: #7C2D12; line-height: 1.6;
+}
+.lesson-caption[hidden] { display: none; }
+.lesson-meta { font-size: 0.85rem; color: var(--color-muted); }
+.lesson-goals { padding: 10px 12px; border-radius: var(--radius); background: var(--color-primary-soft); }
+.lesson-goals__title { font-weight: 800; color: var(--color-primary-dark); margin-bottom: 4px; }
+.lesson-goals__list { margin: 0; padding-left: 1.3em; line-height: 1.7; }
+.lesson-points { margin: 0; padding: 0; list-style: none; counter-reset: point; display: flex; flex-direction: column; gap: 8px; }
+.lesson-points__item {
+  counter-increment: point; position: relative; padding: 8px 12px 8px 42px; border-radius: var(--radius);
+  background: #F0FDF4; border: 1px solid #BBF7D0; font-weight: 700; line-height: 1.6;
+}
+.lesson-points__item::before {
+  content: counter(point); position: absolute; left: 10px; top: 8px; width: 24px; height: 24px; border-radius: 50%;
+  display: grid; place-items: center; background: var(--color-success); color: #fff; font-size: 0.85rem;
+}
+.lesson-visual {
+  display: flex; flex-direction: column; gap: 8px; min-width: 0;
+  padding: 10px; border-radius: var(--radius-lg); background: var(--color-surface); border: 1px solid var(--color-border);
+}
+.lesson-frames { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 8px; }
+.lesson-frames:empty { display: none; }
+.lesson-frames__count { font-size: 0.85rem; font-weight: 700; color: var(--color-muted); min-width: 3.2em; text-align: center; }
+.lesson-footer {
+  flex: none; display: flex; justify-content: space-between; gap: 10px;
+  padding: 8px 14px calc(8px + var(--safe-bottom)); background: rgba(255, 255, 255, 0.94); border-top: 1px solid var(--color-border);
+}
+.lesson-footer .btn { min-height: 48px; min-width: 120px; }
+.lesson-footer__next { flex: 0 1 260px; }
+
+/* 横向き・広い画面：左に図解、右に説明 */
+@media (min-width: 900px), (orientation: landscape) and (min-width: 560px) {
+  .lesson.has-visual .lesson-body {
+    display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(280px, 1fr); align-items: start;
+  }
+  .lesson.has-visual .lesson-visual { position: sticky; top: 0; }
+}
+
+/* 選択問題 */
+.lesson-choice { display: flex; flex-direction: column; gap: 12px; }
+.lesson-choice__q { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border-radius: var(--radius); background: var(--color-surface-alt); border: 1px solid var(--color-border); }
+.lesson-choice__num { font-size: 0.78rem; font-weight: 900; color: var(--color-primary); }
+.lesson-choice__prompt { font-weight: 800; line-height: 1.6; }
+.lesson-choice__options { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+.lesson-choice__option {
+  min-height: 48px; padding: 8px 12px; border-radius: var(--radius); border: 2px solid var(--color-border);
+  background: var(--color-surface); font: inherit; font-weight: 700; color: var(--color-text); cursor: pointer; text-align: center;
+}
+.lesson-choice__option:hover:not(:disabled) { border-color: var(--color-primary); }
+.lesson-choice__option.is-chosen { border-color: var(--color-selected); background: var(--color-selected-light); }
+.lesson-choice__option.is-answer { border-color: var(--color-success); background: var(--color-success-light); }
+.lesson-choice__option.is-wrong { border-color: #FDBA74; background: #FFF7ED; }
+.lesson-choice__option:disabled { cursor: default; opacity: 1; }
+.lesson-choice__feedback { padding: 8px 10px; border-radius: var(--radius-sm); font-weight: 700; line-height: 1.6; }
+.lesson-choice__feedback.is-correct { background: var(--color-success-light); color: var(--color-success-dark); }
+.lesson-choice__feedback.is-wrong { background: #FFF7ED; color: #9A3412; }
+.lesson-choice__feedback.is-predict { background: #EFF6FF; color: #1E40AF; }
+
+/* ---------- 操作体験（トレーニング画面にレッスンを差し込む） ---------- */
+.play--lesson .qcard { border-color: #BFDBFE; }
+.play--lesson .qcard__label { color: #1D4ED8; }
+.qcard__lesson-text { line-height: 1.65; }
+.qcard__lesson-text + .qcard__lesson-text { margin-top: 2px; }
+.qcard__text--sub { margin-top: 6px; font-size: 0.9rem; color: var(--color-muted); }
+/* 操作の指示（吹き出し） */
+.instruction--guide {
+  position: relative; border-left: 0; border: 2px solid #FDBA74; background: #FFF7ED;
+}
+.instruction--guide .instruction__icon { color: var(--color-hint-dark); }
+.instruction--guide .instruction__main { font-weight: 800; color: #7C2D12; }
+.instruction--guide.is-done { border-color: #86EFAC; background: #F0FDF4; }
+.instruction--guide.is-done .instruction__icon,
+.instruction--guide.is-done .instruction__main { color: var(--color-success-dark); }
+.instruction__sub--guide { display: block !important; font-size: 0.85rem; color: var(--color-muted); }
+.instruction__actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.notice--guide { background: #FFF7ED; border-color: #FDBA74; color: #7C2D12; font-weight: 700; }
+.notice--good { background: var(--color-success-light); border-color: #86EFAC; color: var(--color-success-dark); font-weight: 700; }
+/* 下の操作ボタン：前へ・もう一度・（1つ戻す・リセット・ヒント）・答え合わせ／次へ */
+.play--lesson .play-actions__row { display: flex; flex-wrap: nowrap; gap: 6px; }
+.play--lesson .play-actions__row > .btn--tool { flex: 0 1 72px; min-width: 44px; }
+.play--lesson .play-actions__row > .btn--primary { flex: 1 1 auto; min-width: 110px; }
+.play--lesson.is-page-done .play-actions__row > .btn--tool:not(.lesson-prev):not(.lesson-redo) { display: none; }
+
+/* ---------- 操作ガイド：オレンジ色の点線の枠（ゆるやかに点滅）と指さしアイコン ---------- */
+.guide-target:not(svg *) {
+  outline: 3px dashed var(--color-hint) !important;
+  outline-offset: 3px;
+  animation: guide-pulse 1.6s ease-in-out infinite;
+  position: relative;
+}
+button.guide-target::after,
+.tcell.guide-target::after {
+  content: "👆";
+  position: absolute; right: -10px; bottom: -18px; font-size: 1.1rem; line-height: 1;
+  pointer-events: none; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.25));
+}
+.guide-line:not(svg *) { background-color: #FFEDD5 !important; }
+.ptable__head.guide-line { color: #9A3412; box-shadow: inset 0 0 0 2px #FDBA74; }
+.guide-ref:not(svg *) { outline: 3px solid var(--color-hint) !important; outline-offset: 2px; }
+.guide-svg { pointer-events: none; }
+.guide-svg__ring { fill: none; stroke: var(--color-hint); stroke-width: 3; stroke-dasharray: 7 5; animation: guide-pulse 1.6s ease-in-out infinite; }
+.guide-svg--ref .guide-svg__ring { stroke-dasharray: none; }
+.guide-svg__hand { font-size: 18px; }
+@keyframes guide-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+
+/* ---------- 図解 ---------- */
+.lv { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.lv-pop { animation: lv-pop 0.4s ease-out both; }
+/* 新しく出てきた部分は不透明度だけを変える（SVG のノードは transform 属性で配置しているので、CSS の transform は使わない） */
+.lv-new { animation: lv-fade 0.5s ease-out both; }
+@keyframes lv-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes lv-pop { from { opacity: 0; transform: scale(0.85); } to { opacity: 1; transform: scale(1); } }
+
+.lv-items { display: flex; flex-direction: column; gap: 10px; padding: 6px; }
+.lv-items__label { font-size: 0.85rem; font-weight: 800; color: var(--color-primary-dark); margin-bottom: 4px; }
+.lv-items__list { display: flex; flex-wrap: wrap; gap: 8px; }
+.lv-chip { padding: 8px 14px; border-radius: 999px; background: var(--color-primary-soft); border: 2px solid var(--color-primary-light); font-weight: 800; }
+.lv-items--card .lv-chip { border-radius: 10px; min-width: 56px; min-height: 64px; display: grid; place-items: center; font-size: 1.5rem; background: #fff; border-color: var(--color-border); box-shadow: 0 3px 0 var(--color-border); }
+
+.lv-tree__viewport, .lv-table__viewport {
+  position: relative; overflow: auto; height: clamp(220px, 46dvh, 460px); border-radius: var(--radius); background: var(--color-surface-alt);
+}
+.lv-table__viewport { height: auto; max-height: clamp(220px, 52dvh, 520px); }
+
+.lv-link { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+.lv-link .lv-tree__viewport, .lv-link .lv-table__viewport { height: clamp(200px, 40dvh, 380px); }
+.lv-link__title { font-size: 0.85rem; font-weight: 800; color: var(--color-primary-dark); margin-bottom: 2px; }
+.lv-link__status { grid-column: 1 / -1; font-weight: 700; color: var(--color-selected-dark); min-height: 1.6em; }
+
+.lv-pair { display: flex; flex-direction: column; gap: 8px; align-items: center; padding: 10px; }
+.lv-pair__row { display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; }
+.lv-pair__box { padding: 12px 16px; border-radius: var(--radius); background: var(--color-surface-alt); border: 2px solid var(--color-border); font-weight: 800; line-height: 1.8; text-align: center; }
+.lv-pair__rel { font-size: 2.2rem; font-weight: 900; }
+.lv-pair__rel.is-diff { color: var(--color-error); }
+.lv-pair__rel.is-equal { color: var(--color-success); }
+.lv-pair__caption { font-weight: 700; color: var(--color-muted); text-align: center; }
+
+.lv-cards { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; padding: 8px; }
+.lv-card {
+  position: relative; display: grid; place-items: center; min-width: 64px; min-height: 64px; padding: 6px;
+  border-radius: 12px; background: #fff; border: 2px solid var(--color-border);
+}
+.lv-card.is-target { border-color: var(--color-selected); background: var(--color-selected-light); box-shadow: 0 0 0 3px #BFDBFE; }
+.lv-card.is-complement { border-color: #EA580C; background: #FFEDD5; box-shadow: 0 0 0 3px #FED7AA; }
+.lv-card__label { font-weight: 800; font-size: 1.05rem; }
+.lv-card__mark { position: absolute; top: -8px; right: -8px; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 0.75rem; font-weight: 900; color: #fff; background: var(--color-selected); }
+.lv-card__mark.is-complement { background: #EA580C; }
+.lv-cards--outcomes .lv-card { min-width: 76px; }
+.lv-die { width: 52px; height: 52px; }
+.lv-die__body { fill: #fff; stroke: #334155; stroke-width: 4; }
+.lv-die__pip { fill: #1F2937; }
+.lv-die__pip.is-red { fill: #DC2626; }
+
+.lv-frac { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 6px; }
+.lv-frac__bracket { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.lv-frac__tag { padding: 4px 10px; border-radius: 999px; font-weight: 800; font-size: 0.9rem; }
+.lv-frac__tag.is-den { background: #E0E7FF; color: #3730A3; }
+.lv-frac__tag.is-num { background: var(--color-selected-light); color: var(--color-selected-dark); }
+.lv-frac__result { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; font-weight: 800; }
+.lv-frac__fraction .frac__num.is-on { color: var(--color-selected-dark); }
+.lv-frac__fraction .frac__den.is-on { color: #3730A3; }
+.lv-frac__formula { flex-basis: 100%; text-align: center; color: var(--color-muted); font-size: 0.92rem; }
+
+.lv-bag { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 10px; padding: 6px; }
+.lv-bag__title { font-size: 0.8rem; font-weight: 800; color: var(--color-muted); margin-bottom: 4px; text-align: center; }
+.lv-bag__bag { min-height: 110px; justify-content: center; }
+.lv-bag__out { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; min-height: 110px; border: 2px dashed var(--color-border); border-radius: var(--radius); padding: 8px; }
+.lv-bag__empty { color: var(--color-subtle); font-size: 0.85rem; }
+.lv-ball { border: 0; font: inherit; }
+button.lv-ball { cursor: pointer; }
+.lv-ball.is-target { box-shadow: 0 0 0 4px #BFDBFE; }
+.lv-take { animation: lv-take 0.5s ease-out both; }
+.lv-return { animation: lv-return 0.6s ease-out both; }
+@keyframes lv-take { from { opacity: 0; transform: translateX(-30px) scale(0.8); } to { opacity: 1; transform: none; } }
+@keyframes lv-return { from { opacity: 0; transform: translateX(30px) scale(0.8); } to { opacity: 1; transform: none; } }
+
+.lv-linebox { padding: 6px; }
+.lv-line { width: 100%; max-width: 560px; display: block; margin: 0 auto; }
+.lv-line__axis { stroke: #334155; stroke-width: 2; }
+.lv-line__band { fill: #E0F2FE; }
+.lv-line__mark line { stroke: #EA580C; stroke-width: 3; }
+.lv-line__label { font-size: 13px; font-weight: 800; fill: #1F2937; }
+.lv-line__hint { font-size: 10px; fill: #64748B; }
+.lv-line__legend { margin: 6px 0 0; padding-left: 1.2em; font-size: 0.9rem; line-height: 1.7; }
+
+.lv-roulette-wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px; padding: 6px; }
+.lv-roulette .exp__wheel { width: 190px; height: 190px; }
+.lv-roulette .exp__wheel-label { font-size: 9px; }
+.lv-dim { opacity: 0.25; }
+.lv-roulette__counts { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.lv-roulette__count { display: flex; align-items: center; gap: 8px; padding: 4px 10px; border-radius: 999px; font-weight: 700; }
+.lv-roulette__count.is-on { background: var(--color-selected-light); }
+.lv-roulette__swatch { width: 16px; height: 16px; border-radius: 4px; }
+
+.lv-expr { display: flex; justify-content: center; padding: 10px; }
+.lv-expr__line { font-size: 1.1rem; font-weight: 800; }
+
+.lv-comp { display: flex; flex-direction: column; gap: 8px; }
+.lv-comp__legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.lv-comp__key { padding: 3px 10px; border-radius: 999px; font-weight: 800; font-size: 0.88rem; }
+.lv-comp__key.is-target { background: var(--color-selected-light); color: var(--color-selected-dark); }
+.lv-comp__key.is-complement { background: #FFEDD5; color: #9A3412; }
+
+.lv-compare__tabs { display: none; gap: 6px; justify-content: center; }
+.lv-compare__panels { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+.lv-compare .lv-tree__viewport { height: clamp(240px, 52dvh, 520px); }
+/* 幅の狭い画面では2つの樹形図を横に並べず、タブで切り替える */
+@media (max-width: 759px) {
+  .lv-compare__tabs { display: flex; }
+  .lv-compare__panels { grid-template-columns: minmax(0, 1fr); }
+  .lv-compare__panel:not(.is-active) { display: none; }
+  .lv-link { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ---------- レッスン完了画面 ---------- */
+.lesson-result {
+  display: flex; flex-direction: column; align-items: stretch; gap: 14px;
+  width: min(680px, 100%); margin: 0 auto; padding: calc(20px + var(--safe-top)) 16px calc(24px + var(--safe-bottom)); text-align: center;
+}
+.lesson-result__burst { display: flex; justify-content: center; gap: 10px; font-size: 2.2rem; color: #F59E0B; }
+.lesson-result:not(.is-cleared) .lesson-result__burst { color: var(--color-selected); }
+.lesson-result__star { animation: lesson-star 0.6s ease-out both; }
+@keyframes lesson-star { from { opacity: 0; transform: translateY(12px) scale(0.4) rotate(-30deg); } to { opacity: 1; transform: none; } }
+.lesson-result__title { font-size: clamp(1.7rem, 7vw, 2.4rem); font-weight: 900; letter-spacing: 0.04em; color: var(--color-primary-dark); white-space: nowrap; }
+.lesson-result.is-cleared .lesson-result__title { color: #B45309; }
+.lesson-result__name { font-weight: 800; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 10px; }
+.lesson-result__code { color: var(--color-primary); }
+.lesson-result__card { text-align: left; padding: 12px 14px; border-radius: var(--radius-lg); background: var(--color-surface); border: 2px solid var(--color-primary-light); }
+.lesson-result__heading { font-size: 1rem; margin-bottom: 6px; color: var(--color-primary-dark); }
+.lesson-result__points { margin: 0; padding-left: 1.3em; line-height: 1.75; }
+.lesson-result__facts { display: flex; flex-direction: column; gap: 4px; }
+.lesson-result__practice { font-weight: 800; color: var(--color-selected-dark); }
+.lesson-result__practice.is-cleared { color: var(--color-success-dark); }
+.lesson-result__status { font-weight: 700; }
+.lesson-result__note, .lesson-result__final { font-size: 0.9rem; color: var(--color-muted); }
+.lesson-result__actions { display: flex; flex-direction: column; gap: 10px; }
+.lesson-result__row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+/* ---------- 動きを減らす設定の端末 ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .lv-pop, .lv-new, .lv-take, .lv-return, .lesson-result__star { animation: none !important; }
+  .guide-target:not(svg *), .guide-svg__ring { animation: none !important; }
+}
+
+/* ---------- スマートフォン ---------- */
+@media (orientation: landscape) and (max-height: 500px), (orientation: portrait) and (max-width: 599px) {
+  .lesson-body { padding: 8px 10px 10px; gap: 8px; }
+  .lesson-content { padding: 10px 12px; gap: 6px; }
+  .lesson-content__title { font-size: 1.08rem; }
+  .lesson-text { line-height: 1.6; }
+  .lesson-footer { padding: 6px 10px calc(6px + var(--safe-bottom)); }
+  .lesson-footer .btn { min-height: 44px; min-width: 96px; }
+  .lesson-visual { padding: 6px; }
+  .lessons__body { gap: 12px; padding: 10px 12px calc(16px + var(--safe-bottom)); }
+  .lessons__grid { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .lesson-card { min-height: 72px; padding: 8px 10px; }
+  .lesson-card__icon { width: 40px; height: 40px; font-size: 1.3rem; }
+  .play--lesson .qcard__lesson-text { font-size: 0.92rem; }
+  .play--lesson .play-actions__row > .btn--tool { flex: 0 0 44px; }
+  .instruction--guide { padding: 6px 10px; }
+  .lv-card { min-width: 52px; min-height: 52px; }
+  .lv-die { width: 40px; height: 40px; }
+  .lv-tree__viewport { height: clamp(200px, 40dvh, 360px); }
+  .lv-bag { grid-template-columns: minmax(0, 1fr); }
+  .lv-bag__bag, .lv-bag__out { min-height: 72px; }
+  .title__main-menu { gap: 10px; }
+}
+/* スマートフォン縦向き：テンキーを開いていても操作の指示（吹き出し）は表示する */
+@media (orientation: portrait) and (max-width: 599px) {
+  .play.play--lesson.has-numpad .instruction--guide { display: flex; }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .lesson-header .lesson-header__name { font-size: 0.92rem; }
+  /* 右の列が狭いので、レッスンの操作体験では「リセット」を省略し（「1つ戻す」は使える）、ボタンを詰める */
+  .play--lesson .play-actions__row { gap: 4px; }
+  .play--lesson .play-actions__row > .btn--tool { flex: 0 0 40px; min-width: 40px; }
+  .play--lesson .play-actions__row > [data-action="reset"] { display: none; }
+  .play--lesson .play-actions__row > .btn--primary { min-width: 72px; }
+  .play--lesson.has-panel .qcard { display: none; }
+  .lv-tree__viewport, .lv-compare .lv-tree__viewport, .lv-link .lv-tree__viewport, .lv-link .lv-table__viewport { height: calc(100dvh - 170px); min-height: 150px; }
+  .lv-table__viewport { max-height: calc(100dvh - 160px); }
+  .title__main-menu .menu-card { min-height: 56px; padding: 8px 12px; }
+}

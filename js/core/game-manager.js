@@ -98,7 +98,8 @@ export class QuestionRun {
   }
 
   get isEditable() {
-    return !this.isStepResolved && this.completedAt === null;
+    // locked：レッスンの操作体験で、ページの目標を達成した後に図を固定する（通常のトレーニングでは使わない）
+    return !this.locked && !this.isStepResolved && this.completedAt === null;
   }
 
   get isComplete() {
@@ -253,6 +254,30 @@ export class QuestionRun {
   /** 正解を見る：正しい状態を表示し、その状態を次のステップへ引き継ぐ */
   revealSolution() {
     if (!this.canRevealSolution()) return false;
+    if (!this.fillSolution()) return false;
+    const step = this.step;
+    step.status = STEP_STATUS.REVEALED;
+    step.usedSolution = true;
+    step.finalCorrect = false;
+    this.history.clear();
+    return true;
+  }
+
+  /**
+   * いまのステップを正しい状態にして正解として扱う（レッスンで、説明のために前のステップを済ませた状態から始めるときに使う）。
+   * 生徒の成績には使わない（「正解を見る」とは別。誤答回数などは変えない）。
+   */
+  autoSolve() {
+    if (!this.isEditable) return false;
+    if (!this.fillSolution()) return false;
+    this.step.status = STEP_STATUS.CORRECT;
+    this.step.finalCorrect = true;
+    this.history.clear();
+    return true;
+  }
+
+  /** いまのステップの正しい状態を解答状態に書き込む（正解を見る・レッスンの準備で共通） */
+  fillSolution() {
     const step = this.step;
     const answer = this.answer;
     switch (step.type) {
@@ -298,10 +323,6 @@ export class QuestionRun {
       default:
         return false;
     }
-    step.status = STEP_STATUS.REVEALED;
-    step.usedSolution = true;
-    step.finalCorrect = false;
-    this.history.clear();
     return true;
   }
 

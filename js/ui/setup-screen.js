@@ -39,7 +39,9 @@ function fillPercent(value, max) {
   return max > 1 ? `${((value - 1) / (max - 1)) * 100}%` : '100%';
 }
 
-export function renderSetupScreen(container, { bank, settings, onBack, onStart }) {
+export function renderSetupScreen(container, {
+  bank, settings, onBack, onStart, notice = null,
+}) {
   const current = { ...DEFAULT_SETTINGS, ...settings };
   current.learningContent = resolveLearningContent(current);
   const comparisonText = bank.categories?.comparison?.description ?? '';
@@ -129,6 +131,10 @@ export function renderSetupScreen(container, { bank, settings, onBack, onStart }
     clearElement(body);
     // ネイティブの append は null を文字列「null」として追加するので、表示しない項目（null）を除く
     body.append(...[
+      // レッスンから来たとき：おすすめ設定であることと、出題できるように変えた内容を表示する
+      notice ? h('section', { class: 'setup__notice', role: 'note', dataset: { lessonNotice: '' } },
+        h('p', { class: 'setup__notice-title' }, notice.title),
+        ...(notice.lines ?? []).map((line) => h('p', { class: 'setup__notice-line' }, line))) : null,
       h('section', { class: 'setup__group', 'aria-labelledby': 'setup-count' },
         head('setup-count', '問題数',
           availability.atLeastMax ? `出題可能な問題：${availability.count}問以上` : `出題可能な問題：${availability.count}問`, 'setup__available'),

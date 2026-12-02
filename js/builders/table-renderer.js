@@ -91,7 +91,7 @@ export function buildTable(model, state, o = {}) {
   // 列見出し
   model.columns.forEach((c, i) => {
     grid.append(h('div', {
-      class: 'ptable__head ptable__head--col', role: 'columnheader', style: { gridColumn: String(i + 3), gridRow: '2' },
+      class: 'ptable__head ptable__head--col', role: 'columnheader', style: { gridColumn: String(i + 3), gridRow: '2' }, dataset: { colHead: c.id },
     }, c.label));
   });
 
@@ -101,6 +101,7 @@ export function buildTable(model, state, o = {}) {
       class: ['ptable__head', 'ptable__head--row', focusRow ? 'is-focus' : ''].join(' '),
       role: 'rowheader',
       style: { gridColumn: '2', gridRow: String(ri + 3) },
+      dataset: { rowHead: r.id },
     }, r.label));
     model.columns.forEach((c, ci) => {
       const key = `${r.id}:${c.id}`;
@@ -139,6 +140,7 @@ export function buildTable(model, state, o = {}) {
       else if (isBlank) labelParts.push('空欄');
       if (selected) labelParts.push('選択中');
 
+      // 生徒がタップしたマス（data-cell）とは別に、どのマスにも位置の目印（data-cell-key）を付ける（レッスンの操作ガイド用）
       const attrs = {
         class: classes.join(' '),
         style: { gridColumn: String(ci + 3), gridRow: String(ri + 3) },
@@ -147,9 +149,9 @@ export function buildTable(model, state, o = {}) {
       };
       const el = tappable
         ? h('button', {
-          ...attrs, type: 'button', dataset: { cell: key }, 'aria-pressed': mode === 'select' ? String(selected) : undefined,
+          ...attrs, type: 'button', dataset: { cell: key, cellKey: key }, 'aria-pressed': mode === 'select' ? String(selected) : undefined,
         }, content, selected ? h('span', { class: 'tcell__check', 'aria-hidden': 'true' }, '✓') : null)
-        : h('div', attrs, content, selected ? h('span', { class: 'tcell__check', 'aria-hidden': 'true' }, '✓') : null);
+        : h('div', { ...attrs, dataset: { cellKey: key } }, content, selected ? h('span', { class: 'tcell__check', 'aria-hidden': 'true' }, '✓') : null);
       grid.append(el);
     });
   });

@@ -45,3 +45,15 @@ export function loadJson(file) {
 
 export const loadCategories = () => loadJson('data/categories.json');
 export const loadPools = () => loadJson('data/item-pools.json');
+
+/** 出題管理（固定問題・カテゴリ・素材をそろえた QuestionBank） */
+export async function loadBank() {
+  const { QuestionBank } = await import('../js/core/question-manager.js');
+  return new QuestionBank(loadEveryQuestion(), { categories: loadCategories(), pools: loadPools() });
+}
+
+/** レッスンのデータとレッスン専用の問題（第4段階） */
+export async function loadLessonCatalog() {
+  const { createLessonCatalog } = await import('../js/lessons/lesson-data.js');
+  return createLessonCatalog(loadJson('data/lessons.json'), loadJson('data/lesson-questions.json'));
+}

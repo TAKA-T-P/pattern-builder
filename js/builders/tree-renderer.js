@@ -345,6 +345,8 @@ export class TreeView {
       const g = s('g', {
         class: classes.join(' '),
         transform: `translate(${p.x} ${p.y})`,
+        // 位置の目印（レッスンの操作ガイドで、ノードを経路から探すために使う）
+        'data-node': id,
         ...(tappable ? {
           dataset: { action: actionName, id },
           tabindex: 0,
@@ -385,6 +387,7 @@ export class TreeView {
       const g = s('g', {
         class: ['tree-result', selected ? 'is-selected' : '', tappable ? 'is-tappable' : '', o.hintNodeIds?.has(id) ? 'is-hint' : ''].join(' '),
         transform: `translate(${r.x} ${r.y})`,
+        'data-result': id,
         ...(tappable ? {
           dataset: { action: 'outcome', id },
           tabindex: 0,

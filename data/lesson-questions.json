@@ -1,0 +1,5085 @@
+[
+  {
+    "id": "lesson-01-menu",
+    "type": "tree",
+    "difficulty": 1,
+    "question": "食パン・クロワッサンの2種類のパンと、牛乳・ジュース・お茶の3種類の飲み物から、それぞれ1つずつ選びます。選び方は全部で何通りありますか。",
+    "outcomeNoun": "選び方",
+    "items": [
+      {
+        "id": "bread",
+        "label": "食パン",
+        "color": "#EF4444"
+      },
+      {
+        "id": "croissant",
+        "label": "クロワッサン",
+        "color": "#2563EB"
+      },
+      {
+        "id": "milk",
+        "label": "牛乳",
+        "color": "#16A34A"
+      },
+      {
+        "id": "juice",
+        "label": "ジュース",
+        "color": "#A855F7"
+      },
+      {
+        "id": "tea",
+        "label": "お茶",
+        "color": "#EA580C"
+      }
+    ],
+    "treeConfig": {
+      "depth": 2,
+      "levelLabels": [
+        "パン",
+        "飲み物"
+      ],
+      "editMode": "fill-blank",
+      "allowReuse": false,
+      "orderMatters": true,
+      "choicesByLevel": [
+        [
+          "bread",
+          "croissant"
+        ],
+        [
+          "milk",
+          "juice",
+          "tea"
+        ]
+      ],
+      "restrictInvalidChoices": true,
+      "restrictDuplicateSiblings": true,
+      "resultJoiner": "・",
+      "initialTree": [
+        {
+          "itemId": "bread",
+          "fixed": true,
+          "children": [
+            {
+              "itemId": "milk",
+              "fixed": true
+            },
+            {
+              "itemId": "juice",
+              "fixed": true
+            },
+            {
+              "itemId": "tea",
+              "fixed": true
+            }
+          ]
+        },
+        {
+          "itemId": "croissant",
+          "fixed": true,
+          "children": [
+            {
+              "itemId": "milk",
+              "fixed": true
+            },
+            {
+              "itemId": null,
+              "fixed": false
+            },
+            {
+              "itemId": null,
+              "fixed": false
+            }
+          ]
+        }
+      ]
+    },
+    "steps": [
+      {
+        "type": "build-tree",
+        "instruction": "樹形図の空欄（？）をタップして、入るものを選ぼう。",
+        "hints": [
+          {
+            "text": "パンを選んだあと、そこから選べる飲み物へ枝をのばすよ。"
+          },
+          {
+            "text": "どのパンからも、飲み物が3種類ずつ選べるね。"
+          }
+        ]
+      },
+      {
+        "type": "count-outcomes",
+        "countTarget": "all",
+        "instruction": "選び方は全部で何通りあるかな？",
+        "hints": [
+          {
+            "text": "樹形図の右はしにある結果を、すべて数えよう。"
+          },
+          {
+            "text": "パンごとに分けて数え、たし合わせよう。"
+          }
+        ]
+      }
+    ],
+    "correctOutcomes": [
+      [
+        "bread",
+        "milk"
+      ],
+      [
+        "bread",
+        "juice"
+      ],
+      [
+        "bread",
+        "tea"
+      ],
+      [
+        "croissant",
+        "milk"
+      ],
+      [
+        "croissant",
+        "juice"
+      ],
+      [
+        "croissant",
+        "tea"
+      ]
+    ],
+    "totalCount": 6,
+    "explanation": "パン2種類のそれぞれについて、飲み物が3種類ずつあるので、2×3＝6（通り）です。",
+    "category": "menu-choice",
+    "categoryGroup": "menu",
+    "source": "fixed",
+    "lessonOnly": true
+  },
+  {
+    "id": "lesson-01-practice",
+    "type": "tree",
+    "difficulty": 1,
+    "question": "クッキー・せんべい・チョコの3種類のお菓子と、牛乳・お茶の2種類の飲み物から、それぞれ1つずつ選びます。選び方は全部で何通りありますか。",
+    "outcomeNoun": "選び方",
+    "items": [
+      {
+        "id": "cookie",
+        "label": "クッキー",
+        "color": "#EF4444"
+      },
+      {
+        "id": "senbei",
+        "label": "せんべい",
+        "color": "#2563EB"
+      },
+      {
+        "id": "choco",
+        "label": "チョコ",
+        "color": "#16A34A"
+      },
+      {
+        "id": "milk",
+        "label": "牛乳",
+        "color": "#A855F7"
+      },
+      {
+        "id": "tea",
+        "label": "お茶",
+        "color": "#EA580C"
+      }
+    ],
+    "treeConfig": {
+      "depth": 2,
+      "levelLabels": [
+        "お菓子",
+        "飲み物"
+      ],
+      "editMode": "fill-blank",
+      "allowReuse": false,
+      "orderMatters": true,
+      "choicesByLevel": [
+        [
+          "cookie",
+          "senbei",
+          "choco"
+        ],
+        [
+          "milk",
+          "tea"
+        ]
+      ],
+      "restrictInvalidChoices": true,
+      "restrictDuplicateSiblings": true,
+      "resultJoiner": "・",
+      "initialTree": [
+        {
+          "itemId": "cookie",
+          "fixed": true,
+          "children": [
+            {
+              "itemId": "milk",
+              "fixed": true
+            },
+            {
+              "itemId": "tea",
+              "fixed": true
+            }
+          ]
+        },
+        {
+          "itemId": "senbei",
+          "fixed": true,
+          "children": [
+            {
+              "itemId": null,
+              "fixed": false
+            },
+            {
+              "itemId": "tea",
+              "fixed": true
+            }
+          ]
+        },
+        {
+          "itemId": "choco",
+          "fixed": true,
+          "children": [
+            {
+              "itemId": "milk",
+              "fixed": true
+            },
+            {
+              "itemId": null,
+              "fixed": false
+            }
+          ]
+        }
+      ]
+    },
+    "steps": [
+      {
+        "type": "build-tree",
+        "instruction": "樹形図の空欄（？）をタップして、入るものを選ぼう。",
+        "hints": [
+          {
+            "text": "お菓子を選んだあと、そこから選べる飲み物へ枝をのばすよ。"
+          },
+          {
+            "text": "どのお菓子からも、飲み物が2種類ずつ選べるね。"
+          }
+        ]
+      },
+      {
+        "type": "count-outcomes",
+        "countTarget": "all",
+        "instruction": "選び方は全部で何通りあるかな？",
+        "hints": [
+          {
+            "text": "樹形図の右はしにある結果を、すべて数えよう。"
+          },
+          {
+            "text": "お菓子ごとに分けて数え、たし合わせよう。"
+          }
+        ]
+      }
+    ],
+    "correctOutcomes": [
+      [
+        "cookie",
+        "milk"
+      ],
+      [
+        "cookie",
+        "tea"
+      ],
+      [
+        "senbei",
+        "milk"
+      ],
+      [
+        "senbei",
+        "tea"
+      ],
+      [
+        "choco",
+        "milk"
+      ],
+      [
+        "choco",
+        "tea"
+      ]
+    ],
+    "totalCount": 6,
+    "explanation": "お菓子3種類のそれぞれについて、飲み物が2種類ずつあるので、3×2＝6（通り）です。",
+    "category": "menu-choice",
+    "categoryGroup": "menu",
+    "source": "fixed",
+    "lessonOnly": true
+  },
+  {
+    "id": "lesson-02-cards",
+    "type": "tree",
+    "difficulty": 2,
+    "question": "A・B・Cの3枚のカードから2枚を取り出して、横一列に並べます。並べ方は全部で何通りありますか。",
+    "outcomeNoun": "並べ方",
+    "items": [
+      {
+        "id": "A",
+        "label": "A",
+        "color": "#EF4444"
+      },
+      {
+        "id": "B",
+        "label": "B",
+        "color": "#2563EB"
+      },
+      {
+        "id": "C",
+        "label": "C",
+        "color": "#16A34A"
+      }
+    ],
+    "treeConfig": {
+      "depth": 2,
+      "levelLabels": [
+        "1枚目",
+        "2枚目"
+      ],
+      "editMode": "free",
+      "allowReuse": false,
+      "orderMatters": true,
+      "choicesByLevel": [
+        [
+          "A",
+          "B",
+          "C"
+        ],
+        [
+          "A",
+          "B",
+          "C"
+        ]
+      ],
+      "restrictInvalidChoices": false,
+      "restrictDuplicateSiblings": false,
+      "resultJoiner": "",
+      "initialTree": []
+    },
+    "steps": [
+      {
+        "type": "build-tree",
+        "instruction": "スタートの右の「＋」から、樹形図を作ろう。",
+        "hints": [
+          {
+            "text": "同じカードは1枚しかないので、1本の枝に同じカードは1回しか出てこないよ。"
+          },
+          {
+            "text": "1枚目がAのとき、2枚目はB、Cだね。"
+          },
+          {
+            "text": "1枚目がAの枝はこうなるよ。",
+            "highlightPaths": [
+              [
+                "A",
+                "B"
+              ],
+              [
+                "A",
+                "C"
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "type": "count-outcomes",
+        "countTarget": "all",
+        "instruction": "並べ方は全部で何通りあるかな？",
+        "hints": [
+          {
+            "text": "樹形図の右はしにある結果を、すべて数えよう。"
+          },
+          {
+            "text": "1枚目ごとに分けて数え、たし合わせよう。"
+          }
+        ]
+      }
+    ],
+    "correctOutcomes": [
+      [
+        "A",
+        "B"
+      ],
+      [
+        "A",
+        "C"
+      ],
+      [
+        "B",
+        "A"
+      ],
+      [
+        "B",
+        "C"
+      ],
+      [
+        "C",
+        "A"
+      ],
+      [
+        "C",
+        "B"
+      ]
+    ],
+    "totalCount": 6,
+    "explanation": "1枚目は3通り、2枚目は1枚目で使ったもの以外の2通りなので、3×2＝6（通り）です。",
+    "category": "card-permutation",
+    "categoryGroup": "permutation",
+    "source": "fixed",
+    "lessonOnly": true
+  },
+  {
+    "id": "lesson-02-practice",
+    "type": "tree",
+    "difficulty": 2,
+    "question": "1・2・3・4の4枚の数字カードから2枚を使って、2けたの整数を作ります。2けたの整数は全部で何通りできますか。",
+    "outcomeNoun": "整数",
+    "items": [
+      {
+        "id": "1",
+        "label": "1",
+        "value": 1,
+        "color": "#0F766E"
+      },
+      {
+        "id": "2",
+        "label": "2",
+        "value": 2,
+        "color": "#0F766E"
+      },
+      {
+        "id": "3",
+        "label": "3",
+        "value": 3,
+        "color": "#0F766E"
+      },
+      {
+        "id": "4",
+        "label": "4",
+        "value": 4,
+        "color": "#0F766E"
+      }
+    ],
+    "treeConfig": {
+      "depth": 2,
+      "levelLabels": [
+        "十の位",
+        "一の位"
+      ],
+      "editMode": "free",
+      "allowReuse": false,
+      "orderMatters": true,
+      "choicesByLevel": [
+        [
+          "1",
+          "2",
+          "3",
+          "4"
+        ],
+        [
+          "1",
+          "2",
+          "3",
+          "4"
+        ]
+      ],
+      "restrictInvalidChoices": false,
+      "restrictDuplicateSiblings": false,
+      "resultJoiner": "",
+      "initialTree": [
+        {
+          "itemId": "1",
+          "fixed": true
+        },
+        {
+          "itemId": "2",
+          "fixed": true
+        },
+        {
+          "itemId": "3",
+          "fixed": true
+        },
+        {
+          "itemId": "4",
+          "fixed": true
+        }
+      ]
+    },
+    "steps": [
+      {
+        "type": "build-tree",
+        "instruction": "「＋」をタップして枝を追加し、樹形図を完成させよう。",
+        "hints": [
+          {
+            "text": "同じカードは1枚しかないので、1本の枝に同じカードは1回しか出てこないよ。"
+          },
+          {
+            "text": "十の位が1のとき、一の位は2、3、4だね。"
+          },
+          {
+            "text": "十の位が1の枝はこうなるよ。",
+            "highlightPaths": [
+              [
+                "1",
+                "2"
+              ],
+              [
+                "1",
+                "3"
+              ],
+              [
+                "1",
+                "4"
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "type": "count-outcomes",
+        "countTarget": "all",
+        "instruction": "整数は全部で何通りあるかな？",
+        "hints": [
+          {
+            "text": "樹形図の右はしにある結果を、すべて数えよう。"
+          },
+          {
+            "text": "十の位ごとに分けて数え、たし合わせよう。"
+          }
+        ]
+      }
+    ],
+    "correctOutcomes": [
+      [
+        "1",
+        "2"
+      ],
+      [
+        "1",
+        "3"
+      ],
+      [
+        "1",
+        "4"
+      ],
+      [
+        "2",
+        "1"
+      ],
+      [
+        "2",
+        "3"
+      ],
+      [
+        "2",
+        "4"
+      ],
+      [
+        "3",
+        "1"
+      ],
+      [
+        "3",
+        "2"
+      ],
+      [
+        "3",
+        "4"
+      ],
+      [
+        "4",
+        "1"
+      ],
+      [
+        "4",
+        "2"
+      ],
+      [
+        "4",
+        "3"
+      ]
+    ],
+    "totalCount": 12,
+    "explanation": "十の位は4通り、一の位は十の位で使ったもの以外の3通りなので、4×3＝12（通り）です。",
+    "category": "number-making",
+    "categoryGroup": "number",
+    "source": "fixed",
+    "lessonOnly": true
+  },
+  {
+    "id": "lesson-03-clothes",
+    "type": "table",
+    "difficulty": 1,
+    "question": "Tシャツ・パーカー・セーターの3種類の上着と、ジーンズ・短パンの2種類のズボンから、それぞれ1つずつ選びます。選び方は全部で何通りありますか。",
+    "tableConfig": {
+      "rows": [
+        "shirt",
+        "parka",
+        "sweater"
+      ],
+      "columns": [
+        "jeans",
+        "shorts"
+      ],
+      "rowTitle": "上着",
+      "columnTitle": "ズボン",
+      "cornerLabel": "",
+      "cellOperation": "pair",
+      "showCellValues": true,
+      "invalidCellPolicy": "none",
+      "showInvalidCells": true,
+      "orderMatters": true,
+      "pairJoiner": "・",
+      "blankCells": [
+        [
+          "shirt",
+          "shorts"
+        ],
+        [
+          "parka",
+          "shorts"
+        ]
+      ],
+      "fillInput": {
+        "choices": [
+          "Tシャツ・短パン",
+          "パーカー・短パン",
+          "セーター・ジーンズ",
+          "セーター・短パン"
+        ]
+      }
+    },
+    "steps": [
+      {
+        "type": "fill-table",
+        "instruction": "表の空欄をタップして、上着とズボンの組み合わせを入れよう。",
+        "hints": [
+          {
+            "text": "行（たて）が上着、列（横）がズボンを表しているよ。"
+          },
+          {
+            "text": "行の見出しと列の見出しを、そのまま組み合わせよう。"
+          }
+        ]
+      },
+      {
+        "type": "count-outcomes",
+        "countTarget": "all",
+        "instruction": "選び方は全部で何通りあるかな？",
+        "hints": [
+          {
+            "text": "表のマスを数えよう。"
+          },
+          {
+            "text": "行の数 × 列の数 で求めることもできるね。"
+          }
+        ]
+      }
+    ],
+    "totalCount": 6,
+    "explanation": "上着3種類のそれぞれについて、ズボンが2種類ずつあるので、3×2＝6（通り）です。",
+    "items": [
+      {
+        "id": "shirt",
+        "label": "Tシャツ",
+        "color": "#EF4444"
+      },
+      {
+        "id": "parka",
+        "label": "パーカー",
+        "color": "#2563EB"
+      },
+      {
+        "id": "sweater",
+        "label": "セーター",
+        "color": "#16A34A"
+      },
+      {
+        "id": "jeans",
+        "label": "ジーンズ",
+        "color": "#A855F7"
+      },
+      {
+        "id": "shorts",
+        "label": "短パン",
+        "color": "#EA580C"
+      }
+    ],
+    "outcomeNoun": "選び方",
+    "category": "menu-choice",
+    "categoryGroup": "menu",
+    "source": "fixed",
+    "lessonOnly": true
+  },
+  {
+    "id": "lesson-03-tree",
+    "type": "tree",
+    "difficulty": 2,
+    "question": "Tシャツ・パーカー・セーターの3種類の上着と、ジーンズ・短パンの2種類のズボンから、それぞれ1つずつ選びます。選び方は全部で何通りありますか。",
+    "outcomeNoun": "選び方",
+    "items": [
+      {
+        "id": "shirt",
+        "label": "Tシャツ",
+        "color": "#EF4444"
+      },
+      {
+        "id": "parka",
+        "label": "パーカー",
+        "color": "#2563EB"
+      },
+      {
+        "id": "sweater",
+        "label": "セーター",
+        "color": "#16A34A"
+      },
+      {
+        "id": "jeans",
+        "label": "ジーンズ",
+        "color": "#A855F7"
+      },
+      {
+        "id": "shorts",
+        "label": "短パン",
+        "color": "#EA580C"
+      }
+    ],
+    "treeConfig": {
+      "depth": 2,
+      "levelLabels": [
+        "上着",
+        "ズボン"
+      ],
+      "editMode": "free",
+      "allowReuse": false,
+      "orderMatters": true,
+      "choicesByLevel": [
+        [
+          "shirt",
+          "parka",
+          "sweater"
+        ],
+        [
+          "jeans",
+          "shorts"
+        ]
+      ],
+      "restrictInvalidChoices": false,
+      "restrictDuplicateSiblings": false,
+      "resultJoiner": "・",
+      "initialTree": [
+        {
+          "itemId": "shirt",
+          "fixed": true
+        },
+        {
+          "itemId": "parka",
+          "fixed": true
+        },
+        {
+          "itemId": "sweater",
+          "fixed": true
+        }
+      ]
+    },
+    "steps": [
+      {
+        "type": "build-tree",
+        "instruction": "樹形図の空欄（？）をタップして、入るものを選ぼう。",
+        "hints": [
+          {
+            "text": "上着を選んだあと、そこから選べるズボンへ枝をのばすよ。"
+          },
+          {
+            "text": "どの上着からも、ズボンが2種類ずつ選べるね。"
+          }
+        ]
+      },
+      {
+        "type": "count-outcomes",
+        "countTarget": "all",
+        "instruction": "選び方は全部で何通りあるかな？",
+        "hints": [
+          {
+            "text": "樹形図の右はしにある結果を、すべて数えよう。"
+          },
+          {
+            "text": "上着ごとに分けて数え、たし合わせよう。"
+          }
+        ]
+      }
+    ],
+    "correctOutcomes": [
+      [
+        "shirt",
+        "jeans"
+      ],
+      [
+        "shirt",
+        "shorts"
+      ],
+      [
+        "parka",
+        "jeans"
+      ],
+      [
+        "parka",
+        "shorts"
+      ],
+      [
+        "sweater",
+        "jeans"
+      ],
+      [
+        "sweater",
+        "shorts"
+      ]
+    ],
+    "totalCount": 6,
+    "explanation": "上着3種類のそれぞれについて、ズボンが2種類ずつあるので、3×2＝6（通り）です。",
+    "category": "menu-choice",
+    "categoryGroup": "menu",
+    "source": "fixed",
+    "lessonOnly": true
+  },
+  {
+    "id": "lesson-03-select",
+    "type": "table",
+    "difficulty": 3,
+    "question": "上着とズボンの組み合わせを、表のマスで探します。",
+    "tableConfig": {
+      "rows": [
+        "shirt",
+        "parka",
+        "sweater"
+      ],
+      "columns": [
+        "jeans",
+        "shorts"
+      ],
+      "rowTitle": "上着",
+      "columnTitle": "ズボン",
+      "cornerLabel": "",
+      "cellOperation": "pair",
+      "showCellValues": false,
+      "invalidCellPolicy": "none",
+      "showInvalidCells": false,
+      "orderMatters": true,
+      "pairJoiner": "・"
+    },
+    "steps": [
+      {
+        "type": "select-cells",
+        "instruction": "指定された組み合わせのマスを選ぼう。",
+        "hints": [
+          {
+            "text": "行の見出しで上着を、列の見出しでズボンを探そう。"
+          },
+          {
+            "text": "行と列が交わるマスだよ。"
+          }
+        ]
+      },
+      {
+        "type": "count-outcomes",
+        "countTarget": "target",
+        "instruction": "選んだマスは何個あるかな？",
+        "hints": [
+          {
+            "text": "選んだマスを数えよう。"
+          },
+          {
+            "text": "3個選んだね。"
+          }
+        ]
+      }
+    ],
+    "totalCount": 6,
+    "explanation": "行と列が交わるマスが、1つの組み合わせを表します。",
+    "items": [
+      {
+        "id": "shirt",
+        "label": "Tシャツ",
+        "color": "#EF4444"
+      },
+      {
+        "id": "parka",
+        "label": "パーカー",
+        "color": "#2563EB"
+      },
+      {
+        "id": "sweater",
+        "label": "セーター",
+        "color": "#16A34A"
+      },
+      {
+        "id": "jeans",
+        "label": "ジーンズ",
+        "color": "#A855F7"
+      },
+      {
+        "id": "shorts",
+        "label": "短パン",
+        "color": "#EA580C"
+      }
+    ],
+    "outcomeNoun": "選び方",
+    "condition": {
+      "logic": "or",
+      "conditions": [
+        {
+          "logic": "and",
+          "conditions": [
+            {
+              "operation": "itemAt",
+              "index": 0,
+              "comparison": "equal",
+              "value": "parka"
+            },
+            {
+              "operation": "itemAt",
+              "index": 1,
+              "comparison": "equal",
+              "value": "jeans"
+            }
+          ]
+        },
+        {
+          "logic": "and",
+          "conditions": [
+            {
+              "operation": "itemAt",
+              "index": 0,
+              "comparison": "equal",
+              "value": "sweater"
+            },
+            {
+              "operation": "itemAt",
+              "index": 1,
+              "comparison": "equal",
+              "value": "shorts"
+            }
+          ]
+        },
+        {
+          "logic": "and",
+          "conditions": [
+            {
+              "operation": "itemAt",
+              "index": 0,
+              "comparison": "equal",
+              "value": "shirt"
+            },
+            {
+              "operation": "itemAt",
+              "index": 1,
+              "comparison": "equal",
+              "value": "shorts"
+            }
+          ]
+        }
+      ]
+    },
+    "targetCount": 3,
+    "category": "menu-choice",
+    "categoryGroup": "menu",
+    "source": "fixed",
+    "lessonOnly": true
+  },
+  {
+    "id": "lesson-03-practice",
+    "type": "table",
+    "difficulty": 1,
+    "question": "食パン・メロンパン・クロワッサンの3種類のパンと、牛乳・ジュース・お茶の3種類の飲み物から、それぞれ1つずつ選びます。表を完成させて、選び方が全部で何通りあるか求めなさい。",
+    "tableConfig": {
+      "rows": [
+        "bread",
+        "melon",
+        "croissant"
+      ],
+      "columns": [
+        "milk",
+        "juice",
+        "tea"
+      ],
+      "rowTitle": "パン",
+      "columnTitle": "飲み物",
+      "cornerLabel": "",
+      "cellOperation": "pair",
+      "showCellValues": true,
+      "invalidCellPolicy": "none",
+      "showInvalidCells": true,
+      "orderMatters": true,
+      "pairJoiner": "・",
+      "blankCells": [
+        [
+          "melon",
+          "milk"
+        ],
+        [
+          "melon",
+          "juice"
+        ],
+        [
+          "croissant",
+          "juice"
+        ]
+      ],
+      "fillInput": {
+        "choices": [
+          "メロンパン・牛乳",
+          "メロンパン・ジュース",
+          "クロワッサン・ジュース",
+          "メロンパン・お茶",
+          "食パン・ジュース"
+        ]
+      }
+    },
+    "steps": [
+      {
+        "type": "fill-table",
+        "instruction": "表の空欄をタップして、パンと飲み物の組み合わせを入れよう。",
+        "hints": [
+          {
+            "text": "行（たて）がパン、列（横）が飲み物を表しているよ。"
+          },
+          {
+            "text": "行の見出しと列の見出しを、そのまま組み合わせよう。"
+          }
+        ]
+      },
+      {
+        "type": "count-outcomes",
+        "countTarget": "all",
+        "instruction": "選び方は全部で何通りあるかな？",
+        "hints": [
+          {
+            "text": "表のマスを数えよう。"
+          },
+          {
+            "text": "行の数 × 列の数 で求めることもできるね。"
+          }
+        ]
+      }
+    ],
+    "totalCount": 9,
+    "explanation": "パン3種類のそれぞれについて、飲み物が3種類ずつあるので、3×3＝9（通り）です。",
+    "items": [
+      {
+        "id": "bread",
+        "label": "食パン",
+        "color": "#EF4444"
+      },
+      {
+        "id": "melon",
+        "label": "メロンパン",
+        "color": "#2563EB"
+      },
+      {
+        "id": "croissant",
+        "label": "クロワッサン",
+        "color": "#16A34A"
+      },
+      {
+        "id": "milk",
+        "label": "牛乳",
+        "color": "#16A34A"
+      },
+      {
+        "id": "juice",
+        "label": "ジュース",
+        "color": "#A855F7"
+      },
+      {
+        "id": "tea",
+        "label": "お茶",
+        "color": "#EA580C"
+      }
+    ],
+    "outcomeNoun": "選び方",
+    "category": "menu-choice",
+    "categoryGroup": "menu",
+    "source": "fixed",
+    "lessonOnly": true
+  },
+  {
+    "id": "lesson-04-cards",
+    "type": "tree",
+    "difficulty": 2,
+    "question": "A・B・Cの3枚のカードから2枚を取り出して、横一列に並べます。並べ方は全部で何通りありますか。",
+    "outcomeNoun": "並べ方",
+    "items": [
+      {
+        "id": "A",
+        "label": "A",
+        "color": "#EF4444"
+      },
+      {
+        "id": "B",
+        "label": "B",
+        "color": "#2563EB"
+      },
+      {
+        "id": "C",
+        "label": "C",
+        "color": "#16A34A"
+      }
+    ],
+    "treeConfig": {
+      "depth": 2,
+      "levelLabels": [
+        "1枚目",
+        "2枚目"
+      ],
+      "editMode": "free",
+      "allowReuse": false,
+      "orderMatters": true,
+      "choicesByLevel": [
+        [
+          "A",
+          "B",
+          "C"
+        ],
+        [
+          "A",
+          "B",
+          "C"
+        ]
+      ],
+      "restrictInvalidChoices": false,
+      "restrictDuplicateSiblings": false,
+      "resultJoiner": "",
+      "initialTree": []
+    },
+    "steps": [
+      {
+        "type": "build-tree",
+        "instruction": "「＋」をタップして枝を追加し、樹形図を完成させよう。",
+        "hints": [
+          {
+            "text": "同じカードは1枚しかないので、1本の枝に同じカードは1回しか出てこないよ。"
+          },
+          {
+            "text": "1枚目がAのとき、2枚目はB、Cだね。"
+          },
+          {
+            "text": "1枚目がAの枝はこうなるよ。",
+            "highlightPaths": [
+              [
+                "A",
+                "B"
+              ],
+              [
+                "A",
+                "C"
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "type": "count-outcomes",
+        "countTarget": "all",
+        "instruction": "並べ方は全部で何通りあるかな？",
+        "hints": [
+          {
+            "text": "樹形図の右はしにある結果を、すべて数えよう。"
+          },
+          {
+            "text": "1枚目ごとに分けて数え、たし合わせよう。"
+          }
+        ]
+      }
+    ],
+    "correctOutcomes": [
+      [
+        "A",
+        "B"
+      ],
+      [
+        "A",
+        "C"
+      ],
+      [
+        "B",
+        "A"
+      ],
+      [
+        "B",
+        "C"
+      ],
+      [
+        "C",
+        "A"
+      ],
+      [
+        "C",
+        "B"
+      ]
+    ],
+    "totalCount": 6,
+    "explanation": "1枚目は3通り、2枚目は1枚目で使ったもの以外の2通りなので、3×2＝6（通り）です。",
+    "category": "card-permutation",
+    "categoryGroup": "permutation",
+    "source": "fixed",
+    "lessonOnly": true
+  },
+  {
+    "id": "lesson-04-table",
+    "type": "table",
+    "difficulty": 2,
+    "question": "A・B・Cの3枚のカードから2枚を取り出して、横一列に並べます。表を使って、並べ方を調べよう。",
+    "tableConfig": {
+      "rows": [
+        "A",
+        "B",
+        "C"
+      ],
+      "columns": [
+        "A",
+        "B",
+        "C"
+      ],
+      "rowTitle": "1枚目",
+      "columnTitle": "2枚目",
+      "cornerLabel": "",
+      "cellOperation": "pair",
+      "showCellValues": true,
+      "invalidCellPolicy": "diagonal",
+      "showInvalidCells": false,
+      "orderMatters": true,
+      "pairJoiner": ""
+    },
+    "steps": [
+      {
+        "type": "mark-valid-cells",
+        "instruction": "並べ方を表すマスをすべてタップして選ぼう。",
+        "hints": [
+          {
+            "text": "同じ人が2つの役割をすることはできないよ。"
+          },
+          {
+            "text": "左上から右下へのななめのマスは、同じ人どうしだね。"
+          }
+        ]
+      },
+      {
+        "type": "count-outcomes",
+        "countTarget": "all",
+        "instruction": "並べ方は全部で何通りあるかな？",
+        "hints": [
+          {
+            "text": "選んだマスの数を数えよう。"
+          },
+          {
+            "text": "1行ずつ数えて、たし合わせよう。"
+          }
+        ]
+      }
+    ],
+    "totalCount": 6,
+    "explanation": "AA・BB・CCのように同じカードを2回使う並べ方はないので、3×3＝9から3を引いて6通りです。",
+    "items": [
+      {
+        "id": "A",
+        "label": "A",
+        "color": "#EF4444"
+      },
+      {
+        "id": "B",
+        "label": "B",
+        "color": "#2563EB"
+      },
+      {
+        "id": "C",
+        "label": "C",
+        "color": "#16A34A"
+      }
+    ],
+    "outcomeNoun": "並べ方",
+    "category": "card-permutation",
+    "categoryGroup": "permutation",
+    "source": "fixed",
+    "lessonOnly": true
+  },
+  {
+    "id": "lesson-04-practice",
+    "type": "table",
+    "difficulty": 2,
+    "question": "Aさん・Bさん・Cさん・Dさんの4人から、委員長と副委員長を1人ずつ選びます。表を使って、選び方をすべて選び、全部で何通りあるか求めなさい。",
+    "tableConfig": {
+      "rows": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ],
+      "columns": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ],
+      "rowTitle": "委員長",
+      "columnTitle": "副委員長",
+      "cornerLabel": "",
+      "cellOperation": "pair",
+      "showCellValues": true,
+      "invalidCellPolicy": "diagonal",
+      "showInvalidCells": false,
+      "orderMatters": true,
+      "pairJoiner": ""
+    },
+    "steps": [
+      {
+        "type": "mark-valid-cells",
+        "instruction": "選び方を表すマスをすべてタップして選ぼう。",
+        "hints": [
+          {
+            "text": "同じ人が2つの役割をすることはできないよ。"
+          },
+          {
+            "text": "左上から右下へのななめのマスは、同じ人どうしだね。"
+          }
+        ]
+      },
+      {
+        "type": "count-outcomes",
+        "countTarget": "all",
+        "instruction": "選び方は全部で何通りあるかな？",
+        "hints": [
+          {
+            "text": "選んだマスの数を数えよう。"
+          },
+          {
+            "text": "1行ずつ数えて、たし合わせよう。"
+          }
+        ]
+      }
+    ],
+    "totalCount": 12,
+    "explanation": "同じ人が委員長と副委員長を両方することはできないので、4×4＝16から同じ人どうしの4を引いて12通りです。",
+    "items": [
+      {
+        "id": "A",
+        "label": "A",
+        "color": "#EF4444"
+      },
+      {
+        "id": "B",
+        "label": "B",
+        "color": "#2563EB"
+      },
+      {
+        "id": "C",
+        "label": "C",
+        "color": "#16A34A"
+      },
+      {
+        "id": "D",
+        "label": "D",
+        "color": "#A855F7"
+      }
+    ],
+    "outcomeNoun": "選び方",
+    "category": "role-assignment",
+    "categoryGroup": "people",
+    "source": "fixed",
+    "lessonOnly": true
+  },
+  {
+    "id": "lesson-05-roles",
+    "type": "table",
+    "difficulty": 2,
+    "question": "Aさん・Bさん・Cさん・Dさんの4人から、委員長と副委員長を1人ずつ選びます。選び方は全部で何通りありますか。",
+    "tableConfig": {
+      "rows": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ],
+      "columns": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ],
+      "rowTitle": "委員長",
+      "columnTitle": "副委員長",
+      "cornerLabel": "",
+      "cellOperation": "pair",
+      "showCellValues": true,
+      "invalidCellPolicy": "diagonal",
+      "showInvalidCells": true,
+      "orderMatters": true,
+      "pairJoiner": ""
+    },
+    "steps": [
+      {
+        "type": "mark-valid-cells",
+        "instruction": "選び方を表すマスをすべてタップして選ぼう。",
+        "hints": [
+          {
+            "text": "同じ人が2つの役割をすることはできないよ。"
+          },
+          {
+            "text": "左上から右下へのななめのマスは、同じ人どうしだね。"
+          }
+        ]
+      },
+      {
+        "type": "count-outcomes",
+        "countTarget": "all",
+        "instruction": "選び方は全部で何通りあるかな？",
+        "hints": [
+          {
+            "text": "選んだマスの数を数えよう。"
+          },
+          {
+            "text": "1行ずつ数えて、たし合わせよう。"
+          }
+        ]
+      }
+    ],
+    "totalCount": 12,
+    "explanation": "役割がちがうので、ABとBAは別の選び方です。4×3＝12（通り）です。",
+    "items": [
+      {
+        "id": "A",
+        "label": "A",
+        "color": "#EF4444"
+      },
+      {
+        "id": "B",
+        "label": "B",
+        "color": "#2563EB"
+      },
+      {
+        "id": "C",
+        "label": "C",
+        "color": "#16A34A"
+      },
+      {
+        "id": "D",
+        "label": "D",
+        "color": "#A855F7"
+      }
+    ],
+    "outcomeNoun": "選び方",
+    "category": "role-assignment",
+    "categoryGroup": "people",
+    "source": "fixed",
+    "lessonOnly": true
+  },
+  {
+    "id": "lesson-05-pairs",
+    "type": "table",
+    "difficulty": 2,
+    "question": "Aさん・Bさん・Cさん・Dさんの4人から、代表者を2人選びます。選び方は全部で何通りありますか。",
+    "tableConfig": {
+      "rows": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ],
+      "columns": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ],
+      "rowTitle": "1人目",
+      "columnTitle": "2人目",
+      "cornerLabel": "",
+      "cellOperation": "pair",
+      "showCellValues": true,
+      "invalidCellPolicy": "diagonal",
+      "showInvalidCells": true,
+      "orderMatters": false,
+      "pairJoiner": "",
+      "selectionRule": "any-orientation"
+    },
+    "steps": [
+      {
+        "type": "mark-valid-cells",
+        "instruction": "選び方を表すマスをすべてタップして選ぼう。",
+        "hints": [
+          {
+            "text": "選ぶ順番は関係ないので、ABとBAは同じ組み合わせだよ。"
+          },
+          {
+            "text": "同じ組み合わせのマスは、どちらか一方だけを選ぼう。"
+          }
+        ]
+      },
+      {
+        "type": "count-outcomes",
+        "countTarget": "all",
+        "instruction": "選び方は全部で何通りあるかな？",
+        "hints": [
+          {
+            "text": "選んだマスの数を数えよう。"
+          },
+          {
+            "text": "1行ずつ数えて、たし合わせよう。"
+          }
+        ]
+      }
+    ],
+    "totalCount": 6,
+    "explanation": "選ぶ順番は関係ないので、ABとBAは同じ組み合わせです。12通りの中に同じ組み合わせが2回ずつあるので、12÷2＝6（通り）です。",
+    "items": [
+      {
+        "id": "A",
+        "label": "A",
+        "color": "#EF4444"
+      },
+      {
+        "id": "B",
+        "label": "B",
+        "color": "#2563EB"
+      },
+      {
+        "id": "C",
+        "label": "C",
+        "color": "#16A34A"
+      },
+      {
+        "id": "D",
+        "label": "D",
+        "color": "#A855F7"
+      }
+    ],
+    "outcomeNoun": "選び方",
+    "category": "person-combination",
+    "categoryGroup": "combination",
+    "source": "fixed",
+    "lessonOnly": true
+  },
+  {
+    "id": "lesson-05-practice",
+    "type": "table",
+    "difficulty": 2,
+    "question": "Aさん・Bさん・Cさん・Dさん・Eさんの5人から、代表者を2人選びます。表を使って、同じ組み合わせを重ねずに選び、選び方が全部で何通りあるか求めなさい。",
+    "tableConfig": {
+      "rows": [
+        "A",
+        "B",
+        "C",
+        "D",
+        "E"
+      ],
+      "columns": [
+        "A",
+        "B",
+        "C",
+        "D",
+        "E"
+      ],
+      "rowTitle": "1人目",
+      "columnTitle": "2人目",
+      "cornerLabel": "",
+      "cellOperation": "pair",
+      "showCellValues": true,
+      "invalidCellPolicy": "diagonal",
+      "showInvalidCells": true,
+      "orderMatters": false,
+      "pairJoiner": "",
+      "selectionRule": "any-orientation"
+    },
+    "steps": [
+      {
+        "type": "mark-valid-cells",
+        "instruction": "選び方を表すマスをすべてタップして選ぼう。",
+        "hints": [
+          {
+            "text": "選ぶ順番は関係ないので、ABとBAは同じ組み合わせだよ。"
+          },
+          {
+            "text": "同じ組み合わせのマスは、どちらか一方だけを選ぼう。"
+          }
+        ]
+      },
+      {
+        "type": "count-outcomes",
+        "countTarget": "all",
+        "instruction": "選び方は全部で何通りあるかな？",
+        "hints": [
+          {
+            "text": "選んだマスの数を数えよう。"
+          },
+          {
+            "text": "1行ずつ数えて、たし合わせよう。"
+          }
+        ]
+      }
+    ],
+    "totalCount": 10,
+    "explanation": "順番を区別すると5×4＝20（通り）ですが、ABとBAのように同じ組み合わせを2回ずつ数えているので、20÷2＝10（通り）です。",
+    "items": [
+      {
+        "id": "A",
+        "label": "A",
+        "color": "#EF4444"
+      },
+      {
+        "id": "B",
+        "label": "B",
+        "color": "#2563EB"
+      },
+      {
+        "id": "C",
+        "label": "C",
+        "color": "#16A34A"
+      },
+      {
+        "id": "D",
+        "label": "D",
+        "color": "#A855F7"
+      },
+      {
+        "id": "E",
+        "label": "E",
+        "color": "#EA580C"
+      }
+    ],
+    "outcomeNoun": "選び方",
+    "category": "person-combination",
+    "categoryGroup": "combination",
+    "source": "fixed",
+    "lessonOnly": true
+  },
+  {
+    "id": "lesson-06-even",
+    "type": "tree",
+    "difficulty": 2,
+    "question": "1・2・3の3枚の数字カードから2枚を使って2けたの整数を作ります。偶数は何通りできますか。",
+    "outcomeNoun": "整数",
+    "items": [
+      {
+        "id": "1",
+        "label": "1",
+        "value": 1,
+        "color": "#0F766E"
+      },
+      {
+        "id": "2",
+        "label": "2",
+        "value": 2,
+        "color": "#0F766E"
+      },
+      {
+        "id": "3",
+        "label": "3",
+        "value": 3,
+        "color": "#0F766E"
+      }
+    ],
+    "treeConfig": {
+      "depth": 2,
+      "levelLabels": [
+        "十の位",
+        "一の位"
+      ],
+      "editMode": "free",
+      "allowReuse": false,
+      "orderMatters": true,
+      "choicesByLevel": [
+        [
+          "1",
+          "2",
+          "3"
+        ],
+        [
+          "1",
+          "2",
+          "3"
+        ]
+      ],
+      "restrictInvalidChoices": false,
+      "restrictDuplicateSiblings": false,
+      "resultJoiner": "",
+      "initialTree": [
+        {
+          "itemId": "1",
+          "fixed": true
+        },
+        {
+          "itemId": "2",
+          "fixed": true
+        },
+        {
+          "itemId": "3",
+          "fixed": true
+        }
+      ]
+    },
+    "steps": [
+      {
+        "type": "build-tree",
+        "instruction": "「＋」をタップして枝を追加し、樹形図を完成させよう。",
+        "hints": [
+          {
+            "text": "同じカードは2回使えないよ。"
+          },
+          {
+            "text": "十の位が1のとき、一の位は2か3だね。"
+          }
+        ]
+      },
+      {
+        "type": "select-outcomes",
+        "instruction": "偶数になる結果をすべてタップして選ぼう。",
+        "hints": [
+          {
+            "text": "偶数かどうかは、一の位の数字を見ると分かるよ。"
+          },
+          {
+            "text": "一の位が2の整数を探そう。"
+          },
+          {
+            "text": "例えば、12は偶数だね。",
+            "highlightPaths": [
+              [
+                "1",
+                "2"
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "type": "count-outcomes",
+        "countTarget": "target",
+        "instruction": "偶数は何通りあるかな？",
+        "hints": [
+          {
+            "text": "選んだ結果を数えよう。"
+          },
+          {
+            "text": "十の位ごとに分けて数えよう。"
+          }
+        ]
+      }
+    ],
+    "correctOutcomes": [
+      [
+        "1",
+        "2"
+      ],
+      [
+        "1",
+        "3"
+      ],
+      [
+        "2",
+        "1"
+      ],
+      [
+        "2",
+        "3"
+      ],
+      [
+        "3",
+        "1"
+      ],
+      [
+        "3",
+        "2"
+      ]
+    ],
+    "totalCount": 6,
+    "explanation": "できる整数は12、13、21、23、31、32の6通りです。偶数は一の位が2の12、32の2通りです。",
+    "condition": {
+      "operation": "number",
+      "comparison": "isEven"
+    },
+    "targetOutcomes": [
+      [
+        "1",
+        "2"
+      ],
+      [
+        "3",
+        "2"
+      ]
+    ],
+    "targetCount": 2,
+    "category": "number-making",
+    "categoryGroup": "number",
+    "source": "fixed",
+    "lessonOnly": true
+  },
+  {
+    "id": "lesson-06-zero",
+    "type": "table",
+    "difficulty": 2,
+    "question": "0・1・2・3の4枚の数字カードから2枚を使って、2けたの整数を作ります。",
+    "tableConfig": {
+      "rows": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "columns": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "rowTitle": "十の位",
+      "columnTitle": "一の位",
+      "cornerLabel": "",
+      "cellOperation": "number",
+      "showCellValues": true,
+      "invalidCellPolicy": "diagonal",
+      "showInvalidCells": false,
+      "orderMatters": true,
+      "invalidCellRules": [
+        {
+          "axis": "row",
+          "disallowValues": [
+            0
+          ]
+        }
+      ]
+    },
+    "steps": [
+      {
+        "type": "mark-valid-cells",
+        "instruction": "2けたの整数になるマスをすべて選ぼう。",
+        "hints": [
+          {
+            "text": "十の位が0の数（01・02・03）は、2けたの整数ではないよ。"
+          },
+          {
+            "text": "同じカードを2回使うマス（11・22・33など）も作れないね。"
+          }
+        ]
+      },
+      {
+        "type": "count-outcomes",
+        "countTarget": "all",
+        "instruction": "2けたの整数は全部で何通りあるかな？",
+        "hints": [
+          {
+            "text": "選んだマスを数えよう。"
+          },
+          {
+            "text": "1行ずつ数えよう。"
+          }
+        ]
+      }
+    ],
+    "totalCount": 9,
+    "explanation": "十の位に0は使えず、同じカードも2回使えないので、できる2けたの整数は9通りです。",
+    "outcomeNoun": "整数",
+    "category": "number-making",
+    "categoryGroup": "number",
+    "source": "fixed",
+    "lessonOnly": true
+  },
+  {
+    "id": "lesson-06-practice",
+    "type": "table",
+    "difficulty": 2,
+    "question": "0・1・2・3の4枚の数字カードから異なる2枚を使って2けたの整数を作ります。偶数になるものをすべて選び、偶数は何通りできるか求めなさい。",
+    "tableConfig": {
+      "rows": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "columns": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "rowTitle": "十の位",
+      "columnTitle": "一の位",
+      "cornerLabel": "",
+      "cellOperation": "number",
+      "showCellValues": true,
+      "invalidCellPolicy": "diagonal",
+      "showInvalidCells": true,
+      "orderMatters": true,
+      "invalidCellRules": [
+        {
+          "axis": "row",
+          "disallowValues": [
+            0
+          ]
+        }
+      ]
+    },
+    "steps": [
+      {
+        "type": "select-cells",
+        "instruction": "偶数になるマスをすべてタップして選ぼう。",
+        "hints": [
+          {
+            "text": "偶数かどうかは、一の位の数字で決まるよ。"
+          },
+          {
+            "text": "一の位が0か2のマスを探そう。"
+          },
+          {
+            "text": "10も偶数だね。一の位が0の数は偶数だよ。"
+          }
+        ]
+      },
+      {
+        "type": "count-outcomes",
+        "countTarget": "target",
+        "instruction": "偶数は何通りあるかな？",
+        "hints": [
+          {
+            "text": "選んだマスを数えよう。"
+          },
+          {
+            "text": "1行ずつ数えよう。"
+          }
+        ]
+      }
+    ],
+    "totalCount": 9,
+    "explanation": "できる2けたの整数は9通りです。そのうち偶数は、一の位が0か2の10、12、20、30、32の5通りです。",
+    "outcomeNoun": "整数",
+    "condition": {
+      "operation": "number",
+      "comparison": "isEven"
+    },
+    "targetCount": 5,
+    "category": "number-making",
+    "categoryGroup": "number",
+    "source": "fixed",
+    "lessonOnly": true
+  },
+  {
+    "id": "lesson-07-three",
+    "type": "tree",
+    "difficulty": 1,
+    "question": "1個のサイコロを1回投げます。3の目が出る確率を求めなさい。ただし、どの目が出ることも同様に確からしいものとします。",
+    "outcomeNoun": "目の出方",
+    "items": [
+      {
+        "id": "1",
+        "label": "1",
+        "value": 1,
+        "color": "#0F766E"
+      },
+      {
+        "id": "2",
+        "label": "2",
+        "value": 2,
+        "color": "#0F766E"
+      },
+      {
+        "id": "3",
+        "label": "3",
+        "value": 3,
+        "color": "#0F766E"
+      },
+      {
+        "id": "4",
+        "label": "4",
+        "value": 4,
+        "color": "#0F766E"
+      },
+      {
+        "id": "5",
+        "label": "5",
+        "value": 5,
+        "color": "#0F766E"
+      },
+      {
+        "id": "6",
+        "label": "6",
+        "value": 6,
+        "color": "#0F766E"
+      }
+    ],
+    "treeConfig": {
+      "depth": 1,
+      "levelLabels": [
+        "出る目"
+      ],
+      "editMode": "fill-blank",
+      "allowReuse": true,
+      "orderMatters": true,
+      "choicesByLevel": [
+        [
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "6"
+        ]
+      ],
+      "restrictInvalidChoices": true,
+      "restrictDuplicateSiblings": true,
+      "resultJoiner": "",
+      "initialTree": [
+        {
+          "itemId": "1",
+          "fixed": true
+        },
+        {
+          "itemId": "2",
+          "fixed": true
+        },
+        {
+          "itemId": "3",
+          "fixed": true
+        },
+        {
+          "itemId": null,
+          "fixed": false
+        },
+        {
+          "itemId": "5",
+          "fixed": true
+        },
+        {
+          "itemId": null,
+          "fixed": false
+        }
+      ]
+    },
+    "steps": [
+      {
+        "type": "build-tree",
+        "instruction": "樹形図の空欄（？）をタップして、入るものを選ぼう。",
+        "hints": [
+          {
+            "text": "出る目に出るものを、1つずつすべて枝にしよう。"
+          },
+          {
+            "text": "全部で6つ（1、2、3、4、5、6）あるね。"
+          },
+          {
+            "text": "例えば、このような枝になるよ。",
+            "highlightPaths": [
+              [
+                "1"
+              ],
+              [
+                "2"
+              ],
+              [
+                "3"
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "type": "select-outcomes",
+        "instruction": "3の目が出る結果をすべてタップして選ぼう。",
+        "hints": [
+          {
+            "text": "3の目の結果を探そう。"
+          },
+          {
+            "text": "3の目は1つだけだね。"
+          },
+          {
+            "text": "例えば、3は条件に合うね。",
+            "highlightPaths": [
+              [
+                "3"
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "type": "calculate-probability",
+        "probabilityTarget": "target",
+        "instruction": "3の目が出る確率を求めよう。約分できるときは約分しよう。",
+        "hints": [
+          {
+            "text": "確率は、条件に合う場合の数を、すべての場合の数で割って求めるよ。樹形図や表で、それぞれの数を数えよう。"
+          },
+          {
+            "text": "すべての場合は6通りで、3の目が出る場合は1通りだったね。どちらが分子になり、どちらが分母になるかな？"
+          },
+          {
+            "text": "1/6という分数になるね。これ以上約分できるか確かめよう。",
+            "expression": [
+              {
+                "numerator": 1,
+                "denominator": 6
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "correctOutcomes": [
+      [
+        "1"
+      ],
+      [
+        "2"
+      ],
+      [
+        "3"
+      ],
+      [
+        "4"
+      ],
+      [
+        "5"
+      ],
+      [
+        "6"
+      ]
+    ],
+    "totalCount": 6,
+    "explanation": "目の出方は1〜6の6通りです。3の目が出るのは、3の1通りです。それぞれの場合が同様に確からしいので、求める確率は 1/6 です。",
+    "condition": {
+      "operation": "sum",
+      "comparison": "equal",
+      "value": 3
+    },
+    "targetOutcomes": [
+      [
+        "3"
+      ]
+    ],
+    "targetCount": 1,
+    "learningContent": "probability",
+    "correctProbability": {
+      "numerator": 1,
+      "denominator": 6
+    },
+    "probabilityConfig": {
+      "requireReduced": true,
+      "allowExtremeProbability": false
+    },
+    "sampleSpaceModel": {
+      "kind": "equiprobable",
+      "basis": "それぞれの場合が同様に確からしい"
+    },
+    "category": "dice-single",
+    "categoryGroup": "dice",
+    "source": "fixed",
+    "lessonOnly": true
+  },
+  {
+    "id": "lesson-07-practice",
+    "type": "tree",
+    "difficulty": 1,
+    "question": "1個のサイコロを1回投げます。偶数の目が出る確率を求めなさい。ただし、どの目が出ることも同様に確からしいものとします。",
+    "outcomeNoun": "目の出方",
+    "items": [
+      {
+        "id": "1",
+        "label": "1",
+        "value": 1,
+        "color": "#0F766E"
+      },
+      {
+        "id": "2",
+        "label": "2",
+        "value": 2,
+        "color": "#0F766E"
+      },
+      {
+        "id": "3",
+        "label": "3",
+        "value": 3,
+        "color": "#0F766E"
+      },
+      {
+        "id": "4",
+        "label": "4",
+        "value": 4,
+        "color": "#0F766E"
+      },
+      {
+        "id": "5",
+        "label": "5",
+        "value": 5,
+        "color": "#0F766E"
+      },
+      {
+        "id": "6",
+        "label": "6",
+        "value": 6,
+        "color": "#0F766E"
+      }
+    ],
+    "treeConfig": {
+      "depth": 1,
+      "levelLabels": [
+        "出る目"
+      ],
+      "editMode": "fill-blank",
+      "allowReuse": true,
+      "orderMatters": true,
+      "choicesByLevel": [
+        [
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "6"
+        ]
+      ],
+      "restrictInvalidChoices": true,
+      "restrictDuplicateSiblings": true,
+      "resultJoiner": "",
+      "initialTree": [
+        {
+          "itemId": "1",
+          "fixed": true
+        },
+        {
+          "itemId": "2",
+          "fixed": true
+        },
+        {
+          "itemId": null,
+          "fixed": false
+        },
+        {
+          "itemId": null,
+          "fixed": false
+        },
+        {
+          "itemId": "5",
+          "fixed": true
+        },
+        {
+          "itemId": "6",
+          "fixed": true
+        }
+      ]
+    },
+    "steps": [
+      {
+        "type": "build-tree",
+        "instruction": "樹形図の空欄（？）をタップして、入るものを選ぼう。",
+        "hints": [
+          {
+            "text": "出る目に出るものを、1つずつすべて枝にしよう。"
+          },
+          {
+            "text": "全部で6つ（1、2、3、4、5、6）あるね。"
+          },
+          {
+            "text": "例えば、このような枝になるよ。",
+            "highlightPaths": [
+              [
+                "1"
+              ],
+              [
+                "2"
+              ],
+              [
+                "3"
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "type": "select-outcomes",
+        "instruction": "偶数の目が出る結果をすべてタップして選ぼう。",
+        "hints": [
+          {
+            "text": "偶数の目は、2・4・6だよ。"
+          },
+          {
+            "text": "偶数の目の結果をすべて選ぼう。"
+          },
+          {
+            "text": "例えば、2や4は条件に合うね。",
+            "highlightPaths": [
+              [
+                "2"
+              ],
+              [
+                "4"
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "type": "calculate-probability",
+        "probabilityTarget": "target",
+        "instruction": "偶数の目が出る確率を求めよう。約分できるときは約分しよう。",
+        "hints": [
+          {
+            "text": "確率は、条件に合う場合の数を、すべての場合の数で割って求めるよ。樹形図や表で、それぞれの数を数えよう。"
+          },
+          {
+            "text": "すべての場合は6通りで、偶数の目が出る場合は3通りだったね。どちらが分子になり、どちらが分母になるかな？"
+          },
+          {
+            "text": "3/6という分数になるね。分子と分母を同じ数で割って、約分してみよう。",
+            "expression": [
+              {
+                "numerator": 3,
+                "denominator": 6
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "correctOutcomes": [
+      [
+        "1"
+      ],
+      [
+        "2"
+      ],
+      [
+        "3"
+      ],
+      [
+        "4"
+      ],
+      [
+        "5"
+      ],
+      [
+        "6"
+      ]
+    ],
+    "totalCount": 6,
+    "explanation": "目の出方は1〜6の6通りです。偶数の目が出るのは、2、4、6の3通りです。それぞれの場合が同様に確からしいので、求める確率は 3/6＝1/2 です。",
+    "condition": {
+      "operation": "sum",
+      "comparison": "isEven"
+    },
+    "targetOutcomes": [
+      [
+        "2"
+      ],
+      [
+        "4"
+      ],
+      [
+        "6"
+      ]
+    ],
+    "targetCount": 3,
+    "learningContent": "probability",
+    "correctProbability": {
+      "numerator": 1,
+      "denominator": 2
+    },
+    "probabilityConfig": {
+      "requireReduced": true,
+      "allowExtremeProbability": false
+    },
+    "sampleSpaceModel": {
+      "kind": "equiprobable",
+      "basis": "それぞれの場合が同様に確からしい"
+    },
+    "category": "dice-single",
+    "categoryGroup": "dice",
+    "source": "fixed",
+    "lessonOnly": true
+  },
+  {
+    "id": "lesson-08-sum7",
+    "type": "table",
+    "difficulty": 1,
+    "question": "大小2個のサイコロを同時に投げます。出る目の和が7になる確率を求めなさい。ただし、どの目が出ることも同様に確からしいものとします。",
+    "tableConfig": {
+      "rows": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "columns": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "rowTitle": "大きいサイコロ",
+      "columnTitle": "小さいサイコロ",
+      "cornerLabel": "",
+      "cellOperation": "sum",
+      "showCellValues": true,
+      "invalidCellPolicy": "none",
+      "showInvalidCells": true,
+      "orderMatters": true
+    },
+    "steps": [
+      {
+        "type": "select-cells",
+        "instruction": "出る目の和が7になるマスをすべてタップして選ぼう。",
+        "hints": [
+          {
+            "text": "和が7になるマスを探そう。"
+          },
+          {
+            "text": "和が同じマスは、ななめに並んでいるね。"
+          },
+          {
+            "text": "例えば、このマスは条件に合うね。",
+            "highlightCells": [
+              [
+                1,
+                6
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "type": "calculate-probability",
+        "probabilityTarget": "target",
+        "instruction": "出る目の和が7になる確率を求めよう。約分できるときは約分しよう。",
+        "hints": [
+          {
+            "text": "確率は、条件に合う場合の数を、すべての場合の数で割って求めるよ。樹形図や表で、それぞれの数を数えよう。"
+          },
+          {
+            "text": "すべての場合は36通りで、出る目の和が7になる場合は6通りだったね。どちらが分子になり、どちらが分母になるかな？"
+          },
+          {
+            "text": "6/36という分数になるね。分子と分母を同じ数で割って、約分してみよう。",
+            "expression": [
+              {
+                "numerator": 6,
+                "denominator": 36
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "totalCount": 36,
+    "explanation": "目の出方は、6×6＝36（通り）です。出る目の和が7になるのは、(1,6)、(2,5)、(3,4)、(4,3)、(5,2)、(6,1)の6通りです。それぞれの場合が同様に確からしいので、求める確率は 6/36＝1/6 です。",
+    "items": [],
+    "outcomeNoun": "目の出方",
+    "condition": {
+      "operation": "sum",
+      "comparison": "equal",
+      "value": 7
+    },
+    "targetCount": 6,
+    "learningContent": "probability",
+    "correctProbability": {
+      "numerator": 1,
+      "denominator": 6
+    },
+    "probabilityConfig": {
+      "requireReduced": true,
+      "allowExtremeProbability": false
+    },
+    "sampleSpaceModel": {
+      "kind": "equiprobable",
+      "basis": "それぞれの場合が同様に確からしい"
+    },
+    "category": "dice-sum",
+    "categoryGroup": "dice",
+    "source": "fixed",
+    "lessonOnly": true
+  },
+  {
+    "id": "lesson-08-practice",
+    "type": "table",
+    "difficulty": 1,
+    "question": "大小2個のサイコロを同時に投げます。2個の目が等しくなる確率を求めなさい。ただし、どの目が出ることも同様に確からしいものとします。",
+    "tableConfig": {
+      "rows": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "columns": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "rowTitle": "大きいサイコロ",
+      "columnTitle": "小さいサイコロ",
+      "cornerLabel": "",
+      "cellOperation": "tuple",
+      "showCellValues": true,
+      "invalidCellPolicy": "none",
+      "showInvalidCells": true,
+      "orderMatters": true
+    },
+    "steps": [
+      {
+        "type": "select-cells",
+        "instruction": "2個の目が等しくなるマスをすべてタップして選ぼう。",
+        "hints": [
+          {
+            "text": "(1,1)のように、同じ目が並ぶマスを探そう。"
+          },
+          {
+            "text": "左上から右下への対角線のマスだね。"
+          },
+          {
+            "text": "例えば、このマスは条件に合うね。",
+            "highlightCells": [
+              [
+                1,
+                1
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "type": "calculate-probability",
+        "probabilityTarget": "target",
+        "instruction": "2個の目が等しくなる確率を求めよう。約分できるときは約分しよう。",
+        "hints": [
+          {
+            "text": "確率は、条件に合う場合の数を、すべての場合の数で割って求めるよ。樹形図や表で、それぞれの数を数えよう。"
+          },
+          {
+            "text": "すべての場合は36通りで、2個の目が等しくなる場合は6通りだったね。どちらが分子になり、どちらが分母になるかな？"
+          },
+          {
+            "text": "6/36という分数になるね。分子と分母を同じ数で割って、約分してみよう。",
+            "expression": [
+              {
+                "numerator": 6,
+                "denominator": 36
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "totalCount": 36,
+    "explanation": "目の出方は、6×6＝36（通り）です。2個の目が等しくなるのは、(1,1)、(2,2)、(3,3)、(4,4)、(5,5)、(6,6)の6通りです。それぞれの場合が同様に確からしいので、求める確率は 6/36＝1/6 です。",
+    "items": [],
+    "outcomeNoun": "目の出方",
+    "condition": {
+      "operation": "same",
+      "comparison": "equal",
+      "value": true
+    },
+    "targetCount": 6,
+    "learningContent": "probability",
+    "correctProbability": {
+      "numerator": 1,
+      "denominator": 6
+    },
+    "probabilityConfig": {
+      "requireReduced": true,
+      "allowExtremeProbability": false
+    },
+    "sampleSpaceModel": {
+      "kind": "equiprobable",
+      "basis": "それぞれの場合が同様に確からしい"
+    },
+    "category": "dice-same",
+    "categoryGroup": "dice",
+    "source": "fixed",
+    "lessonOnly": true
+  },
+  {
+    "id": "lesson-09-ball",
+    "type": "tree",
+    "difficulty": 1,
+    "question": "袋の中に、赤玉2個、白玉1個の合わせて3個の玉が入っています。この袋から玉を1個取り出します。同じ色の玉も、赤①・赤②のように番号をつけて区別して考えます。赤玉が出る確率を求めなさい。ただし、どの玉が取り出されることも同様に確からしいものとします。",
+    "outcomeNoun": "取り出し方",
+    "items": [
+      {
+        "id": "red-1",
+        "label": "赤①",
+        "group": "red",
+        "color": "#EF4444"
+      },
+      {
+        "id": "red-2",
+        "label": "赤②",
+        "group": "red",
+        "color": "#EF4444"
+      },
+      {
+        "id": "white-1",
+        "label": "白①",
+        "group": "white",
+        "color": "#E5E7EB",
+        "textColor": "#334155"
+      }
+    ],
+    "treeConfig": {
+      "depth": 1,
+      "levelLabels": [
+        "1個目"
+      ],
+      "editMode": "fill-blank",
+      "allowReuse": true,
+      "orderMatters": true,
+      "choicesByLevel": [
+        [
+          "red-1",
+          "red-2",
+          "white-1"
+        ]
+      ],
+      "restrictInvalidChoices": true,
+      "restrictDuplicateSiblings": true,
+      "resultJoiner": "",
+      "initialTree": [
+        {
+          "itemId": null,
+          "fixed": false
+        },
+        {
+          "itemId": null,
+          "fixed": false
+        },
+        {
+          "itemId": "white-1",
+          "fixed": true
+        }
+      ]
+    },
+    "steps": [
+      {
+        "type": "build-tree",
+        "instruction": "樹形図の空欄（？）をタップして、入るものを選ぼう。",
+        "hints": [
+          {
+            "text": "1個目に出るものを、1つずつすべて枝にしよう。"
+          },
+          {
+            "text": "全部で3つ（赤①、赤②、白①）あるね。"
+          },
+          {
+            "text": "例えば、このような枝になるよ。",
+            "highlightPaths": [
+              [
+                "red-1"
+              ],
+              [
+                "red-2"
+              ],
+              [
+                "white-1"
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "type": "select-outcomes",
+        "instruction": "赤玉が出る結果をすべてタップして選ぼう。",
+        "hints": [
+          {
+            "text": "赤玉は何個あるかな？"
+          },
+          {
+            "text": "赤①・赤②は、それぞれ別の結果として選ぶよ。"
+          },
+          {
+            "text": "例えば、赤①や赤②は条件に合うね。",
+            "highlightPaths": [
+              [
+                "red-1"
+              ],
+              [
+                "red-2"
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "type": "calculate-probability",
+        "probabilityTarget": "target",
+        "instruction": "赤玉が出る確率を求めよう。約分できるときは約分しよう。",
+        "hints": [
+          {
+            "text": "確率は、条件に合う場合の数を、すべての場合の数で割って求めるよ。樹形図や表で、それぞれの数を数えよう。"
+          },
+          {
+            "text": "すべての場合は3通りで、赤玉が出る場合は2通りだったね。どちらが分子になり、どちらが分母になるかな？"
+          },
+          {
+            "text": "2/3という分数になるね。これ以上約分できるか確かめよう。",
+            "expression": [
+              {
+                "numerator": 2,
+                "denominator": 3
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "correctOutcomes": [
+      [
+        "red-1"
+      ],
+      [
+        "red-2"
+      ],
+      [
+        "white-1"
+      ]
+    ],
+    "totalCount": 3,
+    "explanation": "玉は3個あるので、すべての場合は3通りです。赤玉が出るのは、赤①、赤②の2通りです。それぞれの場合が同様に確からしいので、求める確率は 2/3 です。",
+    "condition": {
+      "operation": "countItem",
+      "item": "red",
+      "comparison": "equal",
+      "value": 1
+    },
+    "targetOutcomes": [
+      [
+        "red-1"
+      ],
+      [
+        "red-2"
+      ]
+    ],
+    "targetCount": 2,
+    "experimentConfig": {
+      "kind": "ball",
+      "itemIds": [
+        "red-1",
+        "red-2",
+        "white-1"
+      ]
+    },
+    "learningContent": "probability",
+    "correctProbability": {
+      "numerator": 2,
+      "denominator": 3
+    },
+    "probabilityConfig": {
+      "requireReduced": true,
+      "allowExtremeProbability": false
+    },
+    "sampleSpaceModel": {
+      "kind": "equiprobable",
+      "basis": "それぞれの場合が同様に確からしい"
+    },
+    "category": "ball-single",
+    "categoryGroup": "ball",
+    "source": "fixed",
+    "lessonOnly": true
+  },
+  {
+    "id": "lesson-09-practice",
+    "type": "tree",
+    "difficulty": 1,
+    "question": "袋の中に、赤玉3個、白玉2個の合わせて5個の玉が入っています。この袋から玉を1個取り出します。同じ色の玉も、赤①・赤②のように番号をつけて区別して考えます。赤玉が出る確率を求めなさい。ただし、どの玉が取り出されることも同様に確からしいものとします。",
+    "outcomeNoun": "取り出し方",
+    "items": [
+      {
+        "id": "red-1",
+        "label": "赤①",
+        "group": "red",
+        "color": "#EF4444"
+      },
+      {
+        "id": "red-2",
+        "label": "赤②",
+        "group": "red",
+        "color": "#EF4444"
+      },
+      {
+        "id": "red-3",
+        "label": "赤③",
+        "group": "red",
+        "color": "#EF4444"
+      },
+      {
+        "id": "white-1",
+        "label": "白①",
+        "group": "white",
+        "color": "#E5E7EB",
+        "textColor": "#334155"
+      },
+      {
+        "id": "white-2",
+        "label": "白②",
+        "group": "white",
+        "color": "#E5E7EB",
+        "textColor": "#334155"
+      }
+    ],
+    "treeConfig": {
+      "depth": 1,
+      "levelLabels": [
+        "1個目"
+      ],
+      "editMode": "fill-blank",
+      "allowReuse": true,
+      "orderMatters": true,
+      "choicesByLevel": [
+        [
+          "red-1",
+          "red-2",
+          "red-3",
+          "white-1",
+          "white-2"
+        ]
+      ],
+      "restrictInvalidChoices": true,
+      "restrictDuplicateSiblings": true,
+      "resultJoiner": "",
+      "initialTree": [
+        {
+          "itemId": "red-1",
+          "fixed": true
+        },
+        {
+          "itemId": null,
+          "fixed": false
+        },
+        {
+          "itemId": null,
+          "fixed": false
+        },
+        {
+          "itemId": "white-1",
+          "fixed": true
+        },
+        {
+          "itemId": "white-2",
+          "fixed": true
+        }
+      ]
+    },
+    "steps": [
+      {
+        "type": "build-tree",
+        "instruction": "樹形図の空欄（？）をタップして、入るものを選ぼう。",
+        "hints": [
+          {
+            "text": "1個目に出るものを、1つずつすべて枝にしよう。"
+          },
+          {
+            "text": "全部で5つ（赤①、赤②、赤③、白①、白②）あるね。"
+          },
+          {
+            "text": "例えば、このような枝になるよ。",
+            "highlightPaths": [
+              [
+                "red-1"
+              ],
+              [
+                "red-2"
+              ],
+              [
+                "red-3"
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "type": "select-outcomes",
+        "instruction": "赤玉が出る結果をすべてタップして選ぼう。",
+        "hints": [
+          {
+            "text": "赤玉は何個あるかな？"
+          },
+          {
+            "text": "赤①・赤②・赤③は、それぞれ別の結果として選ぶよ。"
+          },
+          {
+            "text": "例えば、赤①や赤②は条件に合うね。",
+            "highlightPaths": [
+              [
+                "red-1"
+              ],
+              [
+                "red-2"
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "type": "calculate-probability",
+        "probabilityTarget": "target",
+        "instruction": "赤玉が出る確率を求めよう。約分できるときは約分しよう。",
+        "hints": [
+          {
+            "text": "確率は、条件に合う場合の数を、すべての場合の数で割って求めるよ。樹形図や表で、それぞれの数を数えよう。"
+          },
+          {
+            "text": "すべての場合は5通りで、赤玉が出る場合は3通りだったね。どちらが分子になり、どちらが分母になるかな？"
+          },
+          {
+            "text": "3/5という分数になるね。これ以上約分できるか確かめよう。",
+            "expression": [
+              {
+                "numerator": 3,
+                "denominator": 5
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "correctOutcomes": [
+      [
+        "red-1"
+      ],
+      [
+        "red-2"
+      ],
+      [
+        "red-3"
+      ],
+      [
+        "white-1"
+      ],
+      [
+        "white-2"
+      ]
+    ],
+    "totalCount": 5,
+    "explanation": "玉は5個あるので、すべての場合は5通りです。赤玉が出るのは、赤①、赤②、赤③の3通りです。それぞれの場合が同様に確からしいので、求める確率は 3/5 です。",
+    "condition": {
+      "operation": "countItem",
+      "item": "red",
+      "comparison": "equal",
+      "value": 1
+    },
+    "targetOutcomes": [
+      [
+        "red-1"
+      ],
+      [
+        "red-2"
+      ],
+      [
+        "red-3"
+      ]
+    ],
+    "targetCount": 3,
+    "experimentConfig": {
+      "kind": "ball",
+      "itemIds": [
+        "red-1",
+        "red-2",
+        "red-3",
+        "white-1",
+        "white-2"
+      ]
+    },
+    "learningContent": "probability",
+    "correctProbability": {
+      "numerator": 3,
+      "denominator": 5
+    },
+    "probabilityConfig": {
+      "requireReduced": true,
+      "allowExtremeProbability": false
+    },
+    "sampleSpaceModel": {
+      "kind": "equiprobable",
+      "basis": "それぞれの場合が同様に確からしい"
+    },
+    "category": "ball-single",
+    "categoryGroup": "ball",
+    "source": "fixed",
+    "lessonOnly": true
+  },
+  {
+    "id": "lesson-10-without",
+    "type": "tree",
+    "difficulty": 2,
+    "question": "袋の中に、赤玉2個、白玉2個の合わせて4個の玉が入っています。この袋から玉を1個ずつ続けて2個取り出します。ただし、取り出した玉はもとに戻しません。同じ色の玉も、赤①・赤②のように番号をつけて区別して考えます。2個とも赤玉になる確率を求めなさい。ただし、どの玉が取り出されることも同様に確からしいものとします。",
+    "outcomeNoun": "取り出し方",
+    "items": [
+      {
+        "id": "red-1",
+        "label": "赤①",
+        "group": "red",
+        "color": "#EF4444"
+      },
+      {
+        "id": "red-2",
+        "label": "赤②",
+        "group": "red",
+        "color": "#EF4444"
+      },
+      {
+        "id": "white-1",
+        "label": "白①",
+        "group": "white",
+        "color": "#E5E7EB",
+        "textColor": "#334155"
+      },
+      {
+        "id": "white-2",
+        "label": "白②",
+        "group": "white",
+        "color": "#E5E7EB",
+        "textColor": "#334155"
+      }
+    ],
+    "treeConfig": {
+      "depth": 2,
+      "levelLabels": [
+        "1個目",
+        "2個目"
+      ],
+      "editMode": "free",
+      "allowReuse": false,
+      "orderMatters": true,
+      "choicesByLevel": [
+        [
+          "red-1",
+          "red-2",
+          "white-1",
+          "white-2"
+        ],
+        [
+          "red-1",
+          "red-2",
+          "white-1",
+          "white-2"
+        ]
+      ],
+      "restrictInvalidChoices": false,
+      "restrictDuplicateSiblings": false,
+      "resultJoiner": "",
+      "initialTree": [
+        {
+          "itemId": "red-1",
+          "fixed": true
+        },
+        {
+          "itemId": "red-2",
+          "fixed": true
+        },
+        {
+          "itemId": "white-1",
+          "fixed": true
+        },
+        {
+          "itemId": "white-2",
+          "fixed": true
+        }
+      ]
+    },
+    "steps": [
+      {
+        "type": "build-tree",
+        "instruction": "「＋」をタップして枝を追加し、樹形図を完成させよう。",
+        "hints": [
+          {
+            "text": "一度取り出したものは戻さないので、同じものは1本の枝に2回出てこないよ。"
+          },
+          {
+            "text": "1個目が赤①のとき、2個目は赤②、白①、白②だね。"
+          },
+          {
+            "text": "1個目が赤①の枝はこうなるよ。ほかの枝も同じように考えよう。",
+            "highlightPaths": [
+              [
+                "red-1",
+                "red-2"
+              ],
+              [
+                "red-1",
+                "white-1"
+              ],
+              [
+                "red-1",
+                "white-2"
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "type": "select-outcomes",
+        "instruction": "2個とも赤玉になる結果をすべてタップして選ぼう。",
+        "hints": [
+          {
+            "text": "1個目も2個目も赤玉の結果を探そう。"
+          },
+          {
+            "text": "戻さないので、赤①のあとに赤①は出ないね。"
+          },
+          {
+            "text": "例えば、赤①赤②や赤②赤①は条件に合うね。",
+            "highlightPaths": [
+              [
+                "red-1",
+                "red-2"
+              ],
+              [
+                "red-2",
+                "red-1"
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "type": "calculate-probability",
+        "probabilityTarget": "target",
+        "instruction": "2個とも赤玉になる確率を求めよう。約分できるときは約分しよう。",
+        "hints": [
+          {
+            "text": "確率は、条件に合う場合の数を、すべての場合の数で割って求めるよ。樹形図や表で、それぞれの数を数えよう。"
+          },
+          {
+            "text": "すべての場合は12通りで、2個とも赤玉になる場合は2通りだったね。どちらが分子になり、どちらが分母になるかな？"
+          },
+          {
+            "text": "2/12という分数になるね。分子と分母を同じ数で割って、約分してみよう。",
+            "expression": [
+              {
+                "numerator": 2,
+                "denominator": 12
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "correctOutcomes": [
+      [
+        "red-1",
+        "red-2"
+      ],
+      [
+        "red-1",
+        "white-1"
+      ],
+      [
+        "red-1",
+        "white-2"
+      ],
+      [
+        "red-2",
+        "red-1"
+      ],
+      [
+        "red-2",
+        "white-1"
+      ],
+      [
+        "red-2",
+        "white-2"
+      ],
+      [
+        "white-1",
+        "red-1"
+      ],
+      [
+        "white-1",
+        "red-2"
+      ],
+      [
+        "white-1",
+        "white-2"
+      ],
+      [
+        "white-2",
+        "red-1"
+      ],
+      [
+        "white-2",
+        "red-2"
+      ],
+      [
+        "white-2",
+        "white-1"
+      ]
+    ],
+    "totalCount": 12,
+    "explanation": "取り出したものは戻さないので、すべての場合は 4×3＝12（通り）です。2個とも赤玉になるのは、赤①赤②、赤②赤①の2通りです。それぞれの場合が同様に確からしいので、求める確率は 2/12＝1/6 です。",
+    "condition": {
+      "operation": "countItem",
+      "item": "red",
+      "comparison": "equal",
+      "value": 2
+    },
+    "targetOutcomes": [
+      [
+        "red-1",
+        "red-2"
+      ],
+      [
+        "red-2",
+        "red-1"
+      ]
+    ],
+    "targetCount": 2,
+    "experimentConfig": {
+      "kind": "ball",
+      "itemIds": [
+        "red-1",
+        "red-2",
+        "white-1",
+        "white-2"
+      ]
+    },
+    "learningContent": "probability",
+    "correctProbability": {
+      "numerator": 1,
+      "denominator": 6
+    },
+    "probabilityConfig": {
+      "requireReduced": true,
+      "allowExtremeProbability": false
+    },
+    "sampleSpaceModel": {
+      "kind": "equiprobable",
+      "basis": "それぞれの場合が同様に確からしい"
+    },
+    "category": "ball-without-replacement",
+    "categoryGroup": "ball",
+    "source": "fixed",
+    "lessonOnly": true
+  },
+  {
+    "id": "lesson-10-with",
+    "type": "tree",
+    "difficulty": 2,
+    "question": "袋の中に、赤玉2個、白玉2個の合わせて4個の玉が入っています。この袋から玉を1個取り出し、色を調べてから袋に戻して、もう1個取り出します。同じ色の玉も、赤①・赤②のように番号をつけて区別して考えます。2個とも赤玉になる確率を求めなさい。ただし、どの玉が取り出されることも同様に確からしいものとします。",
+    "outcomeNoun": "取り出し方",
+    "items": [
+      {
+        "id": "red-1",
+        "label": "赤①",
+        "group": "red",
+        "color": "#EF4444"
+      },
+      {
+        "id": "red-2",
+        "label": "赤②",
+        "group": "red",
+        "color": "#EF4444"
+      },
+      {
+        "id": "white-1",
+        "label": "白①",
+        "group": "white",
+        "color": "#E5E7EB",
+        "textColor": "#334155"
+      },
+      {
+        "id": "white-2",
+        "label": "白②",
+        "group": "white",
+        "color": "#E5E7EB",
+        "textColor": "#334155"
+      }
+    ],
+    "treeConfig": {
+      "depth": 2,
+      "levelLabels": [
+        "1個目",
+        "2個目"
+      ],
+      "editMode": "free",
+      "allowReuse": true,
+      "orderMatters": true,
+      "choicesByLevel": [
+        [
+          "red-1",
+          "red-2",
+          "white-1",
+          "white-2"
+        ],
+        [
+          "red-1",
+          "red-2",
+          "white-1",
+          "white-2"
+        ]
+      ],
+      "restrictInvalidChoices": false,
+      "restrictDuplicateSiblings": false,
+      "resultJoiner": "",
+      "initialTree": [
+        {
+          "itemId": "red-1",
+          "fixed": true
+        },
+        {
+          "itemId": "red-2",
+          "fixed": true
+        },
+        {
+          "itemId": "white-1",
+          "fixed": true
+        },
+        {
+          "itemId": "white-2",
+          "fixed": true
+        }
+      ]
+    },
+    "steps": [
+      {
+        "type": "build-tree",
+        "instruction": "「＋」をタップして枝を追加し、樹形図を完成させよう。",
+        "hints": [
+          {
+            "text": "2個目も、1個目と同じものから選べるよ。"
+          },
+          {
+            "text": "1個目が赤①のとき、2個目は赤①、赤②、白①、白②だね。"
+          },
+          {
+            "text": "1個目が赤①の枝はこうなるよ。ほかの枝も同じように考えよう。",
+            "highlightPaths": [
+              [
+                "red-1",
+                "red-1"
+              ],
+              [
+                "red-1",
+                "red-2"
+              ],
+              [
+                "red-1",
+                "white-1"
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "type": "select-outcomes",
+        "instruction": "2個とも赤玉になる結果をすべてタップして選ぼう。",
+        "hints": [
+          {
+            "text": "1個目も2個目も赤玉の結果を探そう。"
+          },
+          {
+            "text": "戻すので、赤①のあとにまた赤①が出ることもあるね。"
+          },
+          {
+            "text": "例えば、赤①赤①や赤①赤②は条件に合うね。",
+            "highlightPaths": [
+              [
+                "red-1",
+                "red-1"
+              ],
+              [
+                "red-1",
+                "red-2"
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "type": "calculate-probability",
+        "probabilityTarget": "target",
+        "instruction": "2個とも赤玉になる確率を求めよう。約分できるときは約分しよう。",
+        "hints": [
+          {
+            "text": "確率は、条件に合う場合の数を、すべての場合の数で割って求めるよ。樹形図や表で、それぞれの数を数えよう。"
+          },
+          {
+            "text": "すべての場合は16通りで、2個とも赤玉になる場合は4通りだったね。どちらが分子になり、どちらが分母になるかな？"
+          },
+          {
+            "text": "4/16という分数になるね。分子と分母を同じ数で割って、約分してみよう。",
+            "expression": [
+              {
+                "numerator": 4,
+                "denominator": 16
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "correctOutcomes": [
+      [
+        "red-1",
+        "red-1"
+      ],
+      [
+        "red-1",
+        "red-2"
+      ],
+      [
+        "red-1",
+        "white-1"
+      ],
+      [
+        "red-1",
+        "white-2"
+      ],
+      [
+        "red-2",
+        "red-1"
+      ],
+      [
+        "red-2",
+        "red-2"
+      ],
+      [
+        "red-2",
+        "white-1"
+      ],
+      [
+        "red-2",
+        "white-2"
+      ],
+      [
+        "white-1",
+        "red-1"
+      ],
+      [
+        "white-1",
+        "red-2"
+      ],
+      [
+        "white-1",
+        "white-1"
+      ],
+      [
+        "white-1",
+        "white-2"
+      ],
+      [
+        "white-2",
+        "red-1"
+      ],
+      [
+        "white-2",
+        "red-2"
+      ],
+      [
+        "white-2",
+        "white-1"
+      ],
+      [
+        "white-2",
+        "white-2"
+      ]
+    ],
+    "totalCount": 16,
+    "explanation": "毎回4通りずつあるので、すべての場合は 4×4＝16（通り）です。2個とも赤玉になるのは、赤①赤①、赤①赤②、赤②赤①、赤②赤②の4通りです。それぞれの場合が同様に確からしいので、求める確率は 4/16＝1/4 です。",
+    "condition": {
+      "operation": "countItem",
+      "item": "red",
+      "comparison": "equal",
+      "value": 2
+    },
+    "targetOutcomes": [
+      [
+        "red-1",
+        "red-1"
+      ],
+      [
+        "red-1",
+        "red-2"
+      ],
+      [
+        "red-2",
+        "red-1"
+      ],
+      [
+        "red-2",
+        "red-2"
+      ]
+    ],
+    "targetCount": 4,
+    "experimentConfig": {
+      "kind": "ball",
+      "itemIds": [
+        "red-1",
+        "red-2",
+        "white-1",
+        "white-2"
+      ]
+    },
+    "learningContent": "probability",
+    "correctProbability": {
+      "numerator": 1,
+      "denominator": 4
+    },
+    "probabilityConfig": {
+      "requireReduced": true,
+      "allowExtremeProbability": false
+    },
+    "sampleSpaceModel": {
+      "kind": "equiprobable",
+      "basis": "それぞれの場合が同様に確からしい"
+    },
+    "category": "ball-with-replacement",
+    "categoryGroup": "ball",
+    "source": "fixed",
+    "lessonOnly": true
+  },
+  {
+    "id": "lesson-10-practice",
+    "type": "tree",
+    "difficulty": 2,
+    "question": "袋の中に、赤玉2個、白玉1個の合わせて3個の玉が入っています。この袋から玉を1個取り出し、色を調べてから袋に戻して、もう1個取り出します。同じ色の玉も、赤①・赤②のように番号をつけて区別して考えます。2回とも赤玉になる確率を求めなさい。ただし、どの玉が取り出されることも同様に確からしいものとします。",
+    "outcomeNoun": "取り出し方",
+    "items": [
+      {
+        "id": "red-1",
+        "label": "赤①",
+        "group": "red",
+        "color": "#EF4444"
+      },
+      {
+        "id": "red-2",
+        "label": "赤②",
+        "group": "red",
+        "color": "#EF4444"
+      },
+      {
+        "id": "white-1",
+        "label": "白①",
+        "group": "white",
+        "color": "#E5E7EB",
+        "textColor": "#334155"
+      }
+    ],
+    "treeConfig": {
+      "depth": 2,
+      "levelLabels": [
+        "1個目",
+        "2個目"
+      ],
+      "editMode": "free",
+      "allowReuse": true,
+      "orderMatters": true,
+      "choicesByLevel": [
+        [
+          "red-1",
+          "red-2",
+          "white-1"
+        ],
+        [
+          "red-1",
+          "red-2",
+          "white-1"
+        ]
+      ],
+      "restrictInvalidChoices": false,
+      "restrictDuplicateSiblings": false,
+      "resultJoiner": "",
+      "initialTree": [
+        {
+          "itemId": "red-1",
+          "fixed": true
+        },
+        {
+          "itemId": "red-2",
+          "fixed": true
+        },
+        {
+          "itemId": "white-1",
+          "fixed": true
+        }
+      ]
+    },
+    "steps": [
+      {
+        "type": "build-tree",
+        "instruction": "「＋」をタップして枝を追加し、樹形図を完成させよう。",
+        "hints": [
+          {
+            "text": "2個目も、1個目と同じものから選べるよ。"
+          },
+          {
+            "text": "1個目が赤①のとき、2個目は赤①、赤②、白①だね。"
+          },
+          {
+            "text": "1個目が赤①の枝はこうなるよ。ほかの枝も同じように考えよう。",
+            "highlightPaths": [
+              [
+                "red-1",
+                "red-1"
+              ],
+              [
+                "red-1",
+                "red-2"
+              ],
+              [
+                "red-1",
+                "white-1"
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "type": "select-outcomes",
+        "instruction": "2回とも赤玉になる結果をすべてタップして選ぼう。",
+        "hints": [
+          {
+            "text": "1個目も2個目も赤玉の結果を探そう。"
+          },
+          {
+            "text": "戻すので、赤①→赤①のように同じ玉が2回出る場合もあるよ。"
+          },
+          {
+            "text": "例えば、赤①赤①や赤①赤②は条件に合うね。",
+            "highlightPaths": [
+              [
+                "red-1",
+                "red-1"
+              ],
+              [
+                "red-1",
+                "red-2"
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "type": "calculate-probability",
+        "probabilityTarget": "target",
+        "instruction": "2回とも赤玉になる確率を求めよう。約分できるときは約分しよう。",
+        "hints": [
+          {
+            "text": "確率は、条件に合う場合の数を、すべての場合の数で割って求めるよ。樹形図や表で、それぞれの数を数えよう。"
+          },
+          {
+            "text": "すべての場合は9通りで、2回とも赤玉になる場合は4通りだったね。どちらが分子になり、どちらが分母になるかな？"
+          },
+          {
+            "text": "4/9という分数になるね。これ以上約分できるか確かめよう。",
+            "expression": [
+              {
+                "numerator": 4,
+                "denominator": 9
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "correctOutcomes": [
+      [
+        "red-1",
+        "red-1"
+      ],
+      [
+        "red-1",
+        "red-2"
+      ],
+      [
+        "red-1",
+        "white-1"
+      ],
+      [
+        "red-2",
+        "red-1"
+      ],
+      [
+        "red-2",
+        "red-2"
+      ],
+      [
+        "red-2",
+        "white-1"
+      ],
+      [
+        "white-1",
+        "red-1"
+      ],
+      [
+        "white-1",
+        "red-2"
+      ],
+      [
+        "white-1",
+        "white-1"
+      ]
+    ],
+    "totalCount": 9,
+    "explanation": "毎回3通りずつあるので、すべての場合は 3×3＝9（通り）です。2回とも赤玉になるのは、赤①赤①、赤①赤②、赤②赤①、赤②赤②の4通りです。それぞれの場合が同様に確からしいので、求める確率は 4/9 です。",
+    "condition": {
+      "operation": "countItem",
+      "item": "red",
+      "comparison": "equal",
+      "value": 2
+    },
+    "targetOutcomes": [
+      [
+        "red-1",
+        "red-1"
+      ],
+      [
+        "red-1",
+        "red-2"
+      ],
+      [
+        "red-2",
+        "red-1"
+      ],
+      [
+        "red-2",
+        "red-2"
+      ]
+    ],
+    "targetCount": 4,
+    "experimentConfig": {
+      "kind": "ball",
+      "itemIds": [
+        "red-1",
+        "red-2",
+        "white-1"
+      ]
+    },
+    "learningContent": "probability",
+    "correctProbability": {
+      "numerator": 4,
+      "denominator": 9
+    },
+    "probabilityConfig": {
+      "requireReduced": true,
+      "allowExtremeProbability": false
+    },
+    "sampleSpaceModel": {
+      "kind": "equiprobable",
+      "basis": "それぞれの場合が同様に確からしい"
+    },
+    "category": "ball-with-replacement",
+    "categoryGroup": "ball",
+    "source": "fixed",
+    "lessonOnly": true
+  },
+  {
+    "id": "lesson-11-zero",
+    "type": "tree",
+    "difficulty": 1,
+    "question": "1個のサイコロを1回投げます。7の目が出る確率を求めなさい。ただし、どの目が出ることも同様に確からしいものとします。",
+    "outcomeNoun": "目の出方",
+    "items": [
+      {
+        "id": "1",
+        "label": "1",
+        "value": 1,
+        "color": "#0F766E"
+      },
+      {
+        "id": "2",
+        "label": "2",
+        "value": 2,
+        "color": "#0F766E"
+      },
+      {
+        "id": "3",
+        "label": "3",
+        "value": 3,
+        "color": "#0F766E"
+      },
+      {
+        "id": "4",
+        "label": "4",
+        "value": 4,
+        "color": "#0F766E"
+      },
+      {
+        "id": "5",
+        "label": "5",
+        "value": 5,
+        "color": "#0F766E"
+      },
+      {
+        "id": "6",
+        "label": "6",
+        "value": 6,
+        "color": "#0F766E"
+      }
+    ],
+    "treeConfig": {
+      "depth": 1,
+      "levelLabels": [
+        "出る目"
+      ],
+      "editMode": "fill-blank",
+      "allowReuse": true,
+      "orderMatters": true,
+      "choicesByLevel": [
+        [
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "6"
+        ]
+      ],
+      "restrictInvalidChoices": true,
+      "restrictDuplicateSiblings": true,
+      "resultJoiner": "",
+      "initialTree": [
+        {
+          "itemId": "1",
+          "fixed": true
+        },
+        {
+          "itemId": null,
+          "fixed": false
+        },
+        {
+          "itemId": "3",
+          "fixed": true
+        },
+        {
+          "itemId": null,
+          "fixed": false
+        },
+        {
+          "itemId": "5",
+          "fixed": true
+        },
+        {
+          "itemId": "6",
+          "fixed": true
+        }
+      ]
+    },
+    "steps": [
+      {
+        "type": "build-tree",
+        "instruction": "樹形図の空欄（？）をタップして、入るものを選ぼう。",
+        "hints": [
+          {
+            "text": "出る目に出るものを、1つずつすべて枝にしよう。"
+          },
+          {
+            "text": "全部で6つ（1、2、3、4、5、6）あるね。"
+          },
+          {
+            "text": "例えば、このような枝になるよ。",
+            "highlightPaths": [
+              [
+                "1"
+              ],
+              [
+                "2"
+              ],
+              [
+                "3"
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "type": "select-outcomes",
+        "instruction": "7の目が出る結果をすべてタップして選ぼう。",
+        "hints": [
+          {
+            "text": "サイコロの目は1から6までだね。"
+          },
+          {
+            "text": "条件に合う結果がないときは、何も選ばずに答え合わせをしよう。"
+          },
+          {
+            "text": "条件に合う結果が1つもないときは、何も選ばずに答え合わせをしよう。"
+          }
+        ]
+      },
+      {
+        "type": "calculate-probability",
+        "probabilityTarget": "target",
+        "instruction": "7の目が出る確率を求めよう。約分できるときは約分しよう。",
+        "hints": [
+          {
+            "text": "確率は、条件に合う場合の数を、すべての場合の数で割って求めるよ。樹形図や表で、それぞれの数を数えよう。"
+          },
+          {
+            "text": "すべての場合は6通りで、7の目が出る場合は0通りだったね。どちらが分子になり、どちらが分母になるかな？"
+          },
+          {
+            "text": "0/6という分数になるね。分子が0の分数は、0と同じ大きさだよ。",
+            "expression": [
+              {
+                "numerator": 0,
+                "denominator": 6
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "correctOutcomes": [
+      [
+        "1"
+      ],
+      [
+        "2"
+      ],
+      [
+        "3"
+      ],
+      [
+        "4"
+      ],
+      [
+        "5"
+      ],
+      [
+        "6"
+      ]
+    ],
+    "totalCount": 6,
+    "explanation": "目の出方は1〜6の6通りです。7の目が出る場合は1つもありません（0通り）。それぞれの場合が同様に確からしいので、求める確率は 0/6＝0 です。",
+    "condition": {
+      "operation": "sum",
+      "comparison": "equal",
+      "value": 7
+    },
+    "targetOutcomes": [],
+    "targetCount": 0,
+    "learningContent": "probability",
+    "correctProbability": {
+      "numerator": 0,
+      "denominator": 1
+    },
+    "probabilityConfig": {
+      "requireReduced": true,
+      "allowExtremeProbability": true
+    },
+    "sampleSpaceModel": {
+      "kind": "equiprobable",
+      "basis": "それぞれの場合が同様に確からしい"
+    },
+    "category": "dice-single",
+    "categoryGroup": "dice",
+    "source": "fixed",
+    "lessonOnly": true
+  },
+  {
+    "id": "lesson-11-one",
+    "type": "tree",
+    "difficulty": 1,
+    "question": "1個のサイコロを1回投げます。6以下の目が出る確率を求めなさい。ただし、どの目が出ることも同様に確からしいものとします。",
+    "outcomeNoun": "目の出方",
+    "items": [
+      {
+        "id": "1",
+        "label": "1",
+        "value": 1,
+        "color": "#0F766E"
+      },
+      {
+        "id": "2",
+        "label": "2",
+        "value": 2,
+        "color": "#0F766E"
+      },
+      {
+        "id": "3",
+        "label": "3",
+        "value": 3,
+        "color": "#0F766E"
+      },
+      {
+        "id": "4",
+        "label": "4",
+        "value": 4,
+        "color": "#0F766E"
+      },
+      {
+        "id": "5",
+        "label": "5",
+        "value": 5,
+        "color": "#0F766E"
+      },
+      {
+        "id": "6",
+        "label": "6",
+        "value": 6,
+        "color": "#0F766E"
+      }
+    ],
+    "treeConfig": {
+      "depth": 1,
+      "levelLabels": [
+        "出る目"
+      ],
+      "editMode": "fill-blank",
+      "allowReuse": true,
+      "orderMatters": true,
+      "choicesByLevel": [
+        [
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "6"
+        ]
+      ],
+      "restrictInvalidChoices": true,
+      "restrictDuplicateSiblings": true,
+      "resultJoiner": "",
+      "initialTree": [
+        {
+          "itemId": "1",
+          "fixed": true
+        },
+        {
+          "itemId": "2",
+          "fixed": true
+        },
+        {
+          "itemId": null,
+          "fixed": false
+        },
+        {
+          "itemId": "4",
+          "fixed": true
+        },
+        {
+          "itemId": "5",
+          "fixed": true
+        },
+        {
+          "itemId": null,
+          "fixed": false
+        }
+      ]
+    },
+    "steps": [
+      {
+        "type": "build-tree",
+        "instruction": "樹形図の空欄（？）をタップして、入るものを選ぼう。",
+        "hints": [
+          {
+            "text": "出る目に出るものを、1つずつすべて枝にしよう。"
+          },
+          {
+            "text": "全部で6つ（1、2、3、4、5、6）あるね。"
+          },
+          {
+            "text": "例えば、このような枝になるよ。",
+            "highlightPaths": [
+              [
+                "1"
+              ],
+              [
+                "2"
+              ],
+              [
+                "3"
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "type": "select-outcomes",
+        "instruction": "6以下の目が出る結果をすべてタップして選ぼう。",
+        "hints": [
+          {
+            "text": "サイコロの目は1から6までだね。"
+          },
+          {
+            "text": "どの目も6以下だね。"
+          },
+          {
+            "text": "例えば、1や2は条件に合うね。",
+            "highlightPaths": [
+              [
+                "1"
+              ],
+              [
+                "2"
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "type": "calculate-probability",
+        "probabilityTarget": "target",
+        "instruction": "6以下の目が出る確率を求めよう。約分できるときは約分しよう。",
+        "hints": [
+          {
+            "text": "確率は、条件に合う場合の数を、すべての場合の数で割って求めるよ。樹形図や表で、それぞれの数を数えよう。"
+          },
+          {
+            "text": "すべての場合は6通りで、6以下の目が出る場合は6通りだったね。どちらが分子になり、どちらが分母になるかな？"
+          },
+          {
+            "text": "6/6という分数になるね。分子と分母が同じ分数は、1と同じ大きさだよ。",
+            "expression": [
+              {
+                "numerator": 6,
+                "denominator": 6
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "correctOutcomes": [
+      [
+        "1"
+      ],
+      [
+        "2"
+      ],
+      [
+        "3"
+      ],
+      [
+        "4"
+      ],
+      [
+        "5"
+      ],
+      [
+        "6"
+      ]
+    ],
+    "totalCount": 6,
+    "explanation": "目の出方は1〜6の6通りです。6以下の目が出るのは、1、2、3、4、5、6の6通りです。それぞれの場合が同様に確からしいので、求める確率は 6/6＝1 です。",
+    "condition": {
+      "operation": "sum",
+      "comparison": "lessThanOrEqual",
+      "value": 6
+    },
+    "targetOutcomes": [
+      [
+        "1"
+      ],
+      [
+        "2"
+      ],
+      [
+        "3"
+      ],
+      [
+        "4"
+      ],
+      [
+        "5"
+      ],
+      [
+        "6"
+      ]
+    ],
+    "targetCount": 6,
+    "learningContent": "probability",
+    "correctProbability": {
+      "numerator": 1,
+      "denominator": 1
+    },
+    "probabilityConfig": {
+      "requireReduced": true,
+      "allowExtremeProbability": true
+    },
+    "sampleSpaceModel": {
+      "kind": "equiprobable",
+      "basis": "それぞれの場合が同様に確からしい"
+    },
+    "category": "dice-single",
+    "categoryGroup": "dice",
+    "source": "fixed",
+    "lessonOnly": true
+  },
+  {
+    "id": "lesson-11-practice-zero",
+    "type": "table",
+    "difficulty": 1,
+    "question": "大小2個のサイコロを同時に投げます。出る目の和が13になる確率を求めなさい。ただし、どの目が出ることも同様に確からしいものとします。",
+    "tableConfig": {
+      "rows": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "columns": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "rowTitle": "大きいサイコロ",
+      "columnTitle": "小さいサイコロ",
+      "cornerLabel": "",
+      "cellOperation": "sum",
+      "showCellValues": true,
+      "invalidCellPolicy": "none",
+      "showInvalidCells": true,
+      "orderMatters": true
+    },
+    "steps": [
+      {
+        "type": "select-cells",
+        "instruction": "出る目の和が13になるマスをすべてタップして選ぼう。",
+        "hints": [
+          {
+            "text": "和がいちばん大きくなるのは、6と6のときだね。"
+          },
+          {
+            "text": "条件に合うマスがないときは、何も選ばずに答え合わせをしよう。"
+          },
+          {
+            "text": "条件に合うマスが1つもないときは、何も選ばずに答え合わせをしよう。"
+          }
+        ]
+      },
+      {
+        "type": "calculate-probability",
+        "probabilityTarget": "target",
+        "instruction": "出る目の和が13になる確率を求めよう。約分できるときは約分しよう。",
+        "hints": [
+          {
+            "text": "確率は、条件に合う場合の数を、すべての場合の数で割って求めるよ。樹形図や表で、それぞれの数を数えよう。"
+          },
+          {
+            "text": "すべての場合は36通りで、出る目の和が13になる場合は0通りだったね。どちらが分子になり、どちらが分母になるかな？"
+          },
+          {
+            "text": "0/36という分数になるね。分子が0の分数は、0と同じ大きさだよ。",
+            "expression": [
+              {
+                "numerator": 0,
+                "denominator": 36
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "totalCount": 36,
+    "explanation": "目の出方は、6×6＝36（通り）です。出る目の和が13になる場合は1つもありません（0通り）。それぞれの場合が同様に確からしいので、求める確率は 0/36＝0 です。",
+    "items": [],
+    "outcomeNoun": "目の出方",
+    "condition": {
+      "operation": "sum",
+      "comparison": "equal",
+      "value": 13
+    },
+    "targetCount": 0,
+    "learningContent": "probability",
+    "correctProbability": {
+      "numerator": 0,
+      "denominator": 1
+    },
+    "probabilityConfig": {
+      "requireReduced": true,
+      "allowExtremeProbability": true
+    },
+    "sampleSpaceModel": {
+      "kind": "equiprobable",
+      "basis": "それぞれの場合が同様に確からしい"
+    },
+    "category": "dice-sum",
+    "categoryGroup": "dice",
+    "source": "fixed",
+    "lessonOnly": true
+  },
+  {
+    "id": "lesson-11-practice-one",
+    "type": "table",
+    "difficulty": 1,
+    "question": "大小2個のサイコロを同時に投げます。出る目の和が12以下になる確率を求めなさい。ただし、どの目が出ることも同様に確からしいものとします。",
+    "tableConfig": {
+      "rows": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "columns": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "rowTitle": "大きいサイコロ",
+      "columnTitle": "小さいサイコロ",
+      "cornerLabel": "",
+      "cellOperation": "sum",
+      "showCellValues": true,
+      "invalidCellPolicy": "none",
+      "showInvalidCells": true,
+      "orderMatters": true
+    },
+    "steps": [
+      {
+        "type": "select-cells",
+        "instruction": "出る目の和が12以下になるマスをすべてタップして選ぼう。",
+        "hints": [
+          {
+            "text": "和がいちばん大きくなるのは、6と6のときだね。"
+          },
+          {
+            "text": "どのマスの和も12以下だね。"
+          },
+          {
+            "text": "例えば、このマスは条件に合うね。",
+            "highlightCells": [
+              [
+                1,
+                1
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "type": "calculate-probability",
+        "probabilityTarget": "target",
+        "instruction": "出る目の和が12以下になる確率を求めよう。約分できるときは約分しよう。",
+        "hints": [
+          {
+            "text": "確率は、条件に合う場合の数を、すべての場合の数で割って求めるよ。樹形図や表で、それぞれの数を数えよう。"
+          },
+          {
+            "text": "すべての場合は36通りで、出る目の和が12以下になる場合は36通りだったね。どちらが分子になり、どちらが分母になるかな？"
+          },
+          {
+            "text": "36/36という分数になるね。分子と分母が同じ分数は、1と同じ大きさだよ。",
+            "expression": [
+              {
+                "numerator": 36,
+                "denominator": 36
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "totalCount": 36,
+    "explanation": "目の出方は、6×6＝36（通り）です。出る目の和が12以下になるのは、36通りです。それぞれの場合が同様に確からしいので、求める確率は 36/36＝1 です。",
+    "items": [],
+    "outcomeNoun": "目の出方",
+    "condition": {
+      "operation": "sum",
+      "comparison": "lessThanOrEqual",
+      "value": 12
+    },
+    "targetCount": 36,
+    "learningContent": "probability",
+    "correctProbability": {
+      "numerator": 1,
+      "denominator": 1
+    },
+    "probabilityConfig": {
+      "requireReduced": true,
+      "allowExtremeProbability": true
+    },
+    "sampleSpaceModel": {
+      "kind": "equiprobable",
+      "basis": "それぞれの場合が同様に確からしい"
+    },
+    "category": "dice-sum",
+    "categoryGroup": "dice",
+    "source": "fixed",
+    "lessonOnly": true
+  },
+  {
+    "id": "lesson-12-direct",
+    "type": "tree",
+    "difficulty": 2,
+    "question": "1枚のコインを3回続けて投げます。少なくとも1回は表が出る確率を求めなさい。ただし、表と裏の出方は同様に確からしいものとします。",
+    "outcomeNoun": "出方",
+    "items": [
+      {
+        "id": "H",
+        "label": "表",
+        "group": "heads",
+        "color": "#D97706"
+      },
+      {
+        "id": "T",
+        "label": "裏",
+        "group": "tails",
+        "color": "#475569"
+      }
+    ],
+    "treeConfig": {
+      "depth": 3,
+      "levelLabels": [
+        "1回目",
+        "2回目",
+        "3回目"
+      ],
+      "editMode": "free",
+      "allowReuse": true,
+      "orderMatters": true,
+      "choicesByLevel": [
+        [
+          "H",
+          "T"
+        ],
+        [
+          "H",
+          "T"
+        ],
+        [
+          "H",
+          "T"
+        ]
+      ],
+      "restrictInvalidChoices": false,
+      "restrictDuplicateSiblings": false,
+      "resultJoiner": "",
+      "initialTree": [
+        {
+          "itemId": "H",
+          "fixed": true
+        },
+        {
+          "itemId": "T",
+          "fixed": true
+        }
+      ]
+    },
+    "steps": [
+      {
+        "type": "build-tree",
+        "instruction": "「＋」をタップして枝を追加し、樹形図を完成させよう。",
+        "hints": [
+          {
+            "text": "2回目も、1回目と同じものから選べるよ。"
+          },
+          {
+            "text": "1回目が表のとき、2回目は表、裏だね。"
+          },
+          {
+            "text": "1回目が表の枝はこうなるよ。ほかの枝も同じように考えよう。",
+            "highlightPaths": [
+              [
+                "H",
+                "H",
+                "H"
+              ],
+              [
+                "H",
+                "H",
+                "T"
+              ],
+              [
+                "H",
+                "T",
+                "H"
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "type": "select-outcomes",
+        "instruction": "少なくとも1回は表が出る結果をすべてタップして選ぼう。",
+        "hints": [
+          {
+            "text": "表が1回・2回・3回出る結果は、どれも条件に合うよ。"
+          },
+          {
+            "text": "表が1回も出ない結果だけが、条件に合わないね。"
+          },
+          {
+            "text": "例えば、表表表や表表裏は条件に合うね。",
+            "highlightPaths": [
+              [
+                "H",
+                "H",
+                "H"
+              ],
+              [
+                "H",
+                "H",
+                "T"
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "type": "calculate-probability",
+        "probabilityTarget": "target",
+        "instruction": "少なくとも1回は表が出る確率を求めよう。約分できるときは約分しよう。",
+        "hints": [
+          {
+            "text": "確率は、条件に合う場合の数を、すべての場合の数で割って求めるよ。樹形図や表で、それぞれの数を数えよう。"
+          },
+          {
+            "text": "すべての場合は8通りで、少なくとも1回は表が出る場合は7通りだったね。どちらが分子になり、どちらが分母になるかな？"
+          },
+          {
+            "text": "7/8という分数になるね。これ以上約分できるか確かめよう。",
+            "expression": [
+              {
+                "numerator": 7,
+                "denominator": 8
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "correctOutcomes": [
+      [
+        "H",
+        "H",
+        "H"
+      ],
+      [
+        "H",
+        "H",
+        "T"
+      ],
+      [
+        "H",
+        "T",
+        "H"
+      ],
+      [
+        "H",
+        "T",
+        "T"
+      ],
+      [
+        "T",
+        "H",
+        "H"
+      ],
+      [
+        "T",
+        "H",
+        "T"
+      ],
+      [
+        "T",
+        "T",
+        "H"
+      ],
+      [
+        "T",
+        "T",
+        "T"
+      ]
+    ],
+    "totalCount": 8,
+    "explanation": "表と裏の出方は、2×2×2＝8（通り）です。少なくとも1回は表が出るのは、表表表、表表裏、表裏表、表裏裏、裏表表、裏表裏、裏裏表の7通りです。それぞれの場合が同様に確からしいので、求める確率は 7/8 です。",
+    "condition": {
+      "operation": "countItem",
+      "item": "H",
+      "comparison": "greaterThanOrEqual",
+      "value": 1
+    },
+    "targetOutcomes": [
+      [
+        "H",
+        "H",
+        "H"
+      ],
+      [
+        "H",
+        "H",
+        "T"
+      ],
+      [
+        "H",
+        "T",
+        "H"
+      ],
+      [
+        "H",
+        "T",
+        "T"
+      ],
+      [
+        "T",
+        "H",
+        "H"
+      ],
+      [
+        "T",
+        "H",
+        "T"
+      ],
+      [
+        "T",
+        "T",
+        "H"
+      ]
+    ],
+    "targetCount": 7,
+    "learningContent": "probability",
+    "correctProbability": {
+      "numerator": 7,
+      "denominator": 8
+    },
+    "probabilityConfig": {
+      "requireReduced": true,
+      "allowExtremeProbability": false
+    },
+    "sampleSpaceModel": {
+      "kind": "equiprobable",
+      "basis": "それぞれの場合が同様に確からしい"
+    },
+    "category": "coin-at-least",
+    "categoryGroup": "coin",
+    "source": "fixed",
+    "lessonOnly": true
+  },
+  {
+    "id": "lesson-12-coin",
+    "type": "tree",
+    "difficulty": 2,
+    "question": "1枚のコインを3回続けて投げます。少なくとも1回は表が出る確率を求めなさい。ただし、表と裏の出方は同様に確からしいものとします。",
+    "outcomeNoun": "出方",
+    "items": [
+      {
+        "id": "H",
+        "label": "表",
+        "group": "heads",
+        "color": "#D97706"
+      },
+      {
+        "id": "T",
+        "label": "裏",
+        "group": "tails",
+        "color": "#475569"
+      }
+    ],
+    "treeConfig": {
+      "depth": 3,
+      "levelLabels": [
+        "1回目",
+        "2回目",
+        "3回目"
+      ],
+      "editMode": "free",
+      "allowReuse": true,
+      "orderMatters": true,
+      "choicesByLevel": [
+        [
+          "H",
+          "T"
+        ],
+        [
+          "H",
+          "T"
+        ],
+        [
+          "H",
+          "T"
+        ]
+      ],
+      "restrictInvalidChoices": false,
+      "restrictDuplicateSiblings": false,
+      "resultJoiner": "",
+      "initialTree": [
+        {
+          "itemId": "H",
+          "fixed": true
+        },
+        {
+          "itemId": "T",
+          "fixed": true
+        }
+      ]
+    },
+    "steps": [
+      {
+        "type": "build-tree",
+        "instruction": "「＋」をタップして枝を追加し、樹形図を完成させよう。",
+        "hints": [
+          {
+            "text": "2回目も、1回目と同じものから選べるよ。"
+          },
+          {
+            "text": "1回目が表のとき、2回目は表、裏だね。"
+          },
+          {
+            "text": "1回目が表の枝はこうなるよ。ほかの枝も同じように考えよう。",
+            "highlightPaths": [
+              [
+                "H",
+                "H",
+                "H"
+              ],
+              [
+                "H",
+                "H",
+                "T"
+              ],
+              [
+                "H",
+                "T",
+                "H"
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "type": "select-outcomes",
+        "selectTarget": "complement",
+        "instruction": "「少なくとも1回は表が出る」の反対は「3回とも裏が出る」だね。反対の場合の結果をすべてタップして選ぼう。",
+        "hints": [
+          {
+            "text": "「少なくとも1回は表が出る」の反対は「3回とも裏が出る」だよ。"
+          },
+          {
+            "text": "表が1回も出ない結果を探そう。"
+          },
+          {
+            "text": "例えば、裏裏裏は反対の場合だね。",
+            "highlightPaths": [
+              [
+                "T",
+                "T",
+                "T"
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "type": "calculate-probability",
+        "probabilityTarget": "complement",
+        "instruction": "反対の場合の確率を求めよう。約分できるときは約分しよう。",
+        "hints": [
+          {
+            "text": "反対の場合の確率は、反対の場合の数を、すべての場合の数で割って求めるよ。樹形図や表で、それぞれの数を数えよう。"
+          },
+          {
+            "text": "すべての場合は8通り、反対の場合は1通りだね。"
+          },
+          {
+            "text": "1/8という分数になるね。約分できるか確かめよう。",
+            "expression": [
+              {
+                "numerator": 1,
+                "denominator": 8
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "calculate-complement",
+        "instruction": "1から反対の場合の確率を引いて、少なくとも1回は表が出る確率を求めよう。",
+        "hints": [
+          {
+            "text": "あることが起こる確率と、そのことが起こらない確率をたすと1になるよ。"
+          },
+          {
+            "text": "求めたい確率 ＝ 1 − 反対の場合の確率 だね。"
+          },
+          {
+            "text": "1を、分母が8の分数に直してから引こう。",
+            "expression": [
+              "1 −",
+              {
+                "numerator": 1,
+                "denominator": 8
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "correctOutcomes": [
+      [
+        "H",
+        "H",
+        "H"
+      ],
+      [
+        "H",
+        "H",
+        "T"
+      ],
+      [
+        "H",
+        "T",
+        "H"
+      ],
+      [
+        "H",
+        "T",
+        "T"
+      ],
+      [
+        "T",
+        "H",
+        "H"
+      ],
+      [
+        "T",
+        "H",
+        "T"
+      ],
+      [
+        "T",
+        "T",
+        "H"
+      ],
+      [
+        "T",
+        "T",
+        "T"
+      ]
+    ],
+    "totalCount": 8,
+    "explanation": "表と裏の出方は、2×2×2＝8（通り）です。「少なくとも1回は表が出る」の反対は「3回とも裏が出る」で、1通りあります。反対の場合の確率は 1/8 なので、求める確率は 1 − 1/8 ＝ 8/8 − 1/8 ＝ 7/8 です。直接数えても、7/8 となり、同じ答えになります。",
+    "condition": {
+      "operation": "countItem",
+      "item": "H",
+      "comparison": "greaterThanOrEqual",
+      "value": 1
+    },
+    "targetOutcomes": [
+      [
+        "H",
+        "H",
+        "H"
+      ],
+      [
+        "H",
+        "H",
+        "T"
+      ],
+      [
+        "H",
+        "T",
+        "H"
+      ],
+      [
+        "H",
+        "T",
+        "T"
+      ],
+      [
+        "T",
+        "H",
+        "H"
+      ],
+      [
+        "T",
+        "H",
+        "T"
+      ],
+      [
+        "T",
+        "T",
+        "H"
+      ]
+    ],
+    "targetCount": 7,
+    "learningContent": "probability",
+    "complementCondition": {
+      "operation": "countItem",
+      "item": "H",
+      "comparison": "equal",
+      "value": 0
+    },
+    "complementOutcomes": [
+      [
+        "T",
+        "T",
+        "T"
+      ]
+    ],
+    "complementCount": 1,
+    "correctProbability": {
+      "numerator": 7,
+      "denominator": 8
+    },
+    "probabilityConfig": {
+      "requireReduced": true,
+      "allowExtremeProbability": false,
+      "useComplement": true
+    },
+    "sampleSpaceModel": {
+      "kind": "equiprobable",
+      "basis": "それぞれの場合が同様に確からしい"
+    },
+    "category": "complement-coin",
+    "categoryGroup": "complement",
+    "source": "fixed",
+    "lessonOnly": true
+  },
+  {
+    "id": "lesson-12-practice",
+    "type": "table",
+    "difficulty": 2,
+    "question": "大小2個のサイコロを同時に投げます。少なくとも一方のサイコロで6の目が出る確率を求めなさい。ただし、どの目が出ることも同様に確からしいものとします。",
+    "tableConfig": {
+      "rows": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "columns": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "rowTitle": "大きいサイコロ",
+      "columnTitle": "小さいサイコロ",
+      "cornerLabel": "",
+      "cellOperation": "tuple",
+      "showCellValues": true,
+      "invalidCellPolicy": "none",
+      "showInvalidCells": true,
+      "orderMatters": true
+    },
+    "steps": [
+      {
+        "type": "select-cells",
+        "selectTarget": "complement",
+        "instruction": "「少なくとも一方のサイコロで6の目が出る」の反対は「2個とも6以外の目が出る」だね。反対の場合のマスをすべてタップして選ぼう。",
+        "hints": [
+          {
+            "text": "「少なくとも一方のサイコロで6の目が出る」の反対は「2個とも6以外の目が出る」だよ。"
+          },
+          {
+            "text": "6の行と6の列を除いたマスだね。"
+          },
+          {
+            "text": "例えば、このマスは反対の場合だね。",
+            "highlightCells": [
+              [
+                1,
+                1
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "type": "calculate-probability",
+        "probabilityTarget": "complement",
+        "instruction": "反対の場合の確率を求めよう。約分できるときは約分しよう。",
+        "hints": [
+          {
+            "text": "反対の場合の確率は、反対の場合の数を、すべての場合の数で割って求めるよ。樹形図や表で、それぞれの数を数えよう。"
+          },
+          {
+            "text": "すべての場合は36通り、反対の場合は25通りだね。"
+          },
+          {
+            "text": "25/36という分数になるね。約分できるか確かめよう。",
+            "expression": [
+              {
+                "numerator": 25,
+                "denominator": 36
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "calculate-complement",
+        "instruction": "1から反対の場合の確率を引いて、少なくとも一方のサイコロで6の目が出る確率を求めよう。",
+        "hints": [
+          {
+            "text": "あることが起こる確率と、そのことが起こらない確率をたすと1になるよ。"
+          },
+          {
+            "text": "求めたい確率 ＝ 1 − 反対の場合の確率 だね。"
+          },
+          {
+            "text": "1を、分母が36の分数に直してから引こう。",
+            "expression": [
+              "1 −",
+              {
+                "numerator": 25,
+                "denominator": 36
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "totalCount": 36,
+    "explanation": "目の出方は、6×6＝36（通り）です。「少なくとも一方のサイコロで6の目が出る」の反対は「2個とも6以外の目が出る」で、25通りあります。反対の場合の確率は 25/36 なので、求める確率は 1 − 25/36 ＝ 36/36 − 25/36 ＝ 11/36 です。直接数えても、11/36 となり、同じ答えになります。",
+    "items": [],
+    "outcomeNoun": "目の出方",
+    "condition": {
+      "operation": "max",
+      "comparison": "equal",
+      "value": 6
+    },
+    "targetCount": 11,
+    "learningContent": "probability",
+    "complementCondition": {
+      "operation": "max",
+      "comparison": "lessThanOrEqual",
+      "value": 5
+    },
+    "complementCount": 25,
+    "correctProbability": {
+      "numerator": 11,
+      "denominator": 36
+    },
+    "probabilityConfig": {
+      "requireReduced": true,
+      "allowExtremeProbability": false,
+      "useComplement": true
+    },
+    "sampleSpaceModel": {
+      "kind": "equiprobable",
+      "basis": "それぞれの場合が同様に確からしい"
+    },
+    "category": "complement-dice",
+    "categoryGroup": "complement",
+    "source": "fixed",
+    "lessonOnly": true
+  }
+]

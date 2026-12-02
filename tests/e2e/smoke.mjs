@@ -15,6 +15,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { probabilityScenarios } from './probability.part.mjs';
+import { lessonScenarios } from './lessons.part.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const shotDir = path.join(root, 'tests', 'e2e', 'screenshots');
@@ -230,7 +231,7 @@ async function scenarioTitleSetupHelp(browser) {
   const page = await newPage(browser, { width: 1024, height: 768 });
   await check('タイトル：トレーニング・あそびかたのみ表示、バージョン表記', async () => {
     const buttons = await page.locator('.title button').allTextContents();
-    assert(buttons.length === 4, `ボタン数（学習コース2つ・トレーニング・あそびかた） ${buttons.length}`);
+    assert(buttons.length === 5, `ボタン数（学習コース2つ・レッスン・トレーニング・あそびかた） ${buttons.length}`);
     // 学習コース：初期値は小学6年生以上（副題「場合の数」・「もとめる！」なし）
     assert(await page.locator('[data-course="elementary6"]').getAttribute('aria-pressed') === 'true', '初期は小学6年生以上');
     assert((await page.locator('.title__subtitle').textContent()) === '～ 場合の数 ～', '小6以上の副題');
@@ -250,7 +251,7 @@ async function scenarioTitleSetupHelp(browser) {
     await page.locator('[data-course="elementary6"]').click();
     assert(await bodyBg() === elementaryBg && elementaryBg !== 'rgb(224, 242, 254)', `小6以上で元の背景に戻る ${await bodyBg()}`);
     assert((await page.locator('.title__footer').textContent()).includes('©2026 T.TAKEMOTO / KEC Glows'), 'クレジット');
-    assert((await page.locator('.title__footer').textContent()).includes('Ver. 0.3.4'), 'バージョン');
+    assert((await page.locator('.title__footer').textContent()).includes('Ver. 0.4.0'), 'バージョン');
   });
   await check('あそびかた：12ページのスライド（前へ・次へ・閉じる・ページ番号）', async () => {
     await page.locator('[data-action="help"]').click();
@@ -1373,6 +1374,17 @@ try {
     await prob.scenarioJankenThree(browser, { width: 1024, height: 768 }, '1024x768');
     await prob.scenarioJankenThree(browser, { width: 844, height: 390 }, '844x390');
     await prob.scenarioJankenThreePhone(browser);
+  }
+  const lessons = lessonScenarios({
+    newPage, check, assert, assertInViewport, assertNoHorizontalOverflow, shotDir,
+  });
+  if (!only || only === 'lessons') {
+    console.log('■ 第4段階（レッスンモード）');
+    await lessons.scenarioLessonMenu(browser);
+    await lessons.scenarioLessonFlow(browser);
+    await lessons.scenarioAllLessons(browser);
+    await lessons.scenarioPracticeReveal(browser);
+    await lessons.scenarioLessonResponsive(browser);
   }
   if (only) throw new Error(`PB_ONLY=${only} のため、ほかの確認は省略しました`);
   console.log('■ タイトル・設定・あそびかた');
