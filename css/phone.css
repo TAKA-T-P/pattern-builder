@@ -102,6 +102,10 @@
   /* 設定画面・結果画面 */
   .topbar { padding: calc(4px + var(--safe-top)) 10px 4px; }
   .setup__body { gap: 14px; padding-top: 12px; }
+  .setup__startbar { padding: 0 10px 6px; }
+  .setup__start { min-height: 44px; font-size: 1rem; }
+  .count-slider { padding: 4px 10px; gap: 10px; }
+  .count-slider__value { font-size: 1.3rem; }
   .result { gap: 12px; padding-top: calc(12px + var(--safe-top)); }
 }
 

@@ -178,6 +178,14 @@ async function buildTreeByTaps(page, { useNextButton = false } = {}) {
   throw new Error('樹形図の作成が終わりません');
 }
 
+/** 設定画面の問題数のスライダーを動かす（指で動かしたときと同じ input イベントを出す） */
+async function setQuestionCount(page, n) {
+  await page.locator('[data-action="question-count"]').evaluate((el, v) => {
+    el.value = String(v);
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+  }, n);
+}
+
 async function countStep(page, value) {
   for (const ch of String(value)) await page.locator(`.numpad__key[data-key="${ch}"]`).click();
   // テンキーは画面下のパネル。閉じると「答え合わせ」が出る
@@ -222,7 +230,7 @@ async function scenarioTitleSetupHelp(browser) {
   await check('タイトル：トレーニング・あそびかたのみ表示、バージョン表記', async () => {
     const buttons = await page.locator('.title button').allTextContents();
     assert(buttons.length === 2, `ボタン数 ${buttons.length}`);
-    assert((await page.locator('.title__footer').textContent()).includes('Ver. 0.2.2'), 'バージョン');
+    assert((await page.locator('.title__footer').textContent()).includes('Ver. 0.2.4'), 'バージョン');
   });
   await check('あそびかた：8ページのスライド（前へ・次へ・閉じる・ページ番号）', async () => {
     await page.locator('[data-action="help"]').click();
@@ -245,7 +253,32 @@ async function scenarioTitleSetupHelp(browser) {
     await page.locator('[data-action="training"]').click();
     await page.waitForSelector('.setup');
     const pressed = await page.locator('.option[aria-pressed="true"]').evaluateAll((els) => els.map((e) => `${e.dataset.group}=${e.dataset.value}`));
-    assert(pressed.join(',') === 'grade=elementary6,mode=mix,category=permutation,category=number,category=people,category=menu,category=combination,category=match,difficulty=1,questionCount=5', pressed.join(','));
+    assert(pressed.join(',') === 'grade=elementary6,mode=mix,difficulty=1,category=permutation,category=number,category=people,category=menu,category=combination,category=match', pressed.join(','));
+    // 並び順：開始ボタン（ヘッダーのすぐ下）→ 問題数 → 学習コース → 出題形式 → 難易度 → 出題カテゴリ
+    const order = await page.locator('.setup__label').evaluateAll((els) => els.map((e) => e.textContent));
+    assert(order.join(',') === '問題数,学習コース,出題形式,難易度,出題カテゴリ', `並び順 ${order.join(',')}`);
+    const top = await page.evaluate(() => {
+      const bar = document.querySelector('.topbar').getBoundingClientRect();
+      const start = document.querySelector('[data-action="start"]').getBoundingClientRect();
+      const count = document.querySelector('[aria-labelledby="setup-count"]').getBoundingClientRect();
+      return { gap: start.top - bar.bottom, aboveCount: start.bottom <= count.top };
+    });
+    assert(top.gap >= 0 && top.gap < 16 && top.aboveCount, `開始ボタンはヘッダーのすぐ下 ${JSON.stringify(top)}`);
+    // 問題数はスライダー（1〜10問、初期値5問）
+    const slider = page.locator('[data-action="question-count"]');
+    assert((await slider.getAttribute('min')) === '1' && (await slider.getAttribute('max')) === '10', 'スライダーの範囲');
+    assert((await slider.inputValue()) === '5' && (await page.locator('[data-count-value]').textContent()) === '5問', '初期値5問');
+    // スライダーの右端をタップすると10問、左端で1問
+    const box = await slider.boundingBox();
+    await page.mouse.click(box.x + box.width - 4, box.y + box.height / 2);
+    assert((await slider.inputValue()) === '10', `右端で10問 ${await slider.inputValue()}`);
+    assert((await page.locator('[data-action="start"]').textContent()).includes('10問'), '開始ボタンに反映');
+    await page.mouse.click(box.x + 4, box.y + box.height / 2);
+    assert((await slider.inputValue()) === '1', '左端で1問');
+    await setQuestionCount(page, 7);
+    assert((await page.locator('[data-count-value]').textContent()) === '7問', '7問');
+    assert((await page.locator('[data-action="start"]').textContent()).includes('7問'), '開始ボタンに7問');
+    await setQuestionCount(page, 5);
     const note = (id) => page.locator(`[aria-labelledby="${id}"] .setup__note`).textContent();
     assert((await note('setup-grade')) === '並べ方・組み合わせ方', '学習コースの説明');
     assert((await note('setup-category')) === '6/6カテゴリ', 'カテゴリ数');
@@ -289,10 +322,11 @@ async function scenarioTitleSetupHelp(browser) {
     await page.locator('[data-action="categories-none"]').click();
     await page.locator('[data-group="category"][data-value="dice"]').click();
     assert((await page.locator('[aria-labelledby="setup-count"] .setup__available').textContent()).includes('3問'), 'サイコロ★は3問');
-    assert(await page.locator('[data-group="questionCount"][data-value="5"]').isDisabled(), '5問は選べない');
+    assert((await page.locator('[data-action="question-count"]').getAttribute('max')) === '3', 'スライダーの上限は3問');
     assert((await page.locator('[data-action="start"]').textContent()).includes('3問'), '3問に調整');
     await page.screenshot({ path: path.join(shotDir, 'setup-1024x768.png'), fullPage: true });
-    // 開始ボタンは画面の下に固定
+    // 開始ボタンはヘッダーと一緒に画面の上に固定（下までスクロールしても見える）
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
     await assertInViewport(page, '[data-action="start"]', '1024x768 開始ボタン');
   });
   await check('設定から開始（選んだ学年・カテゴリ・難易度で出題）→ 中断確認（続ける／中断してもどる）→ もう一度で設定を保持', async () => {
@@ -301,7 +335,7 @@ async function scenarioTitleSetupHelp(browser) {
     await page.locator('[data-action="categories-none"]').click();
     await page.locator('[data-group="category"][data-value="number"]').click();
     await page.locator('[data-group="difficulty"][data-value="2"]').click();
-    await page.locator('[data-group="questionCount"][data-value="3"]').click();
+    await setQuestionCount(page, 3);
     await page.locator('[data-action="start"]').click();
     await page.waitForSelector('.play');
     const qs = await page.evaluate(() => window.__patternBuilder.app.session.questions.map((q) => ({
@@ -320,7 +354,8 @@ async function scenarioTitleSetupHelp(browser) {
     await page.locator('[data-action="training"]').click();
     await page.waitForSelector('.setup');
     const pressed = await page.locator('.option[aria-pressed="true"]').evaluateAll((els) => els.map((e) => `${e.dataset.group}=${e.dataset.value}`));
-    assert(pressed.join(',') === 'grade=elementary6,mode=tree,category=number,difficulty=2,questionCount=3', `直前の設定を保持 ${pressed.join(',')}`);
+    assert(pressed.join(',') === 'grade=elementary6,mode=tree,difficulty=2,category=number', `直前の設定を保持 ${pressed.join(',')}`);
+    assert((await page.locator('[data-action="question-count"]').inputValue()) === '3', '問題数も保持');
   });
   await page.context().close();
 }
@@ -909,13 +944,31 @@ async function scenarioStage2(browser, viewport, tag) {
     await assertNoHorizontalOverflow(page, `${tag} 比較解説`);
     await page.keyboard.press('Escape');
   });
-  await check(`[${tag}] 結果画面：カテゴリ別結果・生成問題の解説と再挑戦は出題時と同じ内容`, async () => {
+  await check(`[${tag}] 結果画面：タイトル1行・3つの数値が1行・ボタンは問題別結果の上・生成問題の解説と再挑戦は出題時と同じ内容`, async () => {
     await page.locator('[data-action="next-question"]').click();
     await page.waitForSelector('.result');
-    const cats = await page.locator('.cresult').evaluateAll((els) => els.map((e) => e.textContent));
-    assert(cats.length === 2, `カテゴリ別結果 ${cats.join(' / ')}`);
-    assert(cats.some((c) => c.includes('人の並び方・役割') && c.includes('1/1問') && c.includes('100%')), cats.join(' / '));
-    assert(cats.some((c) => c.includes('組み合わせ方') && c.includes('0/1問') && c.includes('0%')), cats.join(' / '));
+    const layout = await page.evaluate(() => {
+      const title = document.querySelector('.result__title');
+      const lineHeight = parseFloat(getComputedStyle(title).lineHeight) || parseFloat(getComputedStyle(title).fontSize) * 1.3;
+      const subs = [...document.querySelectorAll('.result__substats .stat')].map((e) => e.getBoundingClientRect());
+      const again = document.querySelector('[data-action="again"]').getBoundingClientRect();
+      const toTitle = document.querySelector('[data-action="title"]').getBoundingClientRect();
+      const list = document.querySelector('#result-list-title').getBoundingClientRect();
+      return {
+        titleOneLine: title.getBoundingClientRect().height < lineHeight * 1.5 && title.scrollWidth <= title.clientWidth + 1,
+        labels: [...document.querySelectorAll('.stat__label')].map((e) => e.textContent),
+        subsOneRow: subs.length === 3 && subs.every((r) => Math.abs(r.top - subs[0].top) < 1),
+        buttonsOneRow: Math.abs(again.top - toTitle.top) < 1,
+        buttonsAboveList: again.bottom <= list.top && toTitle.bottom <= list.top,
+        noCategory: document.querySelectorAll('.cresult').length === 0,
+      };
+    });
+    assert(layout.titleOneLine, `${tag}: TRAINING COMPLETE! が1行に収まらない`);
+    assert(layout.labels.join(',') === '初回正解率,最終正解数,ヒント使用,プレイ時間', `表示する数値 ${layout.labels.join(',')}`);
+    assert(layout.subsOneRow, `${tag}: 最終正解数・ヒント使用・プレイ時間が1行に並ばない`);
+    assert(layout.buttonsOneRow && layout.buttonsAboveList, `${tag}: もう一度・タイトルへのボタンの位置 ${JSON.stringify(layout)}`);
+    assert(layout.noCategory, 'カテゴリ別結果は表示しない');
+    await assertNoHorizontalOverflow(page, `${tag} 結果画面`);
     await page.screenshot({ path: path.join(shotDir, `stage2-result-${tag}.png`), fullPage: true });
     // 2問目の解説を結果画面から開いても、比較解説が表示される
     await page.locator('.qresult__explain').nth(1).click();
