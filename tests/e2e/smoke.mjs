@@ -266,6 +266,7 @@ async function scenarioTitleSetupHelp(browser) {
   await check('設定：初期値（小6・ミックス・全カテゴリ・入門・5問）、カテゴリの複数選択・すべて選択／解除', async () => {
     await page.locator('[data-action="training"]').click();
     await page.waitForSelector('.setup');
+    assert(!(await page.locator('.setup').textContent()).includes('null'), '小6以上の設定画面に「null」を表示しない');
     const pressed = await page.locator('.option[aria-pressed="true"]').evaluateAll((els) => els.map((e) => `${e.dataset.group}=${e.dataset.value}`));
     assert(pressed.join(',') === 'mode=mix,difficulty=1,category=permutation,category=number,category=people,category=menu,category=combination,category=match', pressed.join(','));
     // 並び順：開始ボタン（ヘッダーのすぐ下）→ 問題数 → 学習コース → 出題形式 → 難易度 → 出題カテゴリ

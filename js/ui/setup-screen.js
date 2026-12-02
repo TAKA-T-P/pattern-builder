@@ -127,7 +127,8 @@ export function renderSetupScreen(container, { bank, settings, onBack, onStart }
     slider.style.setProperty('--fill', fillPercent(effectiveCount(), maxCount));
 
     clearElement(body);
-    body.append(
+    // ネイティブの append は null を文字列「null」として追加するので、表示しない項目（null）を除く
+    body.append(...[
       h('section', { class: 'setup__group', 'aria-labelledby': 'setup-count' },
         head('setup-count', '問題数',
           availability.atLeastMax ? `出題可能な問題：${availability.count}問以上` : `出題可能な問題：${availability.count}問`, 'setup__available'),
@@ -182,7 +183,7 @@ export function renderSetupScreen(container, { bank, settings, onBack, onStart }
           h('span', { class: 'setup__check-body' },
             h('span', { class: 'setup__check-title' }, '並べ方と組み合わせ方の比較問題を含める'),
             h('span', { class: 'setup__check-desc' }, comparisonText))) : null),
-    );
+    ].filter(Boolean));
 
     // 開始ボタン（ヘッダーのすぐ下）
     const renderStart = () => {
