@@ -8,8 +8,8 @@ export const APP_INFO = Object.freeze({
   subtitle: '場合の数と確率',
   english: 'PATTERN BUILDER',
   catchCopy: 'つくる！ さがす！ かぞえる！ もとめる！',
-  version: '0.3.2',
-  credit: 'KEC数学科ラボ',
+  version: '0.3.3',
+  credit: '©2026 T.TAKEMOTO / KEC Glows',
 });
 
 export const QUESTION_FILES = Object.freeze({
@@ -31,6 +31,12 @@ export const GENERATION = Object.freeze({
   // 出題可能数を数えるときの乱数のシード（同じ設定なら同じ結果になるように固定）
   availabilitySeed: 20260201,
 });
+
+/** タイトル画面で選ぶ学習コース（小学6年生以上：場合の数だけ／中学2年生以上：場合の数と確率） */
+export const TITLE_COURSES = Object.freeze([
+  { id: 'elementary6', label: '小学6年生以上', subtitle: '場合の数', steps: ['つくる！', 'さがす！', 'かぞえる！'] },
+  { id: 'junior2', label: '中学2年生以上', subtitle: '場合の数と確率', steps: ['つくる！', 'さがす！', 'かぞえる！', 'もとめる！'] },
+]);
 
 export const GRADES = Object.freeze({
   ELEMENTARY6: 'elementary6',

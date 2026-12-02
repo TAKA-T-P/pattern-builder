@@ -249,22 +249,22 @@ export function probabilityScenarios(ctx) {
   /** 設定画面：学習内容（中2・すべて）と、確率のセッション */
   async function scenarioLearningContentSetup(browser) {
     const page = await newPage(browser, { width: 390, height: 844 });
-    await check('[390x844] 設定画面：学習内容の選択（小6は非表示・中2は確率が初期値）と確率のトレーニング', async () => {
+    await check('[390x844] 設定画面：学習内容の選択（小6以上は非表示・中2以上は確率が初期値）と確率のトレーニング', async () => {
       await page.locator('[data-action="training"]').click();
       await page.waitForSelector('.setup');
-      assert(await page.locator('[data-group="learningContent"]').count() === 0, '小6は学習内容を表示しない');
-      await page.locator('[data-group="grade"][data-value="junior2"]').click();
+      assert(await page.locator('[data-group="learningContent"]').count() === 0, '小6以上は学習内容を表示しない');
+      // 学習コースはタイトル画面で選ぶ
+      await page.locator('[data-action="back"]').click();
+      await page.locator('[data-course="junior2"]').click();
+      await page.locator('[data-action="training"]').click();
+      await page.waitForSelector('.setup');
       const labels = await page.locator('.setup__label').allTextContents();
-      assert(labels.join(',') === '問題数,学習コース,学習内容,出題形式,難易度,出題カテゴリ', `並び順 ${labels}`);
-      assert(await page.locator('[data-group="learningContent"][data-value="probability"]').getAttribute('aria-pressed') === 'true', '中2は確率が初期値');
-      assert((await page.locator('[aria-labelledby="setup-grade"] .setup__note').first().textContent()).includes('確率'), '中2の説明');
+      assert(labels.join(',') === '問題数,学習内容,出題形式,難易度,出題カテゴリ', `並び順 ${labels}`);
+      assert(await page.locator('[data-group="learningContent"][data-value="probability"]').getAttribute('aria-pressed') === 'true', '中2以上は確率が初期値');
       const cats = await page.locator('[data-group="category"]').evaluateAll((els) => els.map((e) => e.dataset.value));
       assert(['coin', 'dice', 'ball', 'lottery', 'janken', 'roulette'].every((c) => cats.includes(c)) && !cats.includes('match'), `確率のカテゴリ ${cats}`);
       assert(await page.locator('[data-action="include-comparison"]').count() === 0, '確率では比較問題のチェックを表示しない');
       await page.screenshot({ path: path.join(shotDir, 'setup-probability-390x844.png'), fullPage: true });
-      await page.locator('[data-group="grade"][data-value="all"]').click();
-      assert(await page.locator('[data-group="learningContent"][data-value="mix"]').getAttribute('aria-pressed') === 'true', 'すべてはミックスが初期値');
-      await page.locator('[data-group="grade"][data-value="junior2"]').click();
       await page.locator('[data-action="start"]').click();
       await page.waitForSelector('.play');
       const contents = await page.evaluate(() => window.__patternBuilder.app.session.questions.map((q) => q.learningContent));

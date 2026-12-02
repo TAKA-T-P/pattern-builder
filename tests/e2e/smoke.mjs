@@ -230,8 +230,18 @@ async function scenarioTitleSetupHelp(browser) {
   const page = await newPage(browser, { width: 1024, height: 768 });
   await check('タイトル：トレーニング・あそびかたのみ表示、バージョン表記', async () => {
     const buttons = await page.locator('.title button').allTextContents();
-    assert(buttons.length === 2, `ボタン数 ${buttons.length}`);
-    assert((await page.locator('.title__footer').textContent()).includes('Ver. 0.3.2'), 'バージョン');
+    assert(buttons.length === 4, `ボタン数（学習コース2つ・トレーニング・あそびかた） ${buttons.length}`);
+    // 学習コース：初期値は小学6年生以上（副題「場合の数」・「もとめる！」なし）
+    assert(await page.locator('[data-course="elementary6"]').getAttribute('aria-pressed') === 'true', '初期は小学6年生以上');
+    assert((await page.locator('.title__subtitle').textContent()) === '～ 場合の数 ～', '小6以上の副題');
+    assert((await page.locator('.title__catch-word').allTextContents()).join(',') === 'つくる！,さがす！,かぞえる！', '小6以上は3つ');
+    await page.locator('[data-course="junior2"]').click();
+    assert((await page.locator('.title__subtitle').textContent()) === '～ 場合の数と確率 ～', '中2以上の副題');
+    assert((await page.locator('.title__catch-word').allTextContents()).join(',') === 'つくる！,さがす！,かぞえる！,もとめる！', '中2以上は4つ');
+    await page.screenshot({ path: path.join(shotDir, 'title-junior2-1024x768.png') });
+    await page.locator('[data-course="elementary6"]').click();
+    assert((await page.locator('.title__footer').textContent()).includes('©2026 T.TAKEMOTO / KEC Glows'), 'クレジット');
+    assert((await page.locator('.title__footer').textContent()).includes('Ver. 0.3.3'), 'バージョン');
   });
   await check('あそびかた：12ページのスライド（前へ・次へ・閉じる・ページ番号）', async () => {
     await page.locator('[data-action="help"]').click();
@@ -257,10 +267,10 @@ async function scenarioTitleSetupHelp(browser) {
     await page.locator('[data-action="training"]').click();
     await page.waitForSelector('.setup');
     const pressed = await page.locator('.option[aria-pressed="true"]').evaluateAll((els) => els.map((e) => `${e.dataset.group}=${e.dataset.value}`));
-    assert(pressed.join(',') === 'grade=elementary6,mode=mix,difficulty=1,category=permutation,category=number,category=people,category=menu,category=combination,category=match', pressed.join(','));
+    assert(pressed.join(',') === 'mode=mix,difficulty=1,category=permutation,category=number,category=people,category=menu,category=combination,category=match', pressed.join(','));
     // 並び順：開始ボタン（ヘッダーのすぐ下）→ 問題数 → 学習コース → 出題形式 → 難易度 → 出題カテゴリ
     const order = await page.locator('.setup__label').evaluateAll((els) => els.map((e) => e.textContent));
-    assert(order.join(',') === '問題数,学習コース,出題形式,難易度,出題カテゴリ', `並び順 ${order.join(',')}`);
+    assert(order.join(',') === '問題数,出題形式,難易度,出題カテゴリ', `並び順（学習コースはタイトル画面で選ぶ） ${order.join(',')}`);
     const top = await page.evaluate(() => {
       const bar = document.querySelector('.topbar').getBoundingClientRect();
       const start = document.querySelector('[data-action="start"]').getBoundingClientRect();
@@ -284,7 +294,6 @@ async function scenarioTitleSetupHelp(browser) {
     assert((await page.locator('[data-action="start"]').textContent()).includes('7問'), '開始ボタンに7問');
     await setQuestionCount(page, 5);
     const note = (id) => page.locator(`[aria-labelledby="${id}"] .setup__note`).textContent();
-    assert((await note('setup-grade')) === '並べ方・組み合わせ方', '学習コースの説明');
     assert((await note('setup-category')) === '6/6カテゴリ', 'カテゴリ数');
     assert((await page.locator('[aria-labelledby="setup-count"] .setup__available').textContent()).includes('10問以上'), '出題可能数（自動生成）');
     // 見出しの右に説明、ボタンはアイコンと項目名の1行
@@ -293,7 +302,7 @@ async function scenarioTitleSetupHelp(browser) {
       const n = await page.locator(`${sel} .setup__note`).boundingBox();
       return n.x > l.x + l.width && Math.abs((n.y + n.height / 2) - (l.y + l.height / 2)) < 10;
     };
-    for (const id of ['setup-grade', 'setup-mode', 'setup-category', 'setup-difficulty', 'setup-count']) {
+    for (const id of ['setup-mode', 'setup-category', 'setup-difficulty', 'setup-count']) {
       assert(await sameRow(`[aria-labelledby="${id}"]`), `${id}: 説明が見出しの右にない`);
     }
     const one = await page.locator('[data-group="category"][data-value="combination"]').evaluate((el) => {
@@ -318,8 +327,11 @@ async function scenarioTitleSetupHelp(browser) {
     assert((await note('setup-category')) === '6/6カテゴリ', 'すべて選択');
     // 中学2年生：コイン・サイコロが加わる。学習コースを変えるとすべて選択に戻る
     await page.locator('[data-group="category"][data-value="menu"]').click();
-    await page.locator('[data-group="grade"][data-value="junior2"]').click();
-    assert((await note('setup-grade')).includes('確率を求めよう'), '中2コースの説明');
+    // 学習コースはタイトル画面で選ぶ
+    await page.locator('[data-action="back"]').click();
+    await page.locator('[data-course="junior2"]').click();
+    await page.locator('[data-action="training"]').click();
+    await page.waitForSelector('.setup');
     // 中2は学習内容「確率」が初期値。★の確率は11カテゴリ（試合の組み合わせは確率の対象外、反対の場合は★★から）
     assert((await note('setup-category')) === '11/11カテゴリ', `中2の確率は11カテゴリ・すべて選択 ${await note('setup-category')}`);
     // 作れる問題が少ないカテゴリ（じゃんけん・表・★：6問）は出題可能数で問題数を制限する
@@ -335,7 +347,10 @@ async function scenarioTitleSetupHelp(browser) {
     await assertInViewport(page, '[data-action="start"]', '1024x768 開始ボタン');
   });
   await check('設定から開始（選んだ学年・カテゴリ・難易度で出題）→ 中断確認（続ける／中断してもどる）→ もう一度で設定を保持', async () => {
-    await page.locator('[data-group="grade"][data-value="elementary6"]').click();
+    await page.locator('[data-action="back"]').click();
+    await page.locator('[data-course="elementary6"]').click();
+    await page.locator('[data-action="training"]').click();
+    await page.waitForSelector('.setup');
     await page.locator('[data-group="mode"][data-value="tree"]').click();
     await page.locator('[data-action="categories-none"]').click();
     await page.locator('[data-group="category"][data-value="number"]').click();
@@ -359,7 +374,7 @@ async function scenarioTitleSetupHelp(browser) {
     await page.locator('[data-action="training"]').click();
     await page.waitForSelector('.setup');
     const pressed = await page.locator('.option[aria-pressed="true"]').evaluateAll((els) => els.map((e) => `${e.dataset.group}=${e.dataset.value}`));
-    assert(pressed.join(',') === 'grade=elementary6,mode=tree,difficulty=2,category=number', `直前の設定を保持 ${pressed.join(',')}`);
+    assert(pressed.join(',') === 'mode=tree,difficulty=2,category=number', `直前の設定を保持 ${pressed.join(',')}`);
     assert((await page.locator('[data-action="question-count"]').inputValue()) === '3', '問題数も保持');
   });
   await page.context().close();
@@ -1109,6 +1124,14 @@ async function scenarioOrientation(browser) {
       const page = await newPage(browser, { width, height });
       await assertNoHorizontalOverflow(page, `${tag} title`);
       await assertInViewport(page, '[data-action="training"]', `${tag} title`);
+      // 中学2年生以上：「つくる！」「さがす！」「かぞえる！」「もとめる！」の4つが同じ行に収まる
+      await page.locator('[data-course="junior2"]').click();
+      const words = await page.locator('.title__catch-word').evaluateAll((els) => els.map((e) => {
+        const r = e.getBoundingClientRect();
+        return { top: Math.round(r.top), left: r.left, right: r.right };
+      }));
+      assert(words.length === 4 && words.every((w) => w.top === words[0].top), `${tag}: 4つのバッジが1行にない ${JSON.stringify(words)}`);
+      assert(words[0].left >= 0 && words[3].right <= width, `${tag}: バッジが画面からはみ出している`);
       await page.screenshot({ path: path.join(shotDir, `title-${tag}.png`) });
       await page.locator('[data-action="training"]').click();
       await page.waitForSelector('.setup');

@@ -1,7 +1,8 @@
 /**
- * タイトル画面。第1段階で動作する機能（トレーニング・あそびかた）だけを表示する。
+ * タイトル画面。学習コース（小学6年生以上／中学2年生以上）の選択・トレーニング・あそびかた。
+ * 小学6年生以上を選んでいるときは、副題を「場合の数」にし、「もとめる！」を表示しない。
  */
-import { APP_INFO } from '../config.js';
+import { APP_INFO, TITLE_COURSES } from '../config.js';
 import { h, s } from '../utils/helpers.js';
 
 /** 樹形図とマス目をモチーフにした簡易ロゴ */
@@ -36,18 +37,30 @@ export function buildLogo() {
   return svg;
 }
 
-export function renderTitleScreen(container, { onTraining, onHelp, warning }) {
+export function renderTitleScreen(container, {
+  onTraining, onHelp, warning, grade = 'elementary6', onGrade,
+}) {
+  const course = TITLE_COURSES.find((c) => c.id === grade) ?? TITLE_COURSES[0];
   container.append(
     h('div', { class: 'title' },
       h('div', { class: 'title__hero' },
         buildLogo(),
         h('h1', { class: 'title__name', 'data-autofocus': '' }, APP_INFO.name),
-        h('p', { class: 'title__subtitle' }, `～ ${APP_INFO.subtitle} ～`),
+        h('p', { class: 'title__subtitle' }, `～ ${course.subtitle} ～`),
         h('p', { class: 'title__english', 'aria-label': APP_INFO.english }, APP_INFO.english.split('').join(' ').replace(/ {3}/g, '　')),
         h('p', { class: 'title__catch' },
-          ['つくる！', 'さがす！', 'かぞえる！', 'もとめる！'].map((t, i) => h('span', { class: `title__catch-word is-${i + 1}` }, t)))),
+          course.steps.map((t, i) => h('span', { class: `title__catch-word is-${i + 1}` }, t)))),
       warning ? h('p', { class: 'title__warning', role: 'alert' }, warning) : null,
       h('div', { class: 'title__menu' },
+        // 学習コース（トレーニング設定ではなく、タイトル画面で選ぶ）
+        h('div', { class: 'title__courses', role: 'group', 'aria-label': '学習コース' },
+          TITLE_COURSES.map((c) => h('button', {
+            type: 'button',
+            class: ['title__course', c.id === course.id ? 'is-selected' : ''].join(' '),
+            'aria-pressed': String(c.id === course.id),
+            dataset: { course: c.id },
+            onClick: () => { if (c.id !== course.id) onGrade?.(c.id); },
+          }, c.label))),
         h('button', {
           type: 'button', class: 'menu-card', onClick: onTraining, dataset: { action: 'training' },
         },

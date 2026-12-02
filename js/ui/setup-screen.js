@@ -6,7 +6,8 @@
  * - 複数選択できる。「すべて選択」「すべて解除」あり。1つも選ばれていないと開始できない
  * - 学習コース・出題形式を変えたら、出題できるカテゴリをすべて選んだ状態にする
  * - 難易度を変えて出題できなくなったカテゴリは選択から外す
- * 並び順（上から）：開始ボタン（ヘッダーのすぐ下・上に固定）／問題数／学習コース／学習内容／出題形式／難易度／出題カテゴリ／比較問題
+ * 並び順（上から）：開始ボタン（ヘッダーのすぐ下・上に固定）／問題数／学習内容／出題形式／難易度／出題カテゴリ／比較問題
+ * 学習コース（小学6年生以上／中学2年生以上）はタイトル画面で選ぶ（この画面には表示しない）。
  * 学習内容（場合の数・確率・ミックス）は中学2年生・すべてのコースで選ぶ（小学6年生は場合の数だけなので表示しない）。
  * 学習コースを変えると、そのコースの学習内容の初期値（中2：確率、すべて：ミックス）にする。
  * 比較問題のチェックは、学習内容が場合の数・ミックスのときだけ表示する。
@@ -41,11 +42,6 @@ function fillPercent(value, max) {
 export function renderSetupScreen(container, { bank, settings, onBack, onStart }) {
   const current = { ...DEFAULT_SETTINGS, ...settings };
   current.learningContent = resolveLearningContent(current);
-  const grades = bank.categories?.grades ?? [
-    { id: 'elementary6', label: '小学6年生', description: '' },
-    { id: 'junior2', label: '中学2年生', description: '' },
-    { id: 'all', label: 'すべて', description: '' },
-  ];
   const comparisonText = bank.categories?.comparison?.description ?? '';
   const body = h('div', { class: 'setup__body' });
   // 開始ボタンはヘッダーのすぐ下に置き、ヘッダーと一緒に画面の上に固定する
@@ -88,7 +84,6 @@ export function renderSetupScreen(container, { bank, settings, onBack, onStart }
     // （カテゴリを一時的に外して出題数が減っても、選んだ数は失わない）
     const effectiveCount = () => Math.max(1, Math.min(current.questionCount || 1, maxCount || 1));
     const showComparison = selectedIds.length > 0 && bank.canIncludeComparison(current);
-    const grade = grades.find((g) => g.id === current.grade) ?? grades[0];
     const contentOptions = (LEARNING_CONTENTS_BY_GRADE[current.grade] ?? LEARNING_CONTENTS_BY_GRADE.all).options;
     const contentDefs = new Map((bank.categories?.learningContents ?? []).map((c) => [c.id, c]));
     const contentDescription = (id) => contentDefs.get(id)?.description ?? LEARNING_CONTENTS[id].description;
@@ -143,11 +138,6 @@ export function renderSetupScreen(container, { bank, settings, onBack, onStart }
             h('div', { class: 'count-slider__scale', 'aria-hidden': 'true' },
               h('span', {}, '1問'),
               h('span', {}, `${Math.max(1, maxCount)}問`))))),
-      h('section', { class: 'setup__group', 'aria-labelledby': 'setup-grade' },
-        head('setup-grade', '学習コース', grade.description),
-        h('div', { class: 'option-row option-row--3' }, grades.map((g) => option('grade', g.id, current.grade === g.id, true, [
-          h('span', { class: 'option__title' }, g.label),
-        ], g.description)))),
       // 学習内容（小学6年生は場合の数だけなので表示しない）
       contentOptions.length > 1 ? h('section', { class: 'setup__group', 'aria-labelledby': 'setup-content' },
         head('setup-content', '学習内容', contentDescription(current.learningContent)),

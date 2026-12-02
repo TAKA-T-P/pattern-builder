@@ -1,7 +1,7 @@
 {
   "grades": [
-    { "id": "elementary6", "label": "小学6年生", "description": "並べ方・組み合わせ方" },
-    { "id": "junior2", "label": "中学2年生", "description": "樹形図や表を使って、確率を求めよう！" },
+    { "id": "elementary6", "label": "小学6年生以上", "description": "並べ方・組み合わせ方" },
+    { "id": "junior2", "label": "中学2年生以上", "description": "樹形図や表を使って、確率を求めよう！" },
     { "id": "all", "label": "すべて", "description": "全学年の問題から出題" }
   ],
   "groups": [

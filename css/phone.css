@@ -194,3 +194,18 @@
   .modal__actions--head .btn { padding-left: 10px; padding-right: 10px; }
   .modal--explain .modal__body { padding: 8px 12px 10px; }
 }
+
+/* ---------- タイトル（幅の狭い縦長の画面）：「つくる！」〜「もとめる！」の4つを1行に並べる ---------- */
+@media (max-width: 599px) {
+  .title__catch { flex-wrap: nowrap; gap: 4px; }
+  .title__catch-word {
+    white-space: nowrap;
+    font-size: clamp(0.68rem, 3.4vw, 0.95rem);
+    padding: 2px clamp(5px, 2vw, 10px);
+  }
+}
+
+/* ---------- タイトルの学習コース（スマートフォン） ---------- */
+@media (orientation: landscape) and (max-height: 500px), (orientation: portrait) and (max-width: 599px) {
+  .title__course { min-height: 40px; padding: 4px 6px; font-size: 0.85rem; }
+}

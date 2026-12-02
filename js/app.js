@@ -2,7 +2,7 @@
  * アプリの起動と画面遷移。
  * タイトル → トレーニング設定 → 問題（ステップ進行） → 結果 → 再挑戦／もう一度／タイトル
  */
-import { DEFAULT_SETTINGS } from './config.js';
+import { DEFAULT_SETTINGS, LEARNING_CONTENTS_BY_GRADE } from './config.js';
 import { loadQuestionBank } from './core/question-manager.js';
 import {
   advanceQuestion, completeSession, createSession, getCurrentQuestion, isLastQuestion, recordQuestionResult,
@@ -50,6 +50,15 @@ function showTitle() {
     onTraining: showSetup,
     onHelp: () => openHelp(app.screens),
     warning: app.warning,
+    grade: app.settings.grade,
+    // 学習コースを変えたら、そのコースの学習内容の初期値・出題できるカテゴリすべてに戻す
+    onGrade: (grade) => {
+      app.settings = {
+        ...app.settings, grade, learningContent: (LEARNING_CONTENTS_BY_GRADE[grade] ?? LEARNING_CONTENTS_BY_GRADE.all).default, categories: 'all',
+      };
+      showTitle();
+      document.querySelector(`[data-course="${grade}"]`)?.focus({ preventScroll: true });
+    },
   }));
 }
 
