@@ -76,11 +76,21 @@ function naiveEval(c, outcome, items) {
     case 'itemGroupAt': v = grp(outcome[c.index]); break;
     case 'sameGroup': v = outcome.every((id) => grp(id) === grp(outcome[0])); break;
     case 'distinctGroupCount': v = new Set(outcome.map(grp)).size; break;
-    case 'jankenResult': {
+    case 'jankenResult':
+    case 'jankenWinnerCount':
+    case 'jankenLoserCount':
+    case 'jankenWinningHand': {
+      // 素朴な判定：だれか1人に勝てる人がいて、その人に勝つ手がだれにも出ていなければ、その手が勝ち
       const hands = outcome.map(grp);
-      const mine = hands[c.player];
-      const other = hands[1 - c.player];
-      v = mine === other ? 'draw' : (BEATS[mine] === other ? 'win' : 'lose');
+      const kinds = [...new Set(hands)];
+      let winHand = null;
+      if (kinds.length === 2) winHand = kinds.find((k) => hands.some((x) => BEATS[k] === x));
+      const winnersList = hands.map((x, i) => (x === winHand ? i : -1)).filter((i) => i >= 0);
+      const losersList = winHand ? hands.map((x, i) => (x !== winHand ? i : -1)).filter((i) => i >= 0) : [];
+      if (c.operation === 'jankenWinnerCount') v = winnersList.length;
+      else if (c.operation === 'jankenLoserCount') v = losersList.length;
+      else if (c.operation === 'jankenWinningHand') v = winHand ?? 'none';
+      else v = winnersList.includes(c.player) ? 'win' : (losersList.includes(c.player) ? 'lose' : 'draw');
       break;
     }
     default: throw new Error(`未知の演算 ${c.operation}`);
@@ -134,7 +144,8 @@ function inspect(q, template) {
     if (q.correctProbability.numerator !== expected.numerator || q.correctProbability.denominator !== expected.denominator) fail('確率の正解が約分した値と一致しない');
     if (q.correctProbability.numerator * q.totalCount !== q.targetCount * q.correctProbability.denominator) fail('約分前後の値が一致しない');
     const kinds = q.steps.map((s) => s.type);
-    if (!q.steps.some((s) => s.type === STEP_TYPES.COUNT_OUTCOMES && s.countTarget === 'all')) fail('すべての場合を数えるステップがない');
+    // 確率の問題では「かぞえる」を使わず、確率（分数）の入力だけで答える
+    if (q.steps.some((s) => s.type === STEP_TYPES.COUNT_OUTCOMES)) fail('確率の問題に「かぞえる」ステップがある');
     if (!kinds.includes(STEP_TYPES.CALCULATE_PROBABILITY)) fail('もとめるステップがない');
     // 確率のヒント：数がヒントの式と一致（約分後の答えは示さない）
     const probStep = q.steps.find((s) => s.type === STEP_TYPES.CALCULATE_PROBABILITY);
@@ -172,15 +183,15 @@ function inspect(q, template) {
   return problems;
 }
 
-test('テンプレート：既存25種類＋第3段階40種類（新規カテゴリ35種類・既存カテゴリの確率5種類）', () => {
+test('テンプレート：既存25種類＋第3段階45種類（新規カテゴリ40種類（3人のじゃんけん5種類を含む）・既存カテゴリの確率5種類）', () => {
   assert.equal(COUNTING_TEMPLATES.length, 25);
-  assert.equal(PROBABILITY_TEMPLATES.length, 40);
-  assert.equal(new Set(TEMPLATES.map((t) => t.id)).size, 65);
+  assert.equal(PROBABILITY_TEMPLATES.length, 45);
+  assert.equal(new Set(TEMPLATES.map((t) => t.id)).size, 70);
   const byGroup = {};
   for (const t of PROBABILITY_TEMPLATES) byGroup[t.categoryGroup] = (byGroup[t.categoryGroup] ?? 0) + 1;
   assert.deepEqual(
     { coin: byGroup.coin, dice: byGroup.dice, ball: byGroup.ball, lottery: byGroup.lottery, janken: byGroup.janken, roulette: byGroup.roulette, complement: byGroup.complement },
-    { coin: 6, dice: 8, ball: 6, lottery: 4, janken: 3, roulette: 3, complement: 5 },
+    { coin: 6, dice: 8, ball: 6, lottery: 4, janken: 8, roulette: 3, complement: 5 },
   );
   for (const t of PROBABILITY_TEMPLATES) assert.deepEqual(t.grades, ['junior2'], t.id);
 });

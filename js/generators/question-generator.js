@@ -13,7 +13,7 @@ import { shuffled } from '../utils/random.js';
 
 export const GENERATION_LIMITS = Object.freeze({
   maxAttempts: 30,
-  maxTreeOutcomes: 24,
+  maxTreeOutcomes: TREE_LIMITS.maxOutcomes,
   maxBlanks: MAX_BLANKS,
   maxItemsPerLevel: 6,
 });

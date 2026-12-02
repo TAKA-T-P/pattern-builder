@@ -11,6 +11,7 @@ import { rowCellRefs, targetCellRefs } from '../hint-generator.js';
 import { pick, randInt } from '../../utils/random.js';
 import {
   firstBranchHint, isGoodTarget, joinerFor, labelItems, listText, outcomeLabels, targetExampleHint,
+  TEMPLATE_TREE_OUTCOMES,
 } from './common.js';
 import { enumerateTree } from '../tree-config-generator.js';
 import { enumerateTable } from '../table-config-generator.js';
@@ -42,7 +43,7 @@ export function treePermutation({
     condition: cond?.condition,
   };
   const { all, target } = enumerateTree(spec);
-  if (all.length > 24) return null;
+  if (all.length > TEMPLATE_TREE_OUTCOMES) return null;
   if (cond && !isGoodTarget(all.length, target.length)) return null;
   const labelOf = (id) => id;
   const ask = cond ? `このうち、${cond.text}並べ方は何通りありますか。` : '並べ方は全部で何通りありますか。';

@@ -14,7 +14,7 @@ import { atLeastOneChoices } from '../js/generators/complement-generator.js';
 import { coinQuestion } from '../js/generators/templates/coin.js';
 import { pairQuestion } from '../js/generators/templates/dice.js';
 import { drawQuestion } from '../js/generators/templates/draw.js';
-import { jankenQuestion } from '../js/generators/templates/janken.js';
+import { jankenQuestion, jankenThreeQuestion } from '../js/generators/templates/janken.js';
 import { rouletteQuestion, SECTOR_COLORS } from '../js/generators/templates/roulette.js';
 import { validateQuestion } from '../js/core/question-validator.js';
 
@@ -22,6 +22,40 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const P = 'probability';
 const v = (operation, comparison, value) => (value === undefined ? { operation, comparison } : { operation, comparison, value });
 const count = (item, comparison, value) => ({ operation: 'countItem', item, comparison, value });
+const C = 'counting';
+
+// 3人のじゃんけんの条件（勝敗は条件判定エンジンで判定する）
+const jr = (player, comparison, value) => ({ operation: 'jankenResult', player, comparison, value });
+const jw = (comparison, value) => ({ operation: 'jankenWinnerCount', comparison, value });
+const J3_RULE = '3人のじゃんけんでは、3人とも同じ手のときと、グー・チョキ・パーの3種類がすべて出たときにあいこになるよ。';
+const J3_DRAW = '3人のじゃんけんであいこになるのは、①3人とも同じ手を出す場合（3通り）と、②3人とも異なる手を出す場合（6通り）の2つです。したがって、あいこになる場合は 3＋6＝9（通り）です。';
+/** あいこのヒント3：該当する経路の一部（グー・グー・グー、グー・チョキ・パー）を補助表示で強調する */
+function withDrawHint(q) {
+  const select = q.steps.find((st) => st.type === 'select-outcomes');
+  select.hints[2] = { text: '3人ともグーの場合や、Aさんがグー、Bさんがチョキ、Cさんがパーの場合は、あいこになるよ。', highlightPaths: [['rock', 'rock', 'rock'], ['rock', 'scissors', 'paper']] };
+  return q;
+}
+const J3 = {
+  draw: {
+    text: 'あいこになる', condition: jw('equal', 0),
+    hint1: '3人のじゃんけんで、どのようなときにあいこになるか考えてみよう。',
+    hint2: '3人とも同じ手を出した場合と、グー・チョキ・パーのすべてが出た場合は、あいこになるね。',
+  },
+  decided: { text: '勝負がつく', condition: jw('greaterThanOrEqual', 1), hint1: J3_RULE, hint2: '出た手が2種類だけのとき、勝負がつくね。あいこ以外の結果を選ぼう。' },
+  onlyA: {
+    text: 'Aさんだけが勝つ', condition: { logic: 'and', conditions: [jr(0, 'equal', 'win'), jw('equal', 1)] },
+    hint1: 'Aさんだけが勝つためには、BさんとCさんが同じ手を出す必要があるよ。', hint2: 'BさんとCさんが出した手に勝つ手を、Aさんが出す場合だね。',
+  },
+  twoWinners: {
+    text: '勝つ人が2人になる', condition: jw('equal', 2),
+    hint1: '2人が同じ手を出し、残りの1人がその手に負ける場合だね。', hint2: '勝つ2人の組み合わせ（AとB・AとC・BとC）ごとに考えよう。',
+  },
+  aRockWin: {
+    text: 'Aさんがグーを出して勝つ',
+    condition: { logic: 'and', conditions: [{ operation: 'itemAt', index: 0, comparison: 'equal', value: 'rock' }, jr(0, 'equal', 'win')] },
+    hint1: 'Aさんがグーを出した結果だけを見よう。', hint2: 'Aさんだけが勝つ場合と、ほかの1人といっしょに勝つ場合があるよ。',
+  },
+};
 
 const coinSetup = (n) => ({ setup: n === 1 ? '1枚のコインを1回投げます。' : `1枚のコインを${n}回続けて投げます。`, levels: Array.from({ length: n }, (_, i) => `${i + 1}回目`) });
 
@@ -198,6 +232,27 @@ const specs = [
     type: 'table', difficulty: 3, rng, learningContent: P, cellOperation: 'sum', extreme: true,
     cond: { text: '出る目の和が12以下になる', condition: v('sum', 'lessThanOrEqual', 12), hint1: '和がいちばん大きくなるのは6と6のときだね。', hint2: 'どのマスの和も12以下だね。' },
   })],
+  // ---------------------------------------------------------------- 3人のじゃんけん（樹形図・27通り）
+  ['janken3-tree-001', 'janken', 'janken-three-draw', (rng) => withDrawHint(jankenThreeQuestion({
+    type: 'tree', difficulty: 2, rng, learningContent: C, cond: J3.draw, targetExplanation: J3_DRAW,
+  }))],
+  ['janken3-tree-002', 'janken', 'janken-three-draw', (rng) => withDrawHint(jankenThreeQuestion({
+    type: 'tree', difficulty: 2, rng, learningContent: P, cond: J3.draw, targetExplanation: J3_DRAW,
+  }))],
+  ['janken3-tree-003', 'janken', 'janken-three-draw', (rng) => jankenThreeQuestion({
+    type: 'tree', difficulty: 2, rng, learningContent: P, cond: J3.decided,
+    targetExplanation: '勝負がつくのは、あいこ以外の場合です。あいこは、3人とも同じ手（3通り）と3人とも異なる手（6通り）の 3＋6＝9（通り）なので、勝負がつく場合は 27－9＝18（通り）です。',
+  })],
+  ['janken3-tree-004', 'janken', 'janken-three-specific', (rng) => jankenThreeQuestion({
+    type: 'tree', difficulty: 3, rng, learningContent: P, cond: J3.onlyA,
+    targetExplanation: 'Aさんだけが勝つためには、BさんとCさんが同じ手を出し、Aさんがその手に勝つ手を出す必要があります。A：グー・B：チョキ・C：チョキ、A：チョキ・B：パー・C：パー、A：パー・B：グー・C：グー の3通りです。',
+  })],
+  ['janken3-tree-005', 'janken', 'janken-three-winner-count', (rng) => jankenThreeQuestion({
+    type: 'tree', difficulty: 3, rng, learningContent: P, cond: J3.twoWinners,
+  })],
+  ['janken3-tree-006', 'janken', 'janken-three-compound', (rng) => jankenThreeQuestion({
+    type: 'tree', difficulty: 3, rng, learningContent: P, cond: J3.aRockWin,
+  })],
 ];
 
 const questions = [];
@@ -224,4 +279,7 @@ if (errors) process.exit(1);
 const out = path.join(root, 'data', 'probability-questions.json');
 writeFileSync(out, `${JSON.stringify(questions, null, 2)}\n`);
 console.log(`${questions.length}問を書き出しました: ${path.relative(root, out)}`);
-for (const q of questions) console.log(`${q.id}\t★${q.difficulty}\t${q.totalCount}\t${q.targetCount}\t${q.correctProbability.numerator}/${q.correctProbability.denominator}\t${q.question.slice(0, 40)}`);
+for (const q of questions) {
+  const p = q.correctProbability ? `${q.correctProbability.numerator}/${q.correctProbability.denominator}` : '（場合の数）';
+  console.log(`${q.id}\t★${q.difficulty}\t${q.totalCount}\t${q.targetCount}\t${p}\t${q.question.slice(0, 40)}`);
+}

@@ -11,7 +11,7 @@ import { buildTableQuestion, enumerateTable } from '../table-config-generator.js
 import { productExplanation } from '../explanation-generator.js';
 import { rowCellRefs, targetCellRefs } from '../hint-generator.js';
 import { pick, sampleInOrder } from '../../utils/random.js';
-import { firstBranchHint, isGoodTarget, listText, outcomeLabels, targetExampleHint } from './common.js';
+import { firstBranchHint, isGoodTarget, listText, outcomeLabels, targetExampleHint, TEMPLATE_TREE_OUTCOMES } from './common.js';
 
 /** テーマから、指定した数のグループ・項目を選ぶ（グループの順番は保つ） */
 function chooseGroups(rng, pools, sizes, themeId) {
@@ -96,7 +96,7 @@ export function menuQuestion({
     condition: c?.condition,
   };
   const { all, target } = enumerateTree(spec);
-  if (all.length > 24) return null;
+  if (all.length > TEMPLATE_TREE_OUTCOMES) return null;
   if (c && !isGoodTarget(all.length, target.length)) return null;
   spec.text = {
     question,

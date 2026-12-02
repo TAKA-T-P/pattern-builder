@@ -18,6 +18,7 @@ import { rowCellRefs, targetCellRefs } from '../hint-generator.js';
 import { pick, randInt, sample } from '../../utils/random.js';
 import {
   digitItems, firstBranchHint, isGoodTarget, listText, targetExampleHint,
+  TEMPLATE_TREE_OUTCOMES,
 } from './common.js';
 
 const PLACE = { 2: ['十の位', '一の位'], 3: ['百の位', '十の位', '一の位'] };
@@ -133,7 +134,7 @@ export function numberQuestion({
     condition: c?.condition,
   };
   const { all, target } = enumerateTree(spec);
-  if (all.length > 24 || all.length === 0) return null;
+  if (all.length > TEMPLATE_TREE_OUTCOMES || all.length === 0) return null;
   if (c && !isGoodTarget(all.length, target.length)) return null;
   const labelOf = (id) => id;
   const firstTop = ids.find((d) => d !== '0');

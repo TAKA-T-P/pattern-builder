@@ -78,7 +78,7 @@
 .fpad { display: flex; flex-direction: column; align-items: center; gap: 8px; width: min(360px, 100%); }
 .fpad__top { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 8px; width: 100%; }
 .fpad__modes { display: flex; flex-direction: column; gap: 4px; }
-.fpad__mode { min-height: 36px; padding: 2px 10px; }
+.fpad__mode { min-height: 36px; padding: 2px 10px; white-space: nowrap; }
 .fpad__display { display: flex; justify-content: center; }
 .fpad__fraction { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; }
 .fpad__bar { width: 100%; min-width: 96px; height: 3px; background: var(--color-heading); border-radius: 2px; }
@@ -102,7 +102,8 @@
 .fpad__value { font: 900 1.6rem var(--font-number); line-height: 1.2; }
 .fpad__label { font-size: 0.7rem; font-weight: 700; color: var(--color-hint-dark); white-space: nowrap; }
 .fpad__box--integer { min-height: 64px; cursor: default; }
-.fpad__switch { min-height: 40px; padding: 2px 10px; white-space: nowrap; }
+.fpad__side { display: flex; flex-direction: column; gap: 4px; }
+.fpad__switch, .fpad__reduce { min-height: 36px; padding: 2px 10px; white-space: nowrap; }
 .fpad__switch-space { width: 1px; }
 
 /* ---------- 反対の場合の条件を選ぶ ---------- */
@@ -216,12 +217,17 @@
 @media (orientation: landscape) and (max-height: 500px), (orientation: portrait) and (max-width: 599px) {
   .fpad { width: 100%; gap: 4px; }
   .fpad__top { gap: 6px; }
-  .fpad__mode { min-height: 32px; padding: 1px 8px; font-size: 0.82rem; }
+  .fpad__mode { min-height: 32px; min-width: 0; padding: 1px 6px; font-size: 0.82rem; }
+  .fpad__box { min-width: 64px; }
   .fpad__box { min-width: 76px; min-height: 34px; padding: 0 8px; }
   .fpad__value { font-size: 1.3rem; }
   .fpad__bar { min-width: 76px; }
   .fpad__box--integer { min-height: 50px; }
-  .fpad__switch { min-height: 34px; padding: 1px 8px; font-size: 0.82rem; }
+  .fpad__switch, .fpad__reduce { min-height: 32px; padding: 1px 8px; font-size: 0.82rem; }
+  .fpad .numpad__key { min-height: 36px; }
+  .play.has-fraction-pad .panel__head { padding-top: 0; padding-bottom: 0; }
+  .play.has-fraction-pad .panel__title,
+  .play.has-numpad .panel__title { font-size: 0.85rem; line-height: 1.35; }
   .prob-card { padding: 8px; gap: 6px; }
   .prob-card__value { min-height: 52px; }
   .play:not(.has-numpad) .prob-card__question { display: none; }

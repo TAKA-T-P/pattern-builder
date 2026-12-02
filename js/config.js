@@ -8,7 +8,7 @@ export const APP_INFO = Object.freeze({
   subtitle: '場合の数と確率',
   english: 'PATTERN BUILDER',
   catchCopy: 'つくる！ さがす！ かぞえる！ もとめる！',
-  version: '0.3.0',
+  version: '0.3.2',
   credit: 'KEC数学科ラボ',
 });
 
@@ -97,6 +97,8 @@ export const LEARNING_PHASES = Object.freeze([
 ]);
 
 export const TREE_LIMITS = Object.freeze({
+  // 樹形図の完成結果数（正しい結果の数）の上限。3人のじゃんけん（3×3×3＝27通り）まで
+  maxOutcomes: 27,
   maxDepth: 3,
   maxChildrenPerNode: 6,
   maxTotalNodes: 100,

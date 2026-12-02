@@ -6,6 +6,7 @@
  */
 import { NUMBER_INPUT } from '../config.js';
 import { h } from '../utils/helpers.js';
+import { gcd } from '../utils/fraction.js';
 import { applyNumberKey, renderNumberPad } from './number-pad.js';
 
 export const FRACTION_FIELDS = Object.freeze(['numerator', 'denominator']);
@@ -18,6 +19,27 @@ export function applyFractionKey(input, field, key) {
   return next;
 }
 
+/**
+ * 「約分する」で約分できるか：分数モードで、分子・分母が入力済み・分母が0でなく、
+ * 分子と分母に1より大きい公約数があるとき（0/36 は 0/1 に、36/36 は 1/1 に約分できる）
+ */
+export function canReduceInput(input) {
+  if (input.mode !== 'fraction' || input.numerator === '' || input.denominator === '') return false;
+  const n = Number(input.numerator);
+  const d = Number(input.denominator);
+  if (!Number.isInteger(n) || !Number.isInteger(d) || d <= 0 || n < 0) return false;
+  return gcd(n, d) > 1;
+}
+
+/** 分子・分母を最大公約数で割った入力（約分できないときはそのまま） */
+export function reduceInput(input) {
+  if (!canReduceInput(input)) return input;
+  const n = Number(input.numerator);
+  const d = Number(input.denominator);
+  const g = gcd(n, d);
+  return { ...input, numerator: String(n / g), denominator: String(d / g) };
+}
+
 /** 分数・整数の切り替え（入力していた内容は残す） */
 export function switchFractionMode(input, mode) {
   return { ...input, mode };
@@ -28,7 +50,7 @@ export function switchFractionMode(input, mode) {
  *   input: { mode, numerator, denominator, integer }
  *   field: 'numerator' | 'denominator'（入力先）
  *   labels: { numerator, denominator } … ★のときの意味のラベル（なければ表示しない）
- *   onKey(key), onField(field), onMode(mode)
+ *   onKey(key), onField(field), onMode(mode), onReduce() … 「約分する」（約分できないときは押せない）
  */
 export function renderFractionPad(p) {
   const { input, field } = p;
@@ -65,12 +87,21 @@ export function renderFractionPad(p) {
           onClick: () => p.onMode(mode),
         }, mode === 'fraction' ? '分数' : '整数'))),
       display,
-      isInt ? h('span', { class: 'fpad__switch-space' }) : h('button', {
-        type: 'button',
-        class: 'btn btn--small btn--secondary fpad__switch',
-        dataset: { action: 'fraction-switch' },
-        onClick: () => p.onField(other),
-      }, other === 'denominator' ? '分母へ ▼' : '分子へ ▲')),
+      isInt ? h('span', { class: 'fpad__switch-space' }) : h('div', { class: 'fpad__side' },
+        h('button', {
+          type: 'button',
+          class: 'btn btn--small btn--secondary fpad__switch',
+          dataset: { action: 'fraction-switch' },
+          onClick: () => p.onField(other),
+        }, other === 'denominator' ? '分母へ ▼' : '分子へ ▲'),
+        // 入力した分数を約分する（分子・分母を同じ数で割る）。約分できないときは押せない
+        h('button', {
+          type: 'button',
+          class: 'btn btn--small btn--secondary fpad__reduce',
+          disabled: !canReduceInput(input),
+          dataset: { action: 'fraction-reduce' },
+          onClick: () => p.onReduce?.(),
+        }, '約分する'))),
     renderNumberPad({
       value: '',
       showDisplay: false,

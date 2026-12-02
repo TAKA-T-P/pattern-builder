@@ -52,8 +52,11 @@ export function renderSelectionPanel(p) {
         p.title ? h('div', { class: 'panel__title' }, p.title) : null,
         p.subtitle ? h('div', { class: 'panel__subtitle' }, p.subtitle) : null),
       p.onClose && !closeInActions ? h('button', {
-        type: 'button', class: 'btn btn--small btn--ghost panel__close', dataset: { panelAction: 'close' }, onClick: p.onClose,
-      }, '閉じる') : null) : null,
+        type: 'button',
+        class: `btn btn--small ${p.closeVariant ? `btn--${p.closeVariant}` : 'btn--ghost'} panel__close`,
+        dataset: { panelAction: 'close' },
+        onClick: p.onClose,
+      }, p.closeLabel ?? '閉じる') : null) : null,
     p.message ? h('div', { class: 'panel__message', role: 'alert' }, p.message) : null,
     choiceButtons.length ? h('div', { class: 'panel__choices' }, choiceButtons) : null,
     p.extra ?? null,

@@ -17,6 +17,7 @@ import { rowCellRefs, targetCellRefs } from '../hint-generator.js';
 import { pick } from '../../utils/random.js';
 import {
   firstBranchHint, isGoodTarget, joinerFor, labelItems, listText, outcomeLabels, san, targetExampleHint,
+  TEMPLATE_TREE_OUTCOMES,
 } from './common.js';
 
 /** 題材を選ぶ（人物または物） */
@@ -119,7 +120,7 @@ export function combinationQuestion({
     orderMatters: false, combinationRule: rule, resultJoiner: joiner, condition: c?.condition,
   };
   const { all, target } = enumerateTree(spec);
-  if (all.length > 24) return null;
+  if (all.length > TEMPLATE_TREE_OUTCOMES) return null;
   if (c && !isGoodTarget(all.length, target.length)) return null;
   const labelOf = (id) => id;
   const order = listText(labels);

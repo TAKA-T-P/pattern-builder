@@ -3,7 +3,7 @@
  *
  * ステップ
  *   つくる（樹形図・表）→ [さがす：反対の条件を選ぶ（★★★のみ）] → さがす：反対の場合の結果を選ぶ（オレンジ色）
- *   → かぞえる：すべての場合 → かぞえる：反対の場合 → もとめる：反対の場合の確率 → もとめる：1 − 反対の場合の確率
+ *   → もとめる：反対の場合の確率（分数で入力）→ もとめる：1 − 反対の場合の確率
  * ★★では反対の条件を問題（さがすの指示）の中で示し、★★★では選択肢から正しい反対の条件を選ばせる。
  *
  * 求めたい条件（condition）と反対の条件（complementCondition）は別々に持ち、
@@ -99,27 +99,12 @@ export function toComplementQuestion(base, spec) {
     ],
   });
   steps.push({
-    type: STEP_TYPES.COUNT_OUTCOMES,
-    countTarget: 'all',
-    instruction: 'すべての場合は何通りあるかな？',
-    hints: [
-      { text: base.type === 'tree' ? '樹形図の右はしにある結果を、すべて数えよう。' : '表の、起こりうるマスをすべて数えよう。' },
-      { text: base.type === 'tree' ? `${base.treeConfig.levelLabels[0]}ごとに分けて数え、たし合わせよう。` : '1行ずつ数えて、たし合わせよう。' },
-    ],
-  });
-  steps.push({
-    type: STEP_TYPES.COUNT_OUTCOMES,
-    countTarget: 'complement',
-    instruction: `反対の場合（${complement.text}）は何通りあるかな？`,
-    hints: [{ text: `「さがす」で選んだ、反対の場合の${resultWord}を数えよう。` }, { text: '1つずつ数え、数えもれがないようにしよう。' }],
-  });
-  steps.push({
     type: STEP_TYPES.CALCULATE_PROBABILITY,
     probabilityTarget: 'complement',
     instruction: '反対の場合の確率を求めよう。約分できるときは約分しよう。',
     hints: [
-      { text: '反対の場合の確率は、反対の場合の数を、すべての場合の数で割って求めるよ。' },
-      { text: `すべての場合は${total}${unit}、反対の場合は${complementCount}${unit}だったね。` },
+      { text: '反対の場合の確率は、反対の場合の数を、すべての場合の数で割って求めるよ。樹形図や表で、それぞれの数を数えよう。' },
+      { text: `すべての場合は${total}${unit}、反対の場合は${complementCount}${unit}だね。` },
       { text: `${complementCount}/${total}という分数になるね。約分できるか確かめよう。`, expression: [{ numerator: complementCount, denominator: total }] },
     ],
   });

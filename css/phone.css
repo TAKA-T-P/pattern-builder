@@ -183,3 +183,14 @@
     border-top: 1px solid var(--color-border);
   }
 }
+
+/* ---------- 解説（スマートフォン）：見出しの行の倍率ボタン・とじるを小さくし、図の表示領域を広げる ---------- */
+@media (orientation: landscape) and (max-height: 500px), (orientation: portrait) and (max-width: 599px) {
+  .modal__head { padding: 6px 10px 6px 14px; gap: 4px 8px; }
+  .modal__head .modal__title { font-size: 1.05rem; }
+  .modal__head .btn { min-height: 34px; padding-top: 2px; padding-bottom: 2px; }
+  .modal__head .zoom__btn { min-width: 34px; }
+  .modal__head .zoom__fit,
+  .modal__actions--head .btn { padding-left: 10px; padding-right: 10px; }
+  .modal--explain .modal__body { padding: 8px 12px 10px; }
+}

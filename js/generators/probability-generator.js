@@ -10,7 +10,7 @@
  * 確率に変換してよいのは、抽選方法が問題文に明記され、数え上げた1つ1つの場合が同様に確からしいときだけ。
  * 確率の正解は、すべての場合の数と条件に合う場合の数から算出する（独立した固定値は持たない）。
  */
-import { STEP_TYPES } from '../config.js';
+import { STEP_TYPES, TREE_LIMITS } from '../config.js';
 import { buildTreeQuestion, enumerateTree } from './tree-config-generator.js';
 import { buildTableQuestion, enumerateTable } from './table-config-generator.js';
 import { rowCellRefs, targetCellRefs } from './hint-generator.js';
@@ -69,7 +69,7 @@ export function probabilityHints({ total, target, condText, unit = '通り', com
     return { text: `${target}/${total}という分数になるね。分子と分母を同じ数で割って、約分してみよう。`, expression: [{ numerator: target, denominator: total }] };
   })();
   return [
-    { text: `確率は、${part}を、すべての場合の数で割って求めるよ。` },
+    { text: `確率は、${part}を、すべての場合の数で割って求めるよ。樹形図や表で、それぞれの数を数えよう。` },
     { text: `すべての場合は${total}${unit}で、${what}は${target}${unit}だったね。どちらが分子になり、どちらが分母になるかな？` },
     third,
   ];
@@ -132,7 +132,7 @@ export function buildExperimentQuestion(spec) {
       items, depth: levels.length, choicesByLevel: levels.map((l) => l.choices), allowReuse: spec.allowReuse,
       orderMatters, condition: spec.condition,
     });
-    if (enumeration.all.length > 24) return null;
+    if (enumeration.all.length > TREE_LIMITS.maxOutcomes) return null;
   } else {
     if (levels.length !== 2) return null;
     tableBase = {
@@ -260,7 +260,8 @@ export function buildExperimentQuestion(spec) {
     ? sets.target.map((o) => outcomeText(o, labelOf, 'tree', joiner, spec.outcomeFormat))
     : enumeration.model.targetOutcomeKeys.map((k) => outcomeText(JSON.parse(k), labelOf, 'table', joiner, spec.outcomeFormat));
   const totalText = typeof spec.totalExplanation === 'function' ? spec.totalExplanation(total) : (spec.totalExplanation ?? `すべての場合は${total}${unit}です。`);
-  const targetText = !cond ? '' : (targetCount === 0
+  // spec.targetExplanation：条件に合う場合の説明をテンプレートが用意したもの（例：3人のじゃんけんのあいこの2つのパターン）
+  const targetText = !cond ? '' : spec.targetExplanation ? spec.targetExplanation : (targetCount === 0
     ? `${cond.text}場合は1つもありません（0${unit}）。`
     : `${cond.text}のは、${targetLabels.length <= 12 ? `${targetLabels.join('、')}の` : ''}${targetCount}${unit}です。`);
   base.explanation = `${totalText}${targetText}`;
@@ -272,27 +273,13 @@ export function buildExperimentQuestion(spec) {
 }
 
 /**
- * 場合の数の問題を確率の問題にする：最後の「かぞえる」を
- * 「かぞえる（すべての場合）→ かぞえる（条件に合う場合）→ もとめる（確率）」に置き換える。
+ * 場合の数の問題を確率の問題にする：最後の「かぞえる」を「もとめる（確率を分数で入力）」の1ステップに置き換える。
+ * すべての場合の数・条件に合う場合の数は、樹形図・表から数えて、分母・分子として入力する。
  */
 export function toProbabilityQuestion(base, spec) {
   const { total, targetCount, cond } = spec;
   const unit = base.countUnit ?? '通り';
-  const levels = spec.levels;
-  const type = base.type;
   const steps = base.steps.filter((s) => s.type !== STEP_TYPES.COUNT_OUTCOMES);
-  steps.push({
-    type: STEP_TYPES.COUNT_OUTCOMES,
-    countTarget: 'all',
-    instruction: 'すべての場合は何通りあるかな？',
-    hints: countAllHints(type, { levels, hasInvalid: type === 'table' && base.tableConfig.invalidCellPolicy === 'diagonal' }),
-  });
-  steps.push({
-    type: STEP_TYPES.COUNT_OUTCOMES,
-    countTarget: 'target',
-    instruction: `${cond.text}場合は何通りあるかな？`,
-    hints: countTargetHints(type, levels),
-  });
   steps.push({
     type: STEP_TYPES.CALCULATE_PROBABILITY,
     probabilityTarget: 'target',

@@ -98,38 +98,12 @@
         ]
       },
       {
-        "type": "count-outcomes",
-        "countTarget": "all",
-        "instruction": "すべての場合は何通りあるかな？",
-        "hints": [
-          {
-            "text": "樹形図の右はしにある結果を、すべて数えよう。"
-          },
-          {
-            "text": "1回目ごとに分けて数え、たし合わせよう。"
-          }
-        ]
-      },
-      {
-        "type": "count-outcomes",
-        "countTarget": "target",
-        "instruction": "表が出る場合は何通りあるかな？",
-        "hints": [
-          {
-            "text": "「さがす」で選んだ結果の数を数えよう。"
-          },
-          {
-            "text": "1回目ごとに分けて数えよう。"
-          }
-        ]
-      },
-      {
         "type": "calculate-probability",
         "probabilityTarget": "target",
         "instruction": "表が出る確率を求めよう。約分できるときは約分しよう。",
         "hints": [
           {
-            "text": "確率は、条件に合う場合の数を、すべての場合の数で割って求めるよ。"
+            "text": "確率は、条件に合う場合の数を、すべての場合の数で割って求めるよ。樹形図や表で、それぞれの数を数えよう。"
           },
           {
             "text": "すべての場合は2通りで、表が出る場合は1通りだったね。どちらが分子になり、どちらが分母になるかな？"
@@ -309,38 +283,12 @@
         ]
       },
       {
-        "type": "count-outcomes",
-        "countTarget": "all",
-        "instruction": "すべての場合は何通りあるかな？",
-        "hints": [
-          {
-            "text": "樹形図の右はしにある結果を、すべて数えよう。"
-          },
-          {
-            "text": "1回目ごとに分けて数え、たし合わせよう。"
-          }
-        ]
-      },
-      {
-        "type": "count-outcomes",
-        "countTarget": "target",
-        "instruction": "2回とも表が出る場合は何通りあるかな？",
-        "hints": [
-          {
-            "text": "「さがす」で選んだ結果の数を数えよう。"
-          },
-          {
-            "text": "1回目ごとに分けて数えよう。"
-          }
-        ]
-      },
-      {
         "type": "calculate-probability",
         "probabilityTarget": "target",
         "instruction": "2回とも表が出る確率を求めよう。約分できるときは約分しよう。",
         "hints": [
           {
-            "text": "確率は、条件に合う場合の数を、すべての場合の数で割って求めるよ。"
+            "text": "確率は、条件に合う場合の数を、すべての場合の数で割って求めるよ。樹形図や表で、それぞれの数を数えよう。"
           },
           {
             "text": "すべての場合は4通りで、2回とも表が出る場合は1通りだったね。どちらが分子になり、どちらが分母になるかな？"
@@ -544,38 +492,12 @@
         ]
       },
       {
-        "type": "count-outcomes",
-        "countTarget": "all",
-        "instruction": "すべての場合は何通りあるかな？",
-        "hints": [
-          {
-            "text": "樹形図の右はしにある結果を、すべて数えよう。"
-          },
-          {
-            "text": "1個目ごとに分けて数え、たし合わせよう。"
-          }
-        ]
-      },
-      {
-        "type": "count-outcomes",
-        "countTarget": "target",
-        "instruction": "赤玉が出る場合は何通りあるかな？",
-        "hints": [
-          {
-            "text": "「さがす」で選んだ結果の数を数えよう。"
-          },
-          {
-            "text": "1個目ごとに分けて数えよう。"
-          }
-        ]
-      },
-      {
         "type": "calculate-probability",
         "probabilityTarget": "target",
         "instruction": "赤玉が出る確率を求めよう。約分できるときは約分しよう。",
         "hints": [
           {
-            "text": "確率は、条件に合う場合の数を、すべての場合の数で割って求めるよ。"
+            "text": "確率は、条件に合う場合の数を、すべての場合の数で割って求めるよ。樹形図や表で、それぞれの数を数えよう。"
           },
           {
             "text": "すべての場合は5通りで、赤玉が出る場合は3通りだったね。どちらが分子になり、どちらが分母になるかな？"
@@ -791,38 +713,12 @@
         ]
       },
       {
-        "type": "count-outcomes",
-        "countTarget": "all",
-        "instruction": "すべての場合は何通りあるかな？",
-        "hints": [
-          {
-            "text": "樹形図の右はしにある結果を、すべて数えよう。"
-          },
-          {
-            "text": "1本目ごとに分けて数え、たし合わせよう。"
-          }
-        ]
-      },
-      {
-        "type": "count-outcomes",
-        "countTarget": "target",
-        "instruction": "当たりくじを引く場合は何通りあるかな？",
-        "hints": [
-          {
-            "text": "「さがす」で選んだ結果の数を数えよう。"
-          },
-          {
-            "text": "1本目ごとに分けて数えよう。"
-          }
-        ]
-      },
-      {
         "type": "calculate-probability",
         "probabilityTarget": "target",
         "instruction": "当たりくじを引く確率を求めよう。約分できるときは約分しよう。",
         "hints": [
           {
-            "text": "確率は、条件に合う場合の数を、すべての場合の数で割って求めるよ。"
+            "text": "確率は、条件に合う場合の数を、すべての場合の数で割って求めるよ。樹形図や表で、それぞれの数を数えよう。"
           },
           {
             "text": "すべての場合は5通りで、当たりくじを引く場合は2通りだったね。どちらが分子になり、どちらが分母になるかな？"
@@ -1022,38 +918,12 @@
         ]
       },
       {
-        "type": "count-outcomes",
-        "countTarget": "all",
-        "instruction": "すべての場合は何通りあるかな？",
-        "hints": [
-          {
-            "text": "樹形図の右はしにある結果を、すべて数えよう。"
-          },
-          {
-            "text": "1回目ごとに分けて数え、たし合わせよう。"
-          }
-        ]
-      },
-      {
-        "type": "count-outcomes",
-        "countTarget": "target",
-        "instruction": "表がちょうど2回出る場合は何通りあるかな？",
-        "hints": [
-          {
-            "text": "「さがす」で選んだ結果の数を数えよう。"
-          },
-          {
-            "text": "1回目ごとに分けて数えよう。"
-          }
-        ]
-      },
-      {
         "type": "calculate-probability",
         "probabilityTarget": "target",
         "instruction": "表がちょうど2回出る確率を求めよう。約分できるときは約分しよう。",
         "hints": [
           {
-            "text": "確率は、条件に合う場合の数を、すべての場合の数で割って求めるよ。"
+            "text": "確率は、条件に合う場合の数を、すべての場合の数で割って求めるよ。樹形図や表で、それぞれの数を数えよう。"
           },
           {
             "text": "すべての場合は8通りで、表がちょうど2回出る場合は3通りだったね。どちらが分子になり、どちらが分母になるかな？"
@@ -1293,38 +1163,12 @@
         ]
       },
       {
-        "type": "count-outcomes",
-        "countTarget": "all",
-        "instruction": "すべての場合は何通りあるかな？",
-        "hints": [
-          {
-            "text": "樹形図の右はしにある結果を、すべて数えよう。"
-          },
-          {
-            "text": "1個目ごとに分けて数え、たし合わせよう。"
-          }
-        ]
-      },
-      {
-        "type": "count-outcomes",
-        "countTarget": "target",
-        "instruction": "2個とも赤玉になる場合は何通りあるかな？",
-        "hints": [
-          {
-            "text": "「さがす」で選んだ結果の数を数えよう。"
-          },
-          {
-            "text": "1個目ごとに分けて数えよう。"
-          }
-        ]
-      },
-      {
         "type": "calculate-probability",
         "probabilityTarget": "target",
         "instruction": "2個とも赤玉になる確率を求めよう。約分できるときは約分しよう。",
         "hints": [
           {
-            "text": "確率は、条件に合う場合の数を、すべての場合の数で割って求めるよ。"
+            "text": "確率は、条件に合う場合の数を、すべての場合の数で割って求めるよ。樹形図や表で、それぞれの数を数えよう。"
           },
           {
             "text": "すべての場合は12通りで、2個とも赤玉になる場合は2通りだったね。どちらが分子になり、どちらが分母になるかな？"
@@ -1574,38 +1418,12 @@
         ]
       },
       {
-        "type": "count-outcomes",
-        "countTarget": "all",
-        "instruction": "すべての場合は何通りあるかな？",
-        "hints": [
-          {
-            "text": "樹形図の右はしにある結果を、すべて数えよう。"
-          },
-          {
-            "text": "1個目ごとに分けて数え、たし合わせよう。"
-          }
-        ]
-      },
-      {
-        "type": "count-outcomes",
-        "countTarget": "target",
-        "instruction": "2個とも赤玉になる場合は何通りあるかな？",
-        "hints": [
-          {
-            "text": "「さがす」で選んだ結果の数を数えよう。"
-          },
-          {
-            "text": "1個目ごとに分けて数えよう。"
-          }
-        ]
-      },
-      {
         "type": "calculate-probability",
         "probabilityTarget": "target",
         "instruction": "2個とも赤玉になる確率を求めよう。約分できるときは約分しよう。",
         "hints": [
           {
-            "text": "確率は、条件に合う場合の数を、すべての場合の数で割って求めるよ。"
+            "text": "確率は、条件に合う場合の数を、すべての場合の数で割って求めるよ。樹形図や表で、それぞれの数を数えよう。"
           },
           {
             "text": "すべての場合は16通りで、2個とも赤玉になる場合は4通りだったね。どちらが分子になり、どちらが分母になるかな？"
@@ -1877,38 +1695,12 @@
         ]
       },
       {
-        "type": "count-outcomes",
-        "countTarget": "all",
-        "instruction": "すべての場合は何通りあるかな？",
-        "hints": [
-          {
-            "text": "樹形図の右はしにある結果を、すべて数えよう。"
-          },
-          {
-            "text": "十の位ごとに分けて数え、たし合わせよう。"
-          }
-        ]
-      },
-      {
-        "type": "count-outcomes",
-        "countTarget": "target",
-        "instruction": "作った整数が偶数になる場合は何通りあるかな？",
-        "hints": [
-          {
-            "text": "「さがす」で選んだ結果の数を数えよう。"
-          },
-          {
-            "text": "十の位ごとに分けて数えよう。"
-          }
-        ]
-      },
-      {
         "type": "calculate-probability",
         "probabilityTarget": "target",
         "instruction": "作った整数が偶数になる確率を求めよう。約分できるときは約分しよう。",
         "hints": [
           {
-            "text": "確率は、条件に合う場合の数を、すべての場合の数で割って求めるよ。"
+            "text": "確率は、条件に合う場合の数を、すべての場合の数で割って求めるよ。樹形図や表で、それぞれの数を数えよう。"
           },
           {
             "text": "すべての場合は12通りで、作った整数が偶数になる場合は6通りだったね。どちらが分子になり、どちらが分母になるかな？"
@@ -2148,38 +1940,12 @@
         ]
       },
       {
-        "type": "count-outcomes",
-        "countTarget": "all",
-        "instruction": "すべての場合は何通りあるかな？",
-        "hints": [
-          {
-            "text": "樹形図の右はしにある結果を、すべて数えよう。"
-          },
-          {
-            "text": "1人目ごとに分けて数え、たし合わせよう。"
-          }
-        ]
-      },
-      {
-        "type": "count-outcomes",
-        "countTarget": "target",
-        "instruction": "Aさんが代表に選ばれる場合は何通りあるかな？",
-        "hints": [
-          {
-            "text": "「さがす」で選んだ結果の数を数えよう。"
-          },
-          {
-            "text": "1人目ごとに分けて数えよう。"
-          }
-        ]
-      },
-      {
         "type": "calculate-probability",
         "probabilityTarget": "target",
         "instruction": "Aさんが代表に選ばれる確率を求めよう。約分できるときは約分しよう。",
         "hints": [
           {
-            "text": "確率は、条件に合う場合の数を、すべての場合の数で割って求めるよ。"
+            "text": "確率は、条件に合う場合の数を、すべての場合の数で割って求めるよ。樹形図や表で、それぞれの数を数えよう。"
           },
           {
             "text": "すべての場合は10通りで、Aさんが代表に選ばれる場合は4通りだったね。どちらが分子になり、どちらが分母になるかな？"
@@ -2414,38 +2180,12 @@
         ]
       },
       {
-        "type": "count-outcomes",
-        "countTarget": "all",
-        "instruction": "すべての場合は何通りあるかな？",
-        "hints": [
-          {
-            "text": "樹形図の右はしにある結果を、すべて数えよう。"
-          },
-          {
-            "text": "1個目ごとに分けて数え、たし合わせよう。"
-          }
-        ]
-      },
-      {
-        "type": "count-outcomes",
-        "countTarget": "target",
-        "instruction": "赤玉がちょうど2個になる場合は何通りあるかな？",
-        "hints": [
-          {
-            "text": "「さがす」で選んだ結果の数を数えよう。"
-          },
-          {
-            "text": "1個目ごとに分けて数えよう。"
-          }
-        ]
-      },
-      {
         "type": "calculate-probability",
         "probabilityTarget": "target",
         "instruction": "赤玉がちょうど2個になる確率を求めよう。約分できるときは約分しよう。",
         "hints": [
           {
-            "text": "確率は、条件に合う場合の数を、すべての場合の数で割って求めるよ。"
+            "text": "確率は、条件に合う場合の数を、すべての場合の数で割って求めるよ。樹形図や表で、それぞれの数を数えよう。"
           },
           {
             "text": "すべての場合は24通りで、赤玉がちょうど2個になる場合は18通りだったね。どちらが分子になり、どちらが分母になるかな？"
@@ -2835,41 +2575,15 @@
         ]
       },
       {
-        "type": "count-outcomes",
-        "countTarget": "all",
-        "instruction": "すべての場合は何通りあるかな？",
-        "hints": [
-          {
-            "text": "樹形図の右はしにある結果を、すべて数えよう。"
-          },
-          {
-            "text": "1回目ごとに分けて数え、たし合わせよう。"
-          }
-        ]
-      },
-      {
-        "type": "count-outcomes",
-        "countTarget": "complement",
-        "instruction": "反対の場合（3回とも裏が出る）は何通りあるかな？",
-        "hints": [
-          {
-            "text": "「さがす」で選んだ、反対の場合の結果を数えよう。"
-          },
-          {
-            "text": "1つずつ数え、数えもれがないようにしよう。"
-          }
-        ]
-      },
-      {
         "type": "calculate-probability",
         "probabilityTarget": "complement",
         "instruction": "反対の場合の確率を求めよう。約分できるときは約分しよう。",
         "hints": [
           {
-            "text": "反対の場合の確率は、反対の場合の数を、すべての場合の数で割って求めるよ。"
+            "text": "反対の場合の確率は、反対の場合の数を、すべての場合の数で割って求めるよ。樹形図や表で、それぞれの数を数えよう。"
           },
           {
-            "text": "すべての場合は8通り、反対の場合は1通りだったね。"
+            "text": "すべての場合は8通り、反対の場合は1通りだね。"
           },
           {
             "text": "1/8という分数になるね。約分できるか確かめよう。",
@@ -3181,38 +2895,12 @@
         ]
       },
       {
-        "type": "count-outcomes",
-        "countTarget": "all",
-        "instruction": "すべての場合は何通りあるかな？",
-        "hints": [
-          {
-            "text": "樹形図の右はしにある結果を、すべて数えよう。"
-          },
-          {
-            "text": "出る目ごとに分けて数え、たし合わせよう。"
-          }
-        ]
-      },
-      {
-        "type": "count-outcomes",
-        "countTarget": "target",
-        "instruction": "7の目が出る場合は何通りあるかな？",
-        "hints": [
-          {
-            "text": "「さがす」で選んだ結果の数を数えよう。"
-          },
-          {
-            "text": "出る目ごとに分けて数えよう。"
-          }
-        ]
-      },
-      {
         "type": "calculate-probability",
         "probabilityTarget": "target",
         "instruction": "7の目が出る確率を求めよう。約分できるときは約分しよう。",
         "hints": [
           {
-            "text": "確率は、条件に合う場合の数を、すべての場合の数で割って求めるよ。"
+            "text": "確率は、条件に合う場合の数を、すべての場合の数で割って求めるよ。樹形図や表で、それぞれの数を数えよう。"
           },
           {
             "text": "すべての場合は6通りで、7の目が出る場合は0通りだったね。どちらが分子になり、どちらが分母になるかな？"
@@ -3332,38 +3020,12 @@
         ]
       },
       {
-        "type": "count-outcomes",
-        "countTarget": "all",
-        "instruction": "すべての場合は何通りあるかな？",
-        "hints": [
-          {
-            "text": "表のマスをすべて数えよう。"
-          },
-          {
-            "text": "行の数 × 列の数 で求めることもできるね。"
-          }
-        ]
-      },
-      {
-        "type": "count-outcomes",
-        "countTarget": "target",
-        "instruction": "出る目の和が7になる場合は何通りあるかな？",
-        "hints": [
-          {
-            "text": "「さがす」で選んだマスの数を数えよう。"
-          },
-          {
-            "text": "1行ずつ数えて、たし合わせよう。"
-          }
-        ]
-      },
-      {
         "type": "calculate-probability",
         "probabilityTarget": "target",
         "instruction": "出る目の和が7になる確率を求めよう。約分できるときは約分しよう。",
         "hints": [
           {
-            "text": "確率は、条件に合う場合の数を、すべての場合の数で割って求めるよ。"
+            "text": "確率は、条件に合う場合の数を、すべての場合の数で割って求めるよ。樹形図や表で、それぞれの数を数えよう。"
           },
           {
             "text": "すべての場合は36通りで、出る目の和が7になる場合は6通りだったね。どちらが分子になり、どちらが分母になるかな？"
@@ -3464,38 +3126,12 @@
         ]
       },
       {
-        "type": "count-outcomes",
-        "countTarget": "all",
-        "instruction": "すべての場合は何通りあるかな？",
-        "hints": [
-          {
-            "text": "表のマスをすべて数えよう。"
-          },
-          {
-            "text": "行の数 × 列の数 で求めることもできるね。"
-          }
-        ]
-      },
-      {
-        "type": "count-outcomes",
-        "countTarget": "target",
-        "instruction": "2個とも同じ目が出る場合は何通りあるかな？",
-        "hints": [
-          {
-            "text": "「さがす」で選んだマスの数を数えよう。"
-          },
-          {
-            "text": "1行ずつ数えて、たし合わせよう。"
-          }
-        ]
-      },
-      {
         "type": "calculate-probability",
         "probabilityTarget": "target",
         "instruction": "2個とも同じ目が出る確率を求めよう。約分できるときは約分しよう。",
         "hints": [
           {
-            "text": "確率は、条件に合う場合の数を、すべての場合の数で割って求めるよ。"
+            "text": "確率は、条件に合う場合の数を、すべての場合の数で割って求めるよ。樹形図や表で、それぞれの数を数えよう。"
           },
           {
             "text": "すべての場合は36通りで、2個とも同じ目が出る場合は6通りだったね。どちらが分子になり、どちらが分母になるかな？"
@@ -3590,38 +3226,12 @@
         ]
       },
       {
-        "type": "count-outcomes",
-        "countTarget": "all",
-        "instruction": "すべての場合は何通りあるかな？",
-        "hints": [
-          {
-            "text": "表のマスをすべて数えよう。"
-          },
-          {
-            "text": "行の数 × 列の数 で求めることもできるね。"
-          }
-        ]
-      },
-      {
-        "type": "count-outcomes",
-        "countTarget": "target",
-        "instruction": "Aさんが勝つ場合は何通りあるかな？",
-        "hints": [
-          {
-            "text": "「さがす」で選んだマスの数を数えよう。"
-          },
-          {
-            "text": "1行ずつ数えて、たし合わせよう。"
-          }
-        ]
-      },
-      {
         "type": "calculate-probability",
         "probabilityTarget": "target",
         "instruction": "Aさんが勝つ確率を求めよう。約分できるときは約分しよう。",
         "hints": [
           {
-            "text": "確率は、条件に合う場合の数を、すべての場合の数で割って求めるよ。"
+            "text": "確率は、条件に合う場合の数を、すべての場合の数で割って求めるよ。樹形図や表で、それぞれの数を数えよう。"
           },
           {
             "text": "すべての場合は9通りで、Aさんが勝つ場合は3通りだったね。どちらが分子になり、どちらが分母になるかな？"
@@ -3735,38 +3345,12 @@
         ]
       },
       {
-        "type": "count-outcomes",
-        "countTarget": "all",
-        "instruction": "すべての場合は何通りあるかな？",
-        "hints": [
-          {
-            "text": "表のマスをすべて数えよう。"
-          },
-          {
-            "text": "行の数 × 列の数 で求めることもできるね。"
-          }
-        ]
-      },
-      {
-        "type": "count-outcomes",
-        "countTarget": "target",
-        "instruction": "表がちょうど1回出る場合は何通りあるかな？",
-        "hints": [
-          {
-            "text": "「さがす」で選んだマスの数を数えよう。"
-          },
-          {
-            "text": "1行ずつ数えて、たし合わせよう。"
-          }
-        ]
-      },
-      {
         "type": "calculate-probability",
         "probabilityTarget": "target",
         "instruction": "表がちょうど1回出る確率を求めよう。約分できるときは約分しよう。",
         "hints": [
           {
-            "text": "確率は、条件に合う場合の数を、すべての場合の数で割って求めるよ。"
+            "text": "確率は、条件に合う場合の数を、すべての場合の数で割って求めるよ。樹形図や表で、それぞれの数を数えよう。"
           },
           {
             "text": "すべての場合は4通りで、表がちょうど1回出る場合は2通りだったね。どちらが分子になり、どちらが分母になるかな？"
@@ -3946,38 +3530,12 @@
         ]
       },
       {
-        "type": "count-outcomes",
-        "countTarget": "all",
-        "instruction": "すべての場合は何通りあるかな？",
-        "hints": [
-          {
-            "text": "表のマスをすべて数えよう。"
-          },
-          {
-            "text": "行の数 × 列の数 で求めることもできるね。"
-          }
-        ]
-      },
-      {
-        "type": "count-outcomes",
-        "countTarget": "target",
-        "instruction": "出る目の差が2になる場合は何通りあるかな？",
-        "hints": [
-          {
-            "text": "「さがす」で選んだマスの数を数えよう。"
-          },
-          {
-            "text": "1行ずつ数えて、たし合わせよう。"
-          }
-        ]
-      },
-      {
         "type": "calculate-probability",
         "probabilityTarget": "target",
         "instruction": "出る目の差が2になる確率を求めよう。約分できるときは約分しよう。",
         "hints": [
           {
-            "text": "確率は、条件に合う場合の数を、すべての場合の数で割って求めるよ。"
+            "text": "確率は、条件に合う場合の数を、すべての場合の数で割って求めるよ。樹形図や表で、それぞれの数を数えよう。"
           },
           {
             "text": "すべての場合は36通りで、出る目の差が2になる場合は8通りだったね。どちらが分子になり、どちらが分母になるかな？"
@@ -4145,38 +3703,12 @@
         ]
       },
       {
-        "type": "count-outcomes",
-        "countTarget": "all",
-        "instruction": "すべての場合は何通りあるかな？",
-        "hints": [
-          {
-            "text": "表のマスをすべて数えよう。"
-          },
-          {
-            "text": "行の数 × 列の数 で求めることもできるね。"
-          }
-        ]
-      },
-      {
-        "type": "count-outcomes",
-        "countTarget": "target",
-        "instruction": "出る目の積が偶数になる場合は何通りあるかな？",
-        "hints": [
-          {
-            "text": "「さがす」で選んだマスの数を数えよう。"
-          },
-          {
-            "text": "1行ずつ数えて、たし合わせよう。"
-          }
-        ]
-      },
-      {
         "type": "calculate-probability",
         "probabilityTarget": "target",
         "instruction": "出る目の積が偶数になる確率を求めよう。約分できるときは約分しよう。",
         "hints": [
           {
-            "text": "確率は、条件に合う場合の数を、すべての場合の数で割って求めるよ。"
+            "text": "確率は、条件に合う場合の数を、すべての場合の数で割って求めるよ。樹形図や表で、それぞれの数を数えよう。"
           },
           {
             "text": "すべての場合は36通りで、出る目の積が偶数になる場合は27通りだったね。どちらが分子になり、どちらが分母になるかな？"
@@ -4274,38 +3806,12 @@
         ]
       },
       {
-        "type": "count-outcomes",
-        "countTarget": "all",
-        "instruction": "すべての場合は何通りあるかな？",
-        "hints": [
-          {
-            "text": "表のマスのうち、×になる（起こらない）マスを除いて数えよう。"
-          },
-          {
-            "text": "1行に、起こらないマスが1つずつあるね。"
-          }
-        ]
-      },
-      {
-        "type": "count-outcomes",
-        "countTarget": "target",
-        "instruction": "当たりがちょうど1本になる場合は何通りあるかな？",
-        "hints": [
-          {
-            "text": "「さがす」で選んだマスの数を数えよう。"
-          },
-          {
-            "text": "1行ずつ数えて、たし合わせよう。"
-          }
-        ]
-      },
-      {
         "type": "calculate-probability",
         "probabilityTarget": "target",
         "instruction": "当たりがちょうど1本になる確率を求めよう。約分できるときは約分しよう。",
         "hints": [
           {
-            "text": "確率は、条件に合う場合の数を、すべての場合の数で割って求めるよ。"
+            "text": "確率は、条件に合う場合の数を、すべての場合の数で割って求めるよ。樹形図や表で、それぞれの数を数えよう。"
           },
           {
             "text": "すべての場合は20通りで、当たりがちょうど1本になる場合は12通りだったね。どちらが分子になり、どちらが分母になるかな？"
@@ -4442,38 +3948,12 @@
         ]
       },
       {
-        "type": "count-outcomes",
-        "countTarget": "all",
-        "instruction": "すべての場合は何通りあるかな？",
-        "hints": [
-          {
-            "text": "表のマスをすべて数えよう。"
-          },
-          {
-            "text": "行の数 × 列の数 で求めることもできるね。"
-          }
-        ]
-      },
-      {
-        "type": "count-outcomes",
-        "countTarget": "target",
-        "instruction": "2回とも同じ色に止まる場合は何通りあるかな？",
-        "hints": [
-          {
-            "text": "「さがす」で選んだマスの数を数えよう。"
-          },
-          {
-            "text": "1行ずつ数えて、たし合わせよう。"
-          }
-        ]
-      },
-      {
         "type": "calculate-probability",
         "probabilityTarget": "target",
         "instruction": "2回とも同じ色に止まる確率を求めよう。約分できるときは約分しよう。",
         "hints": [
           {
-            "text": "確率は、条件に合う場合の数を、すべての場合の数で割って求めるよ。"
+            "text": "確率は、条件に合う場合の数を、すべての場合の数で割って求めるよ。樹形図や表で、それぞれの数を数えよう。"
           },
           {
             "text": "すべての場合は9通りで、2回とも同じ色に止まる場合は5通りだったね。どちらが分子になり、どちらが分母になるかな？"
@@ -4606,38 +4086,12 @@
         ]
       },
       {
-        "type": "count-outcomes",
-        "countTarget": "all",
-        "instruction": "すべての場合は何通りあるかな？",
-        "hints": [
-          {
-            "text": "表のマスをすべて数えよう。"
-          },
-          {
-            "text": "行の数 × 列の数 で求めることもできるね。"
-          }
-        ]
-      },
-      {
-        "type": "count-outcomes",
-        "countTarget": "target",
-        "instruction": "出る目の積が6の倍数になる場合は何通りあるかな？",
-        "hints": [
-          {
-            "text": "「さがす」で選んだマスの数を数えよう。"
-          },
-          {
-            "text": "1行ずつ数えて、たし合わせよう。"
-          }
-        ]
-      },
-      {
         "type": "calculate-probability",
         "probabilityTarget": "target",
         "instruction": "出る目の積が6の倍数になる確率を求めよう。約分できるときは約分しよう。",
         "hints": [
           {
-            "text": "確率は、条件に合う場合の数を、すべての場合の数で割って求めるよ。"
+            "text": "確率は、条件に合う場合の数を、すべての場合の数で割って求めるよ。樹形図や表で、それぞれの数を数えよう。"
           },
           {
             "text": "すべての場合は36通りで、出る目の積が6の倍数になる場合は15通りだったね。どちらが分子になり、どちらが分母になるかな？"
@@ -4754,41 +4208,15 @@
         ]
       },
       {
-        "type": "count-outcomes",
-        "countTarget": "all",
-        "instruction": "すべての場合は何通りあるかな？",
-        "hints": [
-          {
-            "text": "表の、起こりうるマスをすべて数えよう。"
-          },
-          {
-            "text": "1行ずつ数えて、たし合わせよう。"
-          }
-        ]
-      },
-      {
-        "type": "count-outcomes",
-        "countTarget": "complement",
-        "instruction": "反対の場合（2個とも6以外の目が出る）は何通りあるかな？",
-        "hints": [
-          {
-            "text": "「さがす」で選んだ、反対の場合のマスを数えよう。"
-          },
-          {
-            "text": "1つずつ数え、数えもれがないようにしよう。"
-          }
-        ]
-      },
-      {
         "type": "calculate-probability",
         "probabilityTarget": "complement",
         "instruction": "反対の場合の確率を求めよう。約分できるときは約分しよう。",
         "hints": [
           {
-            "text": "反対の場合の確率は、反対の場合の数を、すべての場合の数で割って求めるよ。"
+            "text": "反対の場合の確率は、反対の場合の数を、すべての場合の数で割って求めるよ。樹形図や表で、それぞれの数を数えよう。"
           },
           {
-            "text": "すべての場合は36通り、反対の場合は25通りだったね。"
+            "text": "すべての場合は36通り、反対の場合は25通りだね。"
           },
           {
             "text": "25/36という分数になるね。約分できるか確かめよう。",
@@ -4978,41 +4406,15 @@
         ]
       },
       {
-        "type": "count-outcomes",
-        "countTarget": "all",
-        "instruction": "すべての場合は何通りあるかな？",
-        "hints": [
-          {
-            "text": "表の、起こりうるマスをすべて数えよう。"
-          },
-          {
-            "text": "1行ずつ数えて、たし合わせよう。"
-          }
-        ]
-      },
-      {
-        "type": "count-outcomes",
-        "countTarget": "complement",
-        "instruction": "反対の場合（2個とも白玉になる）は何通りあるかな？",
-        "hints": [
-          {
-            "text": "「さがす」で選んだ、反対の場合のマスを数えよう。"
-          },
-          {
-            "text": "1つずつ数え、数えもれがないようにしよう。"
-          }
-        ]
-      },
-      {
         "type": "calculate-probability",
         "probabilityTarget": "complement",
         "instruction": "反対の場合の確率を求めよう。約分できるときは約分しよう。",
         "hints": [
           {
-            "text": "反対の場合の確率は、反対の場合の数を、すべての場合の数で割って求めるよ。"
+            "text": "反対の場合の確率は、反対の場合の数を、すべての場合の数で割って求めるよ。樹形図や表で、それぞれの数を数えよう。"
           },
           {
-            "text": "すべての場合は20通り、反対の場合は6通りだったね。"
+            "text": "すべての場合は20通り、反対の場合は6通りだね。"
           },
           {
             "text": "6/20という分数になるね。約分できるか確かめよう。",
@@ -5228,38 +4630,12 @@
         ]
       },
       {
-        "type": "count-outcomes",
-        "countTarget": "all",
-        "instruction": "すべての場合は何通りあるかな？",
-        "hints": [
-          {
-            "text": "表のマスをすべて数えよう。"
-          },
-          {
-            "text": "行の数 × 列の数 で求めることもできるね。"
-          }
-        ]
-      },
-      {
-        "type": "count-outcomes",
-        "countTarget": "target",
-        "instruction": "出る目の和が12以下になる場合は何通りあるかな？",
-        "hints": [
-          {
-            "text": "「さがす」で選んだマスの数を数えよう。"
-          },
-          {
-            "text": "1行ずつ数えて、たし合わせよう。"
-          }
-        ]
-      },
-      {
         "type": "calculate-probability",
         "probabilityTarget": "target",
         "instruction": "出る目の和が12以下になる確率を求めよう。約分できるときは約分しよう。",
         "hints": [
           {
-            "text": "確率は、条件に合う場合の数を、すべての場合の数で割って求めるよ。"
+            "text": "確率は、条件に合う場合の数を、すべての場合の数で割って求めるよ。樹形図や表で、それぞれの数を数えよう。"
           },
           {
             "text": "すべての場合は36通りで、出る目の和が12以下になる場合は36通りだったね。どちらが分子になり、どちらが分母になるかな？"
@@ -5294,6 +4670,2150 @@
     "probabilityConfig": {
       "requireReduced": true,
       "allowExtremeProbability": true
+    },
+    "sampleSpaceModel": {
+      "kind": "equiprobable",
+      "basis": "それぞれの場合が同様に確からしい"
+    }
+  },
+  {
+    "id": "janken3-tree-001",
+    "type": "tree",
+    "difficulty": 2,
+    "category": "janken-three-draw",
+    "categoryGroup": "janken",
+    "grade": [
+      "junior2"
+    ],
+    "source": "fixed",
+    "question": "Aさん・Bさん・Cさんの3人が1回じゃんけんをします。あいこになる場合は何通りありますか。",
+    "outcomeNoun": "手の出し方",
+    "items": [
+      {
+        "id": "rock",
+        "label": "✊グー",
+        "group": "rock",
+        "color": "#B45309"
+      },
+      {
+        "id": "scissors",
+        "label": "✌️チョキ",
+        "group": "scissors",
+        "color": "#2563EB"
+      },
+      {
+        "id": "paper",
+        "label": "✋パー",
+        "group": "paper",
+        "color": "#16A34A"
+      }
+    ],
+    "treeConfig": {
+      "depth": 3,
+      "levelLabels": [
+        "Aさん",
+        "Bさん",
+        "Cさん"
+      ],
+      "editMode": "free",
+      "allowReuse": true,
+      "orderMatters": true,
+      "choicesByLevel": [
+        [
+          "rock",
+          "scissors",
+          "paper"
+        ],
+        [
+          "rock",
+          "scissors",
+          "paper"
+        ],
+        [
+          "rock",
+          "scissors",
+          "paper"
+        ]
+      ],
+      "restrictInvalidChoices": false,
+      "restrictDuplicateSiblings": false,
+      "resultJoiner": "・",
+      "initialTree": [
+        {
+          "itemId": "rock",
+          "fixed": true
+        },
+        {
+          "itemId": "scissors",
+          "fixed": true
+        },
+        {
+          "itemId": "paper",
+          "fixed": true
+        }
+      ]
+    },
+    "steps": [
+      {
+        "type": "build-tree",
+        "instruction": "「＋」をタップして枝を追加し、樹形図を完成させよう。",
+        "hints": [
+          {
+            "text": "Aさんの手は3通り、そのそれぞれにBさんの手が3通り、さらにそのそれぞれにCさんの手が3通りあるよ。"
+          },
+          {
+            "text": "同じ手を何人が出してもいいので、どの枝からもグー・チョキ・パーの3本に分かれるね。"
+          },
+          {
+            "text": "AさんとBさんがグーのときの枝はこうなるよ。",
+            "highlightPaths": [
+              [
+                "rock",
+                "rock",
+                "rock"
+              ],
+              [
+                "rock",
+                "rock",
+                "scissors"
+              ],
+              [
+                "rock",
+                "rock",
+                "paper"
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "type": "select-outcomes",
+        "instruction": "あいこになる結果をすべてタップして選ぼう。",
+        "hints": [
+          {
+            "text": "3人のじゃんけんで、どのようなときにあいこになるか考えてみよう。"
+          },
+          {
+            "text": "3人とも同じ手を出した場合と、グー・チョキ・パーのすべてが出た場合は、あいこになるね。"
+          },
+          {
+            "text": "3人ともグーの場合や、Aさんがグー、Bさんがチョキ、Cさんがパーの場合は、あいこになるよ。",
+            "highlightPaths": [
+              [
+                "rock",
+                "rock",
+                "rock"
+              ],
+              [
+                "rock",
+                "scissors",
+                "paper"
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "type": "count-outcomes",
+        "countTarget": "target",
+        "instruction": "あいこになる場合は何通りあるかな？",
+        "hints": [
+          {
+            "text": "「さがす」で選んだ結果の数を数えよう。"
+          },
+          {
+            "text": "Aさんごとに分けて数えよう。"
+          }
+        ]
+      }
+    ],
+    "correctOutcomes": [
+      [
+        "rock",
+        "rock",
+        "rock"
+      ],
+      [
+        "rock",
+        "rock",
+        "scissors"
+      ],
+      [
+        "rock",
+        "rock",
+        "paper"
+      ],
+      [
+        "rock",
+        "scissors",
+        "rock"
+      ],
+      [
+        "rock",
+        "scissors",
+        "scissors"
+      ],
+      [
+        "rock",
+        "scissors",
+        "paper"
+      ],
+      [
+        "rock",
+        "paper",
+        "rock"
+      ],
+      [
+        "rock",
+        "paper",
+        "scissors"
+      ],
+      [
+        "rock",
+        "paper",
+        "paper"
+      ],
+      [
+        "scissors",
+        "rock",
+        "rock"
+      ],
+      [
+        "scissors",
+        "rock",
+        "scissors"
+      ],
+      [
+        "scissors",
+        "rock",
+        "paper"
+      ],
+      [
+        "scissors",
+        "scissors",
+        "rock"
+      ],
+      [
+        "scissors",
+        "scissors",
+        "scissors"
+      ],
+      [
+        "scissors",
+        "scissors",
+        "paper"
+      ],
+      [
+        "scissors",
+        "paper",
+        "rock"
+      ],
+      [
+        "scissors",
+        "paper",
+        "scissors"
+      ],
+      [
+        "scissors",
+        "paper",
+        "paper"
+      ],
+      [
+        "paper",
+        "rock",
+        "rock"
+      ],
+      [
+        "paper",
+        "rock",
+        "scissors"
+      ],
+      [
+        "paper",
+        "rock",
+        "paper"
+      ],
+      [
+        "paper",
+        "scissors",
+        "rock"
+      ],
+      [
+        "paper",
+        "scissors",
+        "scissors"
+      ],
+      [
+        "paper",
+        "scissors",
+        "paper"
+      ],
+      [
+        "paper",
+        "paper",
+        "rock"
+      ],
+      [
+        "paper",
+        "paper",
+        "scissors"
+      ],
+      [
+        "paper",
+        "paper",
+        "paper"
+      ]
+    ],
+    "totalCount": 27,
+    "explanation": "3人の手の出し方は、全部で 3×3×3＝27（通り）あります。3人のじゃんけんであいこになるのは、①3人とも同じ手を出す場合（3通り）と、②3人とも異なる手を出す場合（6通り）の2つです。したがって、あいこになる場合は 3＋6＝9（通り）です。",
+    "condition": {
+      "operation": "jankenWinnerCount",
+      "comparison": "equal",
+      "value": 0
+    },
+    "targetOutcomes": [
+      [
+        "rock",
+        "rock",
+        "rock"
+      ],
+      [
+        "rock",
+        "scissors",
+        "paper"
+      ],
+      [
+        "rock",
+        "paper",
+        "scissors"
+      ],
+      [
+        "scissors",
+        "rock",
+        "paper"
+      ],
+      [
+        "scissors",
+        "scissors",
+        "scissors"
+      ],
+      [
+        "scissors",
+        "paper",
+        "rock"
+      ],
+      [
+        "paper",
+        "rock",
+        "scissors"
+      ],
+      [
+        "paper",
+        "scissors",
+        "rock"
+      ],
+      [
+        "paper",
+        "paper",
+        "paper"
+      ]
+    ],
+    "targetCount": 9,
+    "learningContent": "counting"
+  },
+  {
+    "id": "janken3-tree-002",
+    "type": "tree",
+    "difficulty": 2,
+    "category": "janken-three-draw",
+    "categoryGroup": "janken",
+    "grade": [
+      "junior2"
+    ],
+    "source": "fixed",
+    "question": "Aさん・Bさん・Cさんの3人が1回じゃんけんをします。あいこになる確率を求めなさい。ただし、Aさん・Bさん・Cさんは、それぞれグー・チョキ・パーを同じ確からしさで、互いに関係なく出すものとします。",
+    "outcomeNoun": "手の出し方",
+    "items": [
+      {
+        "id": "rock",
+        "label": "✊グー",
+        "group": "rock",
+        "color": "#B45309"
+      },
+      {
+        "id": "scissors",
+        "label": "✌️チョキ",
+        "group": "scissors",
+        "color": "#2563EB"
+      },
+      {
+        "id": "paper",
+        "label": "✋パー",
+        "group": "paper",
+        "color": "#16A34A"
+      }
+    ],
+    "treeConfig": {
+      "depth": 3,
+      "levelLabels": [
+        "Aさん",
+        "Bさん",
+        "Cさん"
+      ],
+      "editMode": "free",
+      "allowReuse": true,
+      "orderMatters": true,
+      "choicesByLevel": [
+        [
+          "rock",
+          "scissors",
+          "paper"
+        ],
+        [
+          "rock",
+          "scissors",
+          "paper"
+        ],
+        [
+          "rock",
+          "scissors",
+          "paper"
+        ]
+      ],
+      "restrictInvalidChoices": false,
+      "restrictDuplicateSiblings": false,
+      "resultJoiner": "・",
+      "initialTree": [
+        {
+          "itemId": "rock",
+          "fixed": true
+        },
+        {
+          "itemId": "scissors",
+          "fixed": true
+        },
+        {
+          "itemId": "paper",
+          "fixed": true
+        }
+      ]
+    },
+    "steps": [
+      {
+        "type": "build-tree",
+        "instruction": "「＋」をタップして枝を追加し、樹形図を完成させよう。",
+        "hints": [
+          {
+            "text": "Aさんの手は3通り、そのそれぞれにBさんの手が3通り、さらにそのそれぞれにCさんの手が3通りあるよ。"
+          },
+          {
+            "text": "同じ手を何人が出してもいいので、どの枝からもグー・チョキ・パーの3本に分かれるね。"
+          },
+          {
+            "text": "AさんとBさんがグーのときの枝はこうなるよ。",
+            "highlightPaths": [
+              [
+                "rock",
+                "rock",
+                "rock"
+              ],
+              [
+                "rock",
+                "rock",
+                "scissors"
+              ],
+              [
+                "rock",
+                "rock",
+                "paper"
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "type": "select-outcomes",
+        "instruction": "あいこになる結果をすべてタップして選ぼう。",
+        "hints": [
+          {
+            "text": "3人のじゃんけんで、どのようなときにあいこになるか考えてみよう。"
+          },
+          {
+            "text": "3人とも同じ手を出した場合と、グー・チョキ・パーのすべてが出た場合は、あいこになるね。"
+          },
+          {
+            "text": "3人ともグーの場合や、Aさんがグー、Bさんがチョキ、Cさんがパーの場合は、あいこになるよ。",
+            "highlightPaths": [
+              [
+                "rock",
+                "rock",
+                "rock"
+              ],
+              [
+                "rock",
+                "scissors",
+                "paper"
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "type": "calculate-probability",
+        "probabilityTarget": "target",
+        "instruction": "あいこになる確率を求めよう。約分できるときは約分しよう。",
+        "hints": [
+          {
+            "text": "確率は、条件に合う場合の数を、すべての場合の数で割って求めるよ。樹形図や表で、それぞれの数を数えよう。"
+          },
+          {
+            "text": "すべての場合は27通りで、あいこになる場合は9通りだったね。どちらが分子になり、どちらが分母になるかな？"
+          },
+          {
+            "text": "9/27という分数になるね。分子と分母を同じ数で割って、約分してみよう。",
+            "expression": [
+              {
+                "numerator": 9,
+                "denominator": 27
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "correctOutcomes": [
+      [
+        "rock",
+        "rock",
+        "rock"
+      ],
+      [
+        "rock",
+        "rock",
+        "scissors"
+      ],
+      [
+        "rock",
+        "rock",
+        "paper"
+      ],
+      [
+        "rock",
+        "scissors",
+        "rock"
+      ],
+      [
+        "rock",
+        "scissors",
+        "scissors"
+      ],
+      [
+        "rock",
+        "scissors",
+        "paper"
+      ],
+      [
+        "rock",
+        "paper",
+        "rock"
+      ],
+      [
+        "rock",
+        "paper",
+        "scissors"
+      ],
+      [
+        "rock",
+        "paper",
+        "paper"
+      ],
+      [
+        "scissors",
+        "rock",
+        "rock"
+      ],
+      [
+        "scissors",
+        "rock",
+        "scissors"
+      ],
+      [
+        "scissors",
+        "rock",
+        "paper"
+      ],
+      [
+        "scissors",
+        "scissors",
+        "rock"
+      ],
+      [
+        "scissors",
+        "scissors",
+        "scissors"
+      ],
+      [
+        "scissors",
+        "scissors",
+        "paper"
+      ],
+      [
+        "scissors",
+        "paper",
+        "rock"
+      ],
+      [
+        "scissors",
+        "paper",
+        "scissors"
+      ],
+      [
+        "scissors",
+        "paper",
+        "paper"
+      ],
+      [
+        "paper",
+        "rock",
+        "rock"
+      ],
+      [
+        "paper",
+        "rock",
+        "scissors"
+      ],
+      [
+        "paper",
+        "rock",
+        "paper"
+      ],
+      [
+        "paper",
+        "scissors",
+        "rock"
+      ],
+      [
+        "paper",
+        "scissors",
+        "scissors"
+      ],
+      [
+        "paper",
+        "scissors",
+        "paper"
+      ],
+      [
+        "paper",
+        "paper",
+        "rock"
+      ],
+      [
+        "paper",
+        "paper",
+        "scissors"
+      ],
+      [
+        "paper",
+        "paper",
+        "paper"
+      ]
+    ],
+    "totalCount": 27,
+    "explanation": "3人の手の出し方は、全部で 3×3×3＝27（通り）あります。3人のじゃんけんであいこになるのは、①3人とも同じ手を出す場合（3通り）と、②3人とも異なる手を出す場合（6通り）の2つです。したがって、あいこになる場合は 3＋6＝9（通り）です。それぞれの場合が同様に確からしいので、求める確率は 9/27＝1/3 です。",
+    "condition": {
+      "operation": "jankenWinnerCount",
+      "comparison": "equal",
+      "value": 0
+    },
+    "targetOutcomes": [
+      [
+        "rock",
+        "rock",
+        "rock"
+      ],
+      [
+        "rock",
+        "scissors",
+        "paper"
+      ],
+      [
+        "rock",
+        "paper",
+        "scissors"
+      ],
+      [
+        "scissors",
+        "rock",
+        "paper"
+      ],
+      [
+        "scissors",
+        "scissors",
+        "scissors"
+      ],
+      [
+        "scissors",
+        "paper",
+        "rock"
+      ],
+      [
+        "paper",
+        "rock",
+        "scissors"
+      ],
+      [
+        "paper",
+        "scissors",
+        "rock"
+      ],
+      [
+        "paper",
+        "paper",
+        "paper"
+      ]
+    ],
+    "targetCount": 9,
+    "learningContent": "probability",
+    "correctProbability": {
+      "numerator": 1,
+      "denominator": 3
+    },
+    "probabilityConfig": {
+      "requireReduced": true,
+      "allowExtremeProbability": false
+    },
+    "sampleSpaceModel": {
+      "kind": "equiprobable",
+      "basis": "それぞれの場合が同様に確からしい"
+    }
+  },
+  {
+    "id": "janken3-tree-003",
+    "type": "tree",
+    "difficulty": 2,
+    "category": "janken-three-draw",
+    "categoryGroup": "janken",
+    "grade": [
+      "junior2"
+    ],
+    "source": "fixed",
+    "question": "Aさん・Bさん・Cさんの3人が1回じゃんけんをします。勝負がつく確率を求めなさい。ただし、Aさん・Bさん・Cさんは、それぞれグー・チョキ・パーを同じ確からしさで、互いに関係なく出すものとします。",
+    "outcomeNoun": "手の出し方",
+    "items": [
+      {
+        "id": "rock",
+        "label": "✊グー",
+        "group": "rock",
+        "color": "#B45309"
+      },
+      {
+        "id": "scissors",
+        "label": "✌️チョキ",
+        "group": "scissors",
+        "color": "#2563EB"
+      },
+      {
+        "id": "paper",
+        "label": "✋パー",
+        "group": "paper",
+        "color": "#16A34A"
+      }
+    ],
+    "treeConfig": {
+      "depth": 3,
+      "levelLabels": [
+        "Aさん",
+        "Bさん",
+        "Cさん"
+      ],
+      "editMode": "free",
+      "allowReuse": true,
+      "orderMatters": true,
+      "choicesByLevel": [
+        [
+          "rock",
+          "scissors",
+          "paper"
+        ],
+        [
+          "rock",
+          "scissors",
+          "paper"
+        ],
+        [
+          "rock",
+          "scissors",
+          "paper"
+        ]
+      ],
+      "restrictInvalidChoices": false,
+      "restrictDuplicateSiblings": false,
+      "resultJoiner": "・",
+      "initialTree": [
+        {
+          "itemId": "rock",
+          "fixed": true
+        },
+        {
+          "itemId": "scissors",
+          "fixed": true
+        },
+        {
+          "itemId": "paper",
+          "fixed": true
+        }
+      ]
+    },
+    "steps": [
+      {
+        "type": "build-tree",
+        "instruction": "「＋」をタップして枝を追加し、樹形図を完成させよう。",
+        "hints": [
+          {
+            "text": "Aさんの手は3通り、そのそれぞれにBさんの手が3通り、さらにそのそれぞれにCさんの手が3通りあるよ。"
+          },
+          {
+            "text": "同じ手を何人が出してもいいので、どの枝からもグー・チョキ・パーの3本に分かれるね。"
+          },
+          {
+            "text": "AさんとBさんがグーのときの枝はこうなるよ。",
+            "highlightPaths": [
+              [
+                "rock",
+                "rock",
+                "rock"
+              ],
+              [
+                "rock",
+                "rock",
+                "scissors"
+              ],
+              [
+                "rock",
+                "rock",
+                "paper"
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "type": "select-outcomes",
+        "instruction": "勝負がつく結果をすべてタップして選ぼう。",
+        "hints": [
+          {
+            "text": "3人のじゃんけんでは、3人とも同じ手のときと、グー・チョキ・パーの3種類がすべて出たときにあいこになるよ。"
+          },
+          {
+            "text": "出た手が2種類だけのとき、勝負がつくね。あいこ以外の結果を選ぼう。"
+          },
+          {
+            "text": "例えば、✊グー・✊グー・✌️チョキや✊グー・✊グー・✋パーは条件に合うね。",
+            "highlightPaths": [
+              [
+                "rock",
+                "rock",
+                "scissors"
+              ],
+              [
+                "rock",
+                "rock",
+                "paper"
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "type": "calculate-probability",
+        "probabilityTarget": "target",
+        "instruction": "勝負がつく確率を求めよう。約分できるときは約分しよう。",
+        "hints": [
+          {
+            "text": "確率は、条件に合う場合の数を、すべての場合の数で割って求めるよ。樹形図や表で、それぞれの数を数えよう。"
+          },
+          {
+            "text": "すべての場合は27通りで、勝負がつく場合は18通りだったね。どちらが分子になり、どちらが分母になるかな？"
+          },
+          {
+            "text": "18/27という分数になるね。分子と分母を同じ数で割って、約分してみよう。",
+            "expression": [
+              {
+                "numerator": 18,
+                "denominator": 27
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "correctOutcomes": [
+      [
+        "rock",
+        "rock",
+        "rock"
+      ],
+      [
+        "rock",
+        "rock",
+        "scissors"
+      ],
+      [
+        "rock",
+        "rock",
+        "paper"
+      ],
+      [
+        "rock",
+        "scissors",
+        "rock"
+      ],
+      [
+        "rock",
+        "scissors",
+        "scissors"
+      ],
+      [
+        "rock",
+        "scissors",
+        "paper"
+      ],
+      [
+        "rock",
+        "paper",
+        "rock"
+      ],
+      [
+        "rock",
+        "paper",
+        "scissors"
+      ],
+      [
+        "rock",
+        "paper",
+        "paper"
+      ],
+      [
+        "scissors",
+        "rock",
+        "rock"
+      ],
+      [
+        "scissors",
+        "rock",
+        "scissors"
+      ],
+      [
+        "scissors",
+        "rock",
+        "paper"
+      ],
+      [
+        "scissors",
+        "scissors",
+        "rock"
+      ],
+      [
+        "scissors",
+        "scissors",
+        "scissors"
+      ],
+      [
+        "scissors",
+        "scissors",
+        "paper"
+      ],
+      [
+        "scissors",
+        "paper",
+        "rock"
+      ],
+      [
+        "scissors",
+        "paper",
+        "scissors"
+      ],
+      [
+        "scissors",
+        "paper",
+        "paper"
+      ],
+      [
+        "paper",
+        "rock",
+        "rock"
+      ],
+      [
+        "paper",
+        "rock",
+        "scissors"
+      ],
+      [
+        "paper",
+        "rock",
+        "paper"
+      ],
+      [
+        "paper",
+        "scissors",
+        "rock"
+      ],
+      [
+        "paper",
+        "scissors",
+        "scissors"
+      ],
+      [
+        "paper",
+        "scissors",
+        "paper"
+      ],
+      [
+        "paper",
+        "paper",
+        "rock"
+      ],
+      [
+        "paper",
+        "paper",
+        "scissors"
+      ],
+      [
+        "paper",
+        "paper",
+        "paper"
+      ]
+    ],
+    "totalCount": 27,
+    "explanation": "3人の手の出し方は、全部で 3×3×3＝27（通り）あります。勝負がつくのは、あいこ以外の場合です。あいこは、3人とも同じ手（3通り）と3人とも異なる手（6通り）の 3＋6＝9（通り）なので、勝負がつく場合は 27－9＝18（通り）です。それぞれの場合が同様に確からしいので、求める確率は 18/27＝2/3 です。",
+    "condition": {
+      "operation": "jankenWinnerCount",
+      "comparison": "greaterThanOrEqual",
+      "value": 1
+    },
+    "targetOutcomes": [
+      [
+        "rock",
+        "rock",
+        "scissors"
+      ],
+      [
+        "rock",
+        "rock",
+        "paper"
+      ],
+      [
+        "rock",
+        "scissors",
+        "rock"
+      ],
+      [
+        "rock",
+        "scissors",
+        "scissors"
+      ],
+      [
+        "rock",
+        "paper",
+        "rock"
+      ],
+      [
+        "rock",
+        "paper",
+        "paper"
+      ],
+      [
+        "scissors",
+        "rock",
+        "rock"
+      ],
+      [
+        "scissors",
+        "rock",
+        "scissors"
+      ],
+      [
+        "scissors",
+        "scissors",
+        "rock"
+      ],
+      [
+        "scissors",
+        "scissors",
+        "paper"
+      ],
+      [
+        "scissors",
+        "paper",
+        "scissors"
+      ],
+      [
+        "scissors",
+        "paper",
+        "paper"
+      ],
+      [
+        "paper",
+        "rock",
+        "rock"
+      ],
+      [
+        "paper",
+        "rock",
+        "paper"
+      ],
+      [
+        "paper",
+        "scissors",
+        "scissors"
+      ],
+      [
+        "paper",
+        "scissors",
+        "paper"
+      ],
+      [
+        "paper",
+        "paper",
+        "rock"
+      ],
+      [
+        "paper",
+        "paper",
+        "scissors"
+      ]
+    ],
+    "targetCount": 18,
+    "learningContent": "probability",
+    "correctProbability": {
+      "numerator": 2,
+      "denominator": 3
+    },
+    "probabilityConfig": {
+      "requireReduced": true,
+      "allowExtremeProbability": false
+    },
+    "sampleSpaceModel": {
+      "kind": "equiprobable",
+      "basis": "それぞれの場合が同様に確からしい"
+    }
+  },
+  {
+    "id": "janken3-tree-004",
+    "type": "tree",
+    "difficulty": 3,
+    "category": "janken-three-specific",
+    "categoryGroup": "janken",
+    "grade": [
+      "junior2"
+    ],
+    "source": "fixed",
+    "question": "Aさん・Bさん・Cさんの3人が1回じゃんけんをします。Aさんだけが勝つ確率を求めなさい。ただし、Aさん・Bさん・Cさんは、それぞれグー・チョキ・パーを同じ確からしさで、互いに関係なく出すものとします。",
+    "outcomeNoun": "手の出し方",
+    "items": [
+      {
+        "id": "rock",
+        "label": "✊グー",
+        "group": "rock",
+        "color": "#B45309"
+      },
+      {
+        "id": "scissors",
+        "label": "✌️チョキ",
+        "group": "scissors",
+        "color": "#2563EB"
+      },
+      {
+        "id": "paper",
+        "label": "✋パー",
+        "group": "paper",
+        "color": "#16A34A"
+      }
+    ],
+    "treeConfig": {
+      "depth": 3,
+      "levelLabels": [
+        "Aさん",
+        "Bさん",
+        "Cさん"
+      ],
+      "editMode": "free",
+      "allowReuse": true,
+      "orderMatters": true,
+      "choicesByLevel": [
+        [
+          "rock",
+          "scissors",
+          "paper"
+        ],
+        [
+          "rock",
+          "scissors",
+          "paper"
+        ],
+        [
+          "rock",
+          "scissors",
+          "paper"
+        ]
+      ],
+      "restrictInvalidChoices": false,
+      "restrictDuplicateSiblings": false,
+      "resultJoiner": "・",
+      "initialTree": []
+    },
+    "steps": [
+      {
+        "type": "build-tree",
+        "instruction": "スタートの右の「＋」から、樹形図を作ろう。",
+        "hints": [
+          {
+            "text": "Aさんの手は3通り、そのそれぞれにBさんの手が3通り、さらにそのそれぞれにCさんの手が3通りあるよ。"
+          },
+          {
+            "text": "同じ手を何人が出してもいいので、どの枝からもグー・チョキ・パーの3本に分かれるね。"
+          },
+          {
+            "text": "AさんとBさんがグーのときの枝はこうなるよ。",
+            "highlightPaths": [
+              [
+                "rock",
+                "rock",
+                "rock"
+              ],
+              [
+                "rock",
+                "rock",
+                "scissors"
+              ],
+              [
+                "rock",
+                "rock",
+                "paper"
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "type": "select-outcomes",
+        "instruction": "Aさんだけが勝つ結果をすべてタップして選ぼう。",
+        "hints": [
+          {
+            "text": "Aさんだけが勝つためには、BさんとCさんが同じ手を出す必要があるよ。"
+          },
+          {
+            "text": "BさんとCさんが出した手に勝つ手を、Aさんが出す場合だね。"
+          },
+          {
+            "text": "例えば、✊グー・✌️チョキ・✌️チョキや✌️チョキ・✋パー・✋パーは条件に合うね。",
+            "highlightPaths": [
+              [
+                "rock",
+                "scissors",
+                "scissors"
+              ],
+              [
+                "scissors",
+                "paper",
+                "paper"
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "type": "calculate-probability",
+        "probabilityTarget": "target",
+        "instruction": "Aさんだけが勝つ確率を求めよう。約分できるときは約分しよう。",
+        "hints": [
+          {
+            "text": "確率は、条件に合う場合の数を、すべての場合の数で割って求めるよ。樹形図や表で、それぞれの数を数えよう。"
+          },
+          {
+            "text": "すべての場合は27通りで、Aさんだけが勝つ場合は3通りだったね。どちらが分子になり、どちらが分母になるかな？"
+          },
+          {
+            "text": "3/27という分数になるね。分子と分母を同じ数で割って、約分してみよう。",
+            "expression": [
+              {
+                "numerator": 3,
+                "denominator": 27
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "correctOutcomes": [
+      [
+        "rock",
+        "rock",
+        "rock"
+      ],
+      [
+        "rock",
+        "rock",
+        "scissors"
+      ],
+      [
+        "rock",
+        "rock",
+        "paper"
+      ],
+      [
+        "rock",
+        "scissors",
+        "rock"
+      ],
+      [
+        "rock",
+        "scissors",
+        "scissors"
+      ],
+      [
+        "rock",
+        "scissors",
+        "paper"
+      ],
+      [
+        "rock",
+        "paper",
+        "rock"
+      ],
+      [
+        "rock",
+        "paper",
+        "scissors"
+      ],
+      [
+        "rock",
+        "paper",
+        "paper"
+      ],
+      [
+        "scissors",
+        "rock",
+        "rock"
+      ],
+      [
+        "scissors",
+        "rock",
+        "scissors"
+      ],
+      [
+        "scissors",
+        "rock",
+        "paper"
+      ],
+      [
+        "scissors",
+        "scissors",
+        "rock"
+      ],
+      [
+        "scissors",
+        "scissors",
+        "scissors"
+      ],
+      [
+        "scissors",
+        "scissors",
+        "paper"
+      ],
+      [
+        "scissors",
+        "paper",
+        "rock"
+      ],
+      [
+        "scissors",
+        "paper",
+        "scissors"
+      ],
+      [
+        "scissors",
+        "paper",
+        "paper"
+      ],
+      [
+        "paper",
+        "rock",
+        "rock"
+      ],
+      [
+        "paper",
+        "rock",
+        "scissors"
+      ],
+      [
+        "paper",
+        "rock",
+        "paper"
+      ],
+      [
+        "paper",
+        "scissors",
+        "rock"
+      ],
+      [
+        "paper",
+        "scissors",
+        "scissors"
+      ],
+      [
+        "paper",
+        "scissors",
+        "paper"
+      ],
+      [
+        "paper",
+        "paper",
+        "rock"
+      ],
+      [
+        "paper",
+        "paper",
+        "scissors"
+      ],
+      [
+        "paper",
+        "paper",
+        "paper"
+      ]
+    ],
+    "totalCount": 27,
+    "explanation": "3人の手の出し方は、全部で 3×3×3＝27（通り）あります。Aさんだけが勝つためには、BさんとCさんが同じ手を出し、Aさんがその手に勝つ手を出す必要があります。A：グー・B：チョキ・C：チョキ、A：チョキ・B：パー・C：パー、A：パー・B：グー・C：グー の3通りです。それぞれの場合が同様に確からしいので、求める確率は 3/27＝1/9 です。",
+    "condition": {
+      "logic": "and",
+      "conditions": [
+        {
+          "operation": "jankenResult",
+          "player": 0,
+          "comparison": "equal",
+          "value": "win"
+        },
+        {
+          "operation": "jankenWinnerCount",
+          "comparison": "equal",
+          "value": 1
+        }
+      ]
+    },
+    "targetOutcomes": [
+      [
+        "rock",
+        "scissors",
+        "scissors"
+      ],
+      [
+        "scissors",
+        "paper",
+        "paper"
+      ],
+      [
+        "paper",
+        "rock",
+        "rock"
+      ]
+    ],
+    "targetCount": 3,
+    "learningContent": "probability",
+    "correctProbability": {
+      "numerator": 1,
+      "denominator": 9
+    },
+    "probabilityConfig": {
+      "requireReduced": true,
+      "allowExtremeProbability": false
+    },
+    "sampleSpaceModel": {
+      "kind": "equiprobable",
+      "basis": "それぞれの場合が同様に確からしい"
+    }
+  },
+  {
+    "id": "janken3-tree-005",
+    "type": "tree",
+    "difficulty": 3,
+    "category": "janken-three-winner-count",
+    "categoryGroup": "janken",
+    "grade": [
+      "junior2"
+    ],
+    "source": "fixed",
+    "question": "Aさん・Bさん・Cさんの3人が1回じゃんけんをします。勝つ人が2人になる確率を求めなさい。ただし、Aさん・Bさん・Cさんは、それぞれグー・チョキ・パーを同じ確からしさで、互いに関係なく出すものとします。",
+    "outcomeNoun": "手の出し方",
+    "items": [
+      {
+        "id": "rock",
+        "label": "✊グー",
+        "group": "rock",
+        "color": "#B45309"
+      },
+      {
+        "id": "scissors",
+        "label": "✌️チョキ",
+        "group": "scissors",
+        "color": "#2563EB"
+      },
+      {
+        "id": "paper",
+        "label": "✋パー",
+        "group": "paper",
+        "color": "#16A34A"
+      }
+    ],
+    "treeConfig": {
+      "depth": 3,
+      "levelLabels": [
+        "Aさん",
+        "Bさん",
+        "Cさん"
+      ],
+      "editMode": "free",
+      "allowReuse": true,
+      "orderMatters": true,
+      "choicesByLevel": [
+        [
+          "rock",
+          "scissors",
+          "paper"
+        ],
+        [
+          "rock",
+          "scissors",
+          "paper"
+        ],
+        [
+          "rock",
+          "scissors",
+          "paper"
+        ]
+      ],
+      "restrictInvalidChoices": false,
+      "restrictDuplicateSiblings": false,
+      "resultJoiner": "・",
+      "initialTree": []
+    },
+    "steps": [
+      {
+        "type": "build-tree",
+        "instruction": "スタートの右の「＋」から、樹形図を作ろう。",
+        "hints": [
+          {
+            "text": "Aさんの手は3通り、そのそれぞれにBさんの手が3通り、さらにそのそれぞれにCさんの手が3通りあるよ。"
+          },
+          {
+            "text": "同じ手を何人が出してもいいので、どの枝からもグー・チョキ・パーの3本に分かれるね。"
+          },
+          {
+            "text": "AさんとBさんがグーのときの枝はこうなるよ。",
+            "highlightPaths": [
+              [
+                "rock",
+                "rock",
+                "rock"
+              ],
+              [
+                "rock",
+                "rock",
+                "scissors"
+              ],
+              [
+                "rock",
+                "rock",
+                "paper"
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "type": "select-outcomes",
+        "instruction": "勝つ人が2人になる結果をすべてタップして選ぼう。",
+        "hints": [
+          {
+            "text": "2人が同じ手を出し、残りの1人がその手に負ける場合だね。"
+          },
+          {
+            "text": "勝つ2人の組み合わせ（AとB・AとC・BとC）ごとに考えよう。"
+          },
+          {
+            "text": "例えば、✊グー・✊グー・✌️チョキや✊グー・✌️チョキ・✊グーは条件に合うね。",
+            "highlightPaths": [
+              [
+                "rock",
+                "rock",
+                "scissors"
+              ],
+              [
+                "rock",
+                "scissors",
+                "rock"
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "type": "calculate-probability",
+        "probabilityTarget": "target",
+        "instruction": "勝つ人が2人になる確率を求めよう。約分できるときは約分しよう。",
+        "hints": [
+          {
+            "text": "確率は、条件に合う場合の数を、すべての場合の数で割って求めるよ。樹形図や表で、それぞれの数を数えよう。"
+          },
+          {
+            "text": "すべての場合は27通りで、勝つ人が2人になる場合は9通りだったね。どちらが分子になり、どちらが分母になるかな？"
+          },
+          {
+            "text": "9/27という分数になるね。分子と分母を同じ数で割って、約分してみよう。",
+            "expression": [
+              {
+                "numerator": 9,
+                "denominator": 27
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "correctOutcomes": [
+      [
+        "rock",
+        "rock",
+        "rock"
+      ],
+      [
+        "rock",
+        "rock",
+        "scissors"
+      ],
+      [
+        "rock",
+        "rock",
+        "paper"
+      ],
+      [
+        "rock",
+        "scissors",
+        "rock"
+      ],
+      [
+        "rock",
+        "scissors",
+        "scissors"
+      ],
+      [
+        "rock",
+        "scissors",
+        "paper"
+      ],
+      [
+        "rock",
+        "paper",
+        "rock"
+      ],
+      [
+        "rock",
+        "paper",
+        "scissors"
+      ],
+      [
+        "rock",
+        "paper",
+        "paper"
+      ],
+      [
+        "scissors",
+        "rock",
+        "rock"
+      ],
+      [
+        "scissors",
+        "rock",
+        "scissors"
+      ],
+      [
+        "scissors",
+        "rock",
+        "paper"
+      ],
+      [
+        "scissors",
+        "scissors",
+        "rock"
+      ],
+      [
+        "scissors",
+        "scissors",
+        "scissors"
+      ],
+      [
+        "scissors",
+        "scissors",
+        "paper"
+      ],
+      [
+        "scissors",
+        "paper",
+        "rock"
+      ],
+      [
+        "scissors",
+        "paper",
+        "scissors"
+      ],
+      [
+        "scissors",
+        "paper",
+        "paper"
+      ],
+      [
+        "paper",
+        "rock",
+        "rock"
+      ],
+      [
+        "paper",
+        "rock",
+        "scissors"
+      ],
+      [
+        "paper",
+        "rock",
+        "paper"
+      ],
+      [
+        "paper",
+        "scissors",
+        "rock"
+      ],
+      [
+        "paper",
+        "scissors",
+        "scissors"
+      ],
+      [
+        "paper",
+        "scissors",
+        "paper"
+      ],
+      [
+        "paper",
+        "paper",
+        "rock"
+      ],
+      [
+        "paper",
+        "paper",
+        "scissors"
+      ],
+      [
+        "paper",
+        "paper",
+        "paper"
+      ]
+    ],
+    "totalCount": 27,
+    "explanation": "3人の手の出し方は、全部で 3×3×3＝27（通り）あります。勝つ人が2人になるのは、✊グー・✊グー・✌️チョキ、✊グー・✌️チョキ・✊グー、✊グー・✋パー・✋パー、✌️チョキ・✊グー・✊グー、✌️チョキ・✌️チョキ・✋パー、✌️チョキ・✋パー・✌️チョキ、✋パー・✊グー・✋パー、✋パー・✌️チョキ・✌️チョキ、✋パー・✋パー・✊グーの9通りです。それぞれの場合が同様に確からしいので、求める確率は 9/27＝1/3 です。",
+    "condition": {
+      "operation": "jankenWinnerCount",
+      "comparison": "equal",
+      "value": 2
+    },
+    "targetOutcomes": [
+      [
+        "rock",
+        "rock",
+        "scissors"
+      ],
+      [
+        "rock",
+        "scissors",
+        "rock"
+      ],
+      [
+        "rock",
+        "paper",
+        "paper"
+      ],
+      [
+        "scissors",
+        "rock",
+        "rock"
+      ],
+      [
+        "scissors",
+        "scissors",
+        "paper"
+      ],
+      [
+        "scissors",
+        "paper",
+        "scissors"
+      ],
+      [
+        "paper",
+        "rock",
+        "paper"
+      ],
+      [
+        "paper",
+        "scissors",
+        "scissors"
+      ],
+      [
+        "paper",
+        "paper",
+        "rock"
+      ]
+    ],
+    "targetCount": 9,
+    "learningContent": "probability",
+    "correctProbability": {
+      "numerator": 1,
+      "denominator": 3
+    },
+    "probabilityConfig": {
+      "requireReduced": true,
+      "allowExtremeProbability": false
+    },
+    "sampleSpaceModel": {
+      "kind": "equiprobable",
+      "basis": "それぞれの場合が同様に確からしい"
+    }
+  },
+  {
+    "id": "janken3-tree-006",
+    "type": "tree",
+    "difficulty": 3,
+    "category": "janken-three-compound",
+    "categoryGroup": "janken",
+    "grade": [
+      "junior2"
+    ],
+    "source": "fixed",
+    "question": "Aさん・Bさん・Cさんの3人が1回じゃんけんをします。Aさんがグーを出して勝つ確率を求めなさい。ただし、Aさん・Bさん・Cさんは、それぞれグー・チョキ・パーを同じ確からしさで、互いに関係なく出すものとします。",
+    "outcomeNoun": "手の出し方",
+    "items": [
+      {
+        "id": "rock",
+        "label": "✊グー",
+        "group": "rock",
+        "color": "#B45309"
+      },
+      {
+        "id": "scissors",
+        "label": "✌️チョキ",
+        "group": "scissors",
+        "color": "#2563EB"
+      },
+      {
+        "id": "paper",
+        "label": "✋パー",
+        "group": "paper",
+        "color": "#16A34A"
+      }
+    ],
+    "treeConfig": {
+      "depth": 3,
+      "levelLabels": [
+        "Aさん",
+        "Bさん",
+        "Cさん"
+      ],
+      "editMode": "free",
+      "allowReuse": true,
+      "orderMatters": true,
+      "choicesByLevel": [
+        [
+          "rock",
+          "scissors",
+          "paper"
+        ],
+        [
+          "rock",
+          "scissors",
+          "paper"
+        ],
+        [
+          "rock",
+          "scissors",
+          "paper"
+        ]
+      ],
+      "restrictInvalidChoices": false,
+      "restrictDuplicateSiblings": false,
+      "resultJoiner": "・",
+      "initialTree": []
+    },
+    "steps": [
+      {
+        "type": "build-tree",
+        "instruction": "スタートの右の「＋」から、樹形図を作ろう。",
+        "hints": [
+          {
+            "text": "Aさんの手は3通り、そのそれぞれにBさんの手が3通り、さらにそのそれぞれにCさんの手が3通りあるよ。"
+          },
+          {
+            "text": "同じ手を何人が出してもいいので、どの枝からもグー・チョキ・パーの3本に分かれるね。"
+          },
+          {
+            "text": "AさんとBさんがグーのときの枝はこうなるよ。",
+            "highlightPaths": [
+              [
+                "rock",
+                "rock",
+                "rock"
+              ],
+              [
+                "rock",
+                "rock",
+                "scissors"
+              ],
+              [
+                "rock",
+                "rock",
+                "paper"
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "type": "select-outcomes",
+        "instruction": "Aさんがグーを出して勝つ結果をすべてタップして選ぼう。",
+        "hints": [
+          {
+            "text": "Aさんがグーを出した結果だけを見よう。"
+          },
+          {
+            "text": "Aさんだけが勝つ場合と、ほかの1人といっしょに勝つ場合があるよ。"
+          },
+          {
+            "text": "例えば、✊グー・✊グー・✌️チョキや✊グー・✌️チョキ・✊グーは条件に合うね。",
+            "highlightPaths": [
+              [
+                "rock",
+                "rock",
+                "scissors"
+              ],
+              [
+                "rock",
+                "scissors",
+                "rock"
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "type": "calculate-probability",
+        "probabilityTarget": "target",
+        "instruction": "Aさんがグーを出して勝つ確率を求めよう。約分できるときは約分しよう。",
+        "hints": [
+          {
+            "text": "確率は、条件に合う場合の数を、すべての場合の数で割って求めるよ。樹形図や表で、それぞれの数を数えよう。"
+          },
+          {
+            "text": "すべての場合は27通りで、Aさんがグーを出して勝つ場合は3通りだったね。どちらが分子になり、どちらが分母になるかな？"
+          },
+          {
+            "text": "3/27という分数になるね。分子と分母を同じ数で割って、約分してみよう。",
+            "expression": [
+              {
+                "numerator": 3,
+                "denominator": 27
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "correctOutcomes": [
+      [
+        "rock",
+        "rock",
+        "rock"
+      ],
+      [
+        "rock",
+        "rock",
+        "scissors"
+      ],
+      [
+        "rock",
+        "rock",
+        "paper"
+      ],
+      [
+        "rock",
+        "scissors",
+        "rock"
+      ],
+      [
+        "rock",
+        "scissors",
+        "scissors"
+      ],
+      [
+        "rock",
+        "scissors",
+        "paper"
+      ],
+      [
+        "rock",
+        "paper",
+        "rock"
+      ],
+      [
+        "rock",
+        "paper",
+        "scissors"
+      ],
+      [
+        "rock",
+        "paper",
+        "paper"
+      ],
+      [
+        "scissors",
+        "rock",
+        "rock"
+      ],
+      [
+        "scissors",
+        "rock",
+        "scissors"
+      ],
+      [
+        "scissors",
+        "rock",
+        "paper"
+      ],
+      [
+        "scissors",
+        "scissors",
+        "rock"
+      ],
+      [
+        "scissors",
+        "scissors",
+        "scissors"
+      ],
+      [
+        "scissors",
+        "scissors",
+        "paper"
+      ],
+      [
+        "scissors",
+        "paper",
+        "rock"
+      ],
+      [
+        "scissors",
+        "paper",
+        "scissors"
+      ],
+      [
+        "scissors",
+        "paper",
+        "paper"
+      ],
+      [
+        "paper",
+        "rock",
+        "rock"
+      ],
+      [
+        "paper",
+        "rock",
+        "scissors"
+      ],
+      [
+        "paper",
+        "rock",
+        "paper"
+      ],
+      [
+        "paper",
+        "scissors",
+        "rock"
+      ],
+      [
+        "paper",
+        "scissors",
+        "scissors"
+      ],
+      [
+        "paper",
+        "scissors",
+        "paper"
+      ],
+      [
+        "paper",
+        "paper",
+        "rock"
+      ],
+      [
+        "paper",
+        "paper",
+        "scissors"
+      ],
+      [
+        "paper",
+        "paper",
+        "paper"
+      ]
+    ],
+    "totalCount": 27,
+    "explanation": "3人の手の出し方は、全部で 3×3×3＝27（通り）あります。Aさんがグーを出して勝つのは、✊グー・✊グー・✌️チョキ、✊グー・✌️チョキ・✊グー、✊グー・✌️チョキ・✌️チョキの3通りです。それぞれの場合が同様に確からしいので、求める確率は 3/27＝1/9 です。",
+    "condition": {
+      "logic": "and",
+      "conditions": [
+        {
+          "operation": "itemAt",
+          "index": 0,
+          "comparison": "equal",
+          "value": "rock"
+        },
+        {
+          "operation": "jankenResult",
+          "player": 0,
+          "comparison": "equal",
+          "value": "win"
+        }
+      ]
+    },
+    "targetOutcomes": [
+      [
+        "rock",
+        "rock",
+        "scissors"
+      ],
+      [
+        "rock",
+        "scissors",
+        "rock"
+      ],
+      [
+        "rock",
+        "scissors",
+        "scissors"
+      ]
+    ],
+    "targetCount": 3,
+    "learningContent": "probability",
+    "correctProbability": {
+      "numerator": 1,
+      "denominator": 9
+    },
+    "probabilityConfig": {
+      "requireReduced": true,
+      "allowExtremeProbability": false
     },
     "sampleSpaceModel": {
       "kind": "equiprobable",

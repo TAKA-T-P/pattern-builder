@@ -62,6 +62,12 @@ export const OPERATIONS = Object.freeze({
     }
     return jankenResult(raw.map((id) => groupOf(id, context)), condition.player);
   },
+  // じゃんけんの勝った人数（あいこは0）。例：1人だけが勝つ → equal 1、勝負がつく → greaterThanOrEqual 1
+  jankenWinnerCount: (values, raw, condition, context) => jankenOutcome(raw.map((id) => groupOf(id, context))).winnerCount,
+  // じゃんけんの負けた人数（あいこは0）
+  jankenLoserCount: (values, raw, condition, context) => jankenOutcome(raw.map((id) => groupOf(id, context))).loserCount,
+  // じゃんけんで勝った手（rock / scissors / paper。あいこは 'none'）。例：グーを出した人が勝つ → equal "rock"
+  jankenWinningHand: (values, raw, condition, context) => jankenOutcome(raw.map((id) => groupOf(id, context))).winningHand ?? 'none',
 });
 
 /** 項目のグループ（グループがなければ項目IDそのもの） */
@@ -77,11 +83,33 @@ export const JANKEN_BEATS = Object.freeze({ rock: 'scissors', scissors: 'paper',
  * それ以外（2種類の手）は、勝つ手を出した人が勝ち。
  */
 export function jankenResult(hands, player) {
-  const kinds = new Set(hands);
-  if (kinds.size !== 2) return 'draw';
-  const mine = hands[player];
-  const other = [...kinds].find((k) => k !== mine);
-  return JANKEN_BEATS[mine] === other ? 'win' : 'lose';
+  const o = jankenOutcome(hands);
+  if (o.isDraw) return 'draw';
+  return o.winners.includes(player) ? 'win' : 'lose';
+}
+
+/**
+ * じゃんけん全体の結果（2人・3人以上に共通）。
+ * 出た手が1種類（全員同じ）または3種類（グー・チョキ・パーがすべて出た）ならあいこ（勝者・敗者とも0人）。
+ * 2種類なら、勝つ手を出した人が勝者、もう一方の手を出した人が敗者。
+ * @param {string[]} hands 人ごとの手（rock / scissors / paper）。添字は人（0：Aさん、1：Bさん、2：Cさん）
+ * @returns {{ isDraw, winners: number[], losers: number[], winnerCount, loserCount, winningHand: string|null }}
+ */
+export function jankenOutcome(hands) {
+  const kinds = [...new Set(hands)];
+  if (kinds.length !== 2) {
+    return {
+      isDraw: true, winners: [], losers: [], winnerCount: 0, loserCount: 0, winningHand: null,
+    };
+  }
+  const [a, b] = kinds;
+  const winningHand = JANKEN_BEATS[a] === b ? a : b;
+  const winners = [];
+  const losers = [];
+  hands.forEach((hand, i) => (hand === winningHand ? winners : losers).push(i));
+  return {
+    isDraw: false, winners, losers, winnerCount: winners.length, loserCount: losers.length, winningHand,
+  };
 }
 
 function isPrime(n) {

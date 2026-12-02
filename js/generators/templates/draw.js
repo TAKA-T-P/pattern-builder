@@ -7,6 +7,7 @@
  * 樹形図は結果24通りまで、表は6×6までに収まるものだけを作る。
  */
 import { buildExperimentQuestion, numberedItems } from '../probability-generator.js';
+import { TEMPLATE_TREE_OUTCOMES } from './common.js';
 
 export const BALL_COLORS = Object.freeze({
   red: { group: 'red', name: '赤', word: '赤玉', color: '#EF4444' },
@@ -36,7 +37,7 @@ export function fitsLimits(type, n, method) {
   let total = 1;
   if (!m.ordered) total = (n * (n - 1)) / 2;
   else for (let i = 0; i < m.k; i += 1) total *= m.replace ? n : n - i;
-  return total <= 24;
+  return total <= TEMPLATE_TREE_OUTCOMES;
 }
 
 function ballText(groups, method) {

@@ -32,6 +32,7 @@ function addZoomableFigure(visual, figure, draw) {
   visual.append(bar, figure);
   // 図の大きさ（「全体」の倍率）を正しく測るため、画面に置かれてから描画する
   queueMicrotask(render);
+  return bar;
 }
 
 /**
@@ -93,7 +94,7 @@ export function buildExplanation(question) {
     }
     const figure = h('div', { class: ['explain__figure', 'explain__figure--tree', isComplement ? 'is-complement' : ''].join(' ') });
     const view = new TreeView(figure);
-    addZoomableFigure(visual, figure, (zoom) => {
+    wrap.zoomBar = addZoomableFigure(visual, figure, (zoom) => {
       view.render(tree, {
         items, treeConfig: cfg, ariaLabel: '正しい樹形図', mode: 'readonly', zoom,
       });
@@ -122,7 +123,7 @@ export function buildExplanation(question) {
     }
     const figure = h('div', { class: ['explain__figure', 'explain__figure--table', isComplement ? 'is-complement' : ''].join(' ') });
     const view = new TableView(figure);
-    addZoomableFigure(visual, figure, (zoom) => {
+    wrap.zoomBar = addZoomableFigure(visual, figure, (zoom) => {
       view.render(model, state, { mode: 'readonly', revealAll: true, zoom });
       return view.scale;
     });
@@ -173,10 +174,14 @@ export function buildComparison(c) {
 }
 
 export function openExplanation(screens, question) {
+  const body = buildExplanation(question);
+  // 倍率ボタン（－・＋・全体）と「とじる」は「解説」の見出しと同じ行に置き、図と解説文の表示領域を広げる
   return screens.openModal({
     title: '解説',
     className: 'modal--wide modal--explain',
-    body: buildExplanation(question),
+    body,
+    headerContent: body.zoomBar ?? null,
+    actionsInHeader: true,
     actions: [{ label: 'とじる', variant: 'primary', onClick: (close) => close() }],
   });
 }

@@ -64,6 +64,7 @@ async function enterFraction(page, numerator, denominator) {
 export function probabilityScenarios(ctx) {
   const {
     newPage, check, assert, assertInViewport, assertNoHorizontalOverflow, startQuestions, getRunState, shotDir,
+    assertTreeNodesDoNotOverlap,
   } = ctx;
 
   /** スマートフォン縦向き：サイコロの和が7（★）。約分不足は誤答に数えず、初回正解を保つ */
@@ -71,7 +72,7 @@ export function probabilityScenarios(ctx) {
     const page = await newPage(browser, { width: 390, height: 844 });
     await startQuestions(page, ['prob-table-001']);
     await page.waitForSelector('.play');
-    await check('[390x844] prob-table-001：さがす → かぞえる（すべて）→ かぞえる（条件）→ もとめる。6/36 は約分を促し、1/6 で正解', async () => {
+    await check('[390x844] prob-table-001：さがす → もとめる（確率の入力だけ）。6/36 は約分を促し、「約分する」で 1/6 にして正解', async () => {
       assert(await phase(page) === 'search', 'さがすのバッジ');
       const st = await getRunState(page);
       const keys = await page.evaluate(async () => {
@@ -84,39 +85,27 @@ export function probabilityScenarios(ctx) {
       await page.locator('[data-action="check"]').click();
       await page.waitForSelector('.action--next:not([disabled])');
       await page.locator('[data-action="next-step"]').click();
-      // かぞえる（すべての場合）
-      assert(await phase(page) === 'count', 'かぞえるのバッジ');
-      assert((await page.locator('.count-card__question').textContent()).includes('すべての場合'), 'すべての場合を数える');
-      for (const ch of '36') await page.locator(`.numpad__key[data-key="${ch}"]`).click();
-      await page.locator('.panel [data-panel-action="close"]').click();
-      await page.locator('[data-action="check"]').click();
-      await page.waitForSelector('.action--next:not([disabled])');
-      await page.locator('[data-action="next-step"]').click();
-      // かぞえる（条件に合う場合）：先に入れた36は残る
-      for (const ch of '6') await page.locator(`.numpad__key[data-key="${ch}"]`).click();
-      await page.locator('.panel [data-panel-action="close"]').click();
-      await page.locator('[data-action="check"]').click();
-      await page.waitForSelector('.action--next:not([disabled])');
-      let s2 = await page.evaluate(() => window.__patternBuilder.run.answer.counts);
-      assert(s2.all === '36', `すべての場合が上書きされない ${JSON.stringify(s2)}`);
-      await page.locator('[data-action="next-step"]').click();
-      s2 = await page.evaluate(() => window.__patternBuilder.run.answer.counts);
-      assert(s2.all === '36' && s2.target === '6', `2つの数を別々に保持 ${JSON.stringify(s2)}`);
       // もとめる
       assert(await phase(page) === 'solve', 'もとめるのバッジ');
       await page.waitForSelector('.fpad');
-      // ★：分子・分母の意味のラベル、かぞえた数を表示（自動では入れない）
+      // 「かぞえる」はなく、さがすの次は確率（分数）の入力。★：分子・分母の意味のラベル（自動では入れない）
+      assert((await getRunState(page)).question.steps.every((x) => x.type !== 'count-outcomes'), '「かぞえる」ステップなし');
       assert((await page.locator('.fpad__label').count()) === 2, '★は分子・分母のラベル');
-      const recs = await page.locator('.prob-card__record').allTextContents();
-      assert(recs.join('|').includes('36') && recs.join('|').includes('6'), `かぞえた数の表示 ${recs}`);
+      // 分数の入力パネルの上に、何を答えるかの問いを表示する
+      assert((await page.locator('.panel .panel__title').textContent()).includes('確率を求めよう'), 'パネルの上に問い');
+      const above = await page.evaluate(() => document.querySelector('.panel .panel__title').getBoundingClientRect().bottom
+        <= document.querySelector('.panel .fpad').getBoundingClientRect().top);
+      assert(above, '問いはパネルの上側');
+      assert(await page.locator('.prob-card__question').count() === 0, '問いを二重に表示しない');
       const pre = await page.evaluate(() => window.__patternBuilder.run.answer.probability);
       assert(pre.numerator === '' && pre.denominator === '', '分子・分母は自動で入らない');
       // レイアウト：作業エリアの高さ44%は変わらず、分数の入力・テンキーが画面内
       const work = await page.locator('.play-work').boundingBox();
       assert(Math.abs(work.height - 844 * 0.44) < 4, `作業エリア ${work.height}`);
-      for (const sel of ['[data-fraction-field="numerator"]', '[data-fraction-field="denominator"]', '.fpad .numpad__key[data-key="BS"]', '.panel [data-panel-action="close"]']) {
+      for (const sel of ['.panel .panel__title', '[data-fraction-field="numerator"]', '[data-fraction-field="denominator"]', '[data-action="fraction-reduce"]', '.fpad .numpad__key[data-key="BS"]', '.panel [data-panel-action="close"]']) {
         await assertInViewport(page, sel, `390x844 ${sel}`);
       }
+      assert(await page.locator('[data-action="fraction-reduce"]').isDisabled(), '未入力では「約分する」を押せない');
       await assertNoHorizontalOverflow(page, '390x844 fraction pad');
       // 分子を入れても、自動では分母に切り替わらない
       await page.locator('.fpad .numpad__key[data-key="6"]').click();
@@ -133,7 +122,15 @@ export function probabilityScenarios(ctx) {
       let st3 = await page.evaluate(() => ({ inc: window.__patternBuilder.run.step.incorrectCount, soft: window.__patternBuilder.run.step.softErrors }));
       assert(st3.inc === 0 && st3.soft.length === 1 && st3.soft[0].type === 'not-reduced', `誤答に数えない ${JSON.stringify(st3)}`);
       await page.screenshot({ path: path.join(shotDir, 'prob-not-reduced-390x844.png') });
-      await enterFraction(page, 1, 6);
+      // 「約分する」で 6/36 → 1/6（約分できなくなったら押せない）
+      await page.locator('[data-action="probability-open"]').click();
+      assert(!(await page.locator('[data-action="fraction-reduce"]').isDisabled()), '6/36 は約分できる');
+      await page.locator('[data-action="fraction-reduce"]').click();
+      const red = await page.evaluate(() => window.__patternBuilder.run.answer.probability);
+      assert(red.numerator === '1' && red.denominator === '6', `約分する ${JSON.stringify(red)}`);
+      assert(await page.locator('[data-action="fraction-reduce"]').isDisabled(), '1/6 は約分できないので押せない');
+      await page.screenshot({ path: path.join(shotDir, 'prob-reduce-390x844.png') });
+      await page.locator('.panel [data-panel-action="close"]').click();
       await page.locator('[data-action="check"]').click();
       await page.waitForSelector('[data-action="explain"]');
       const result = await page.evaluate(() => window.__patternBuilder.run.buildResult());
@@ -185,13 +182,6 @@ export function probabilityScenarios(ctx) {
       await page.locator('[data-action="check"]').click();
       await page.waitForSelector('.action--next:not([disabled])');
       await page.locator('[data-action="next-step"]').click();
-      await autoSolveStep(page); // すべての場合 6
-      // 条件に合う場合：0 を入力（未入力とは区別）
-      assert(await page.locator('[data-action="check"]').count() === 0 || await page.locator('.panel').count() === 1, 'テンキーが開いている');
-      await page.keyboard.press('0');
-      await page.keyboard.press('Enter');
-      await page.waitForSelector('.action--next:not([disabled])');
-      await page.locator('[data-action="next-step"]').click();
       // 整数モードで0
       await page.locator('[data-fraction-mode="integer"]').click();
       await page.locator('.fpad .numpad__key[data-key="0"]').click();
@@ -229,9 +219,7 @@ export function probabilityScenarios(ctx) {
       assert(await page.locator('.play-work.is-complement').count() === 1, '反対の場合はオレンジ色');
       const color = await page.locator('.play-work').evaluate((el) => getComputedStyle(el).getPropertyValue('--color-selected').trim());
       assert(color.toUpperCase() === '#EA580C', `選択の色 ${color}`);
-      await autoSolveStep(page); // 反対の場合を選ぶ
-      await autoSolveStep(page); // すべての場合
-      await autoSolveStep(page); // 反対の場合の数
+      await autoSolveStep(page); // 反対の場合を選ぶ（次は「かぞえる」なしで反対の場合の確率）
       assert((await getRunState(page)).stepType === 'calculate-probability', '反対の場合の確率');
       await enterFraction(page, 1, 8);
       await page.locator('[data-action="check"]').click();
@@ -321,7 +309,8 @@ export function probabilityScenarios(ctx) {
       await check(`[${tag}] 分数の入力パネル：分子・分母・テンキー・決定が画面内、横にはみ出さない`, async () => {
         while ((await getRunState(page)).stepType !== 'calculate-probability') await autoSolveStep(page);
         await page.waitForSelector('.fpad');
-        for (const sel of ['[data-fraction-field="numerator"]', '[data-fraction-field="denominator"]', '[data-fraction-mode="integer"]',
+        assert((await page.locator('.panel .panel__title').textContent()).includes('確率を求めよう'), `${tag}: 分数の入力パネルの上に問い`);
+        for (const sel of ['.panel .panel__title', '[data-fraction-field="numerator"]', '[data-fraction-field="denominator"]', '[data-fraction-mode="integer"]',
           '.fpad .numpad__key[data-key="1"]', '.fpad .numpad__key[data-key="BS"]', '.panel [data-panel-action="close"]']) {
           await assertInViewport(page, sel, `${tag} ${sel}`);
         }
@@ -348,7 +337,94 @@ export function probabilityScenarios(ctx) {
     }
   }
 
+  /** 3人のじゃんけん：27通りの樹形図を作る・見る（★★は第1階層あり、★★★はスタートのみ） */
+  async function scenarioJankenThree(browser, viewport, tag) {
+    const page = await newPage(browser, viewport);
+    await startQuestions(page, ['janken3-tree-002']);
+    await page.waitForSelector('.play');
+    await check(`[${tag}] janken3-tree-002（★★）：第1階層から枝を追加・次の「＋」へ・27通りの樹形図・全体表示・確率 1/3`, async () => {
+      const labels = await page.locator('.tree-node__label').allTextContents();
+      assert(labels.join(',') === '✊グー,✌️チョキ,✋パー', `第1階層 ${labels}`);
+      // グーの「＋」から枝を追加（同じ手を何人が出してもよい）
+      const st = await getRunState(page);
+      const rockId = st.tree.nodes.root.children.find((id) => st.tree.nodes[id].itemId === 'rock');
+      await page.locator(`.tree-plus[data-id="${rockId}"]`).click();
+      await page.locator('.panel [data-choice="rock"]').click();
+      await page.locator('.panel [data-choice="scissors"]').click();
+      let st2 = await getRunState(page);
+      assert(st2.tree.nodes[rockId].children.length === 2, '枝を2本追加');
+      await page.locator('[data-panel-action="next-plus"]').click();
+      st2 = await getRunState(page);
+      assert(st2.ui.activeParentId && st2.ui.activeParentId !== rockId, `次の「＋」へ ${st2.ui.activeParentId}`);
+      await page.locator('.panel [data-panel-action="close"]').click();
+      await autoSolveStep(page, { next: false }); // 27通りを完成
+      assert(await page.locator('.tree-result').count() === 27, '結果は27通り');
+      await assertTreeNodesDoNotOverlap(page);
+      await page.screenshot({ path: path.join(shotDir, `janken3-tree-${tag}.png`) });
+      await page.locator('[data-action="next-step"]').click();
+      // 全体表示：作業エリアに収まり、縮小したままでも結果を選べる
+      await page.locator('[data-action="zoom-fit"]').click();
+      const fit = await page.locator('.work-viewport').evaluate((el) => ({ sw: el.scrollWidth, cw: el.clientWidth, sh: el.scrollHeight, ch: el.clientHeight }));
+      assert(fit.sw <= fit.cw + 2 && fit.sh <= fit.ch + 2, `全体表示で収まる ${JSON.stringify(fit)}`);
+      await page.screenshot({ path: path.join(shotDir, `janken3-fit-${tag}.png`) });
+      const targets = await page.evaluate(() => {
+        const { run } = window.__patternBuilder;
+        const keys = new Set(run.outcomeSets.target.map((o) => JSON.stringify(o)));
+        const tree = run.answer.tree;
+        const pathOf = (id) => { const p = []; let n = tree.nodes[id]; while (n && n.itemId) { p.unshift(n.itemId); n = tree.nodes[n.parentId]; } return p; };
+        return Object.keys(tree.nodes).filter((id) => tree.nodes[id].depth === 3 && keys.has(JSON.stringify(pathOf(id))));
+      });
+      assert(targets.length === 9, `あいこは9通り ${targets.length}`);
+      for (const id of targets) await page.locator(`.tree-result[data-id="${id}"]`).click();
+      await page.locator('[data-action="check"]').click();
+      await page.waitForSelector('.action--next:not([disabled])');
+      await page.locator('[data-action="next-step"]').click();
+      await enterFraction(page, 9, 27);
+      await page.locator('[data-action="check"]').click();
+      await page.waitForSelector('.feedback--soft');
+      await page.locator('[data-action="probability-open"]').click();
+      await page.locator('[data-action="fraction-reduce"]').click();
+      const r = await page.evaluate(() => window.__patternBuilder.run.answer.probability);
+      assert(r.numerator === '1' && r.denominator === '3', `9/27 を約分 ${JSON.stringify(r)}`);
+      await page.locator('.panel [data-panel-action="close"]').click();
+      await page.locator('[data-action="check"]').click();
+      await page.waitForSelector('[data-action="explain"]');
+      await page.locator('[data-action="explain"]').click();
+      await page.waitForSelector('.explain__prob');
+      assert(await page.locator('.outcome-chip').count() === 27, '解説に27通り');
+      assert((await page.locator('.explain__text').textContent()).includes('3＋6＝9'), 'あいこの2つのパターン');
+      await page.screenshot({ path: path.join(shotDir, `janken3-explain-${tag}.png`) });
+    });
+    await page.context().close();
+  }
+
+  /** 3人のじゃんけん（★★★・スタートのみ）をスマートフォンで作る */
+  async function scenarioJankenThreePhone(browser) {
+    const page = await newPage(browser, { width: 390, height: 844 });
+    await startQuestions(page, ['janken3-tree-004']);
+    await page.waitForSelector('.play');
+    await check('[390x844] janken3-tree-004（★★★）：スタートから枝を作り、27通りの樹形図を全体表示で確認', async () => {
+      assert((await getRunState(page)).tree.nodes.root.children.length === 0, 'スタートのみ');
+      await page.locator('.tree-plus[data-id="root"]').click();
+      for (const h of ['rock', 'scissors', 'paper']) await page.locator(`.panel [data-choice="${h}"]`).click();
+      assert((await getRunState(page)).tree.nodes.root.children.length === 3, '第1階層を作成');
+      await page.locator('.panel [data-panel-action="close"]').click();
+      await autoSolveStep(page, { next: false });
+      await assertTreeNodesDoNotOverlap(page);
+      await page.locator('[data-action="zoom-fit"]').click();
+      const fit = await page.locator('.work-viewport').evaluate((el) => ({ sw: el.scrollWidth, cw: el.clientWidth, sh: el.scrollHeight, ch: el.clientHeight }));
+      assert(fit.sw <= fit.cw + 2 && fit.sh <= fit.ch + 2, `全体表示で収まる ${JSON.stringify(fit)}`);
+      const work = await page.locator('.play-work').boundingBox();
+      assert(Math.abs(work.height - 844 * 0.44) < 4, `作業エリアの高さ ${work.height}`);
+      await assertNoHorizontalOverflow(page, '390x844 janken3');
+      await page.screenshot({ path: path.join(shotDir, 'janken3-fit-390x844.png') });
+    });
+    await page.context().close();
+  }
+
   return {
+    scenarioJankenThree,
+    scenarioJankenThreePhone,
     scenarioFractionResponsive,
     scenarioProbabilityPhone, scenarioProbabilityInputs, scenarioComplement, scenarioLearningContentSetup, scenarioBallFigure,
   };

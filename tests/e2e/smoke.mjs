@@ -231,7 +231,7 @@ async function scenarioTitleSetupHelp(browser) {
   await check('タイトル：トレーニング・あそびかたのみ表示、バージョン表記', async () => {
     const buttons = await page.locator('.title button').allTextContents();
     assert(buttons.length === 2, `ボタン数 ${buttons.length}`);
-    assert((await page.locator('.title__footer').textContent()).includes('Ver. 0.3.0'), 'バージョン');
+    assert((await page.locator('.title__footer').textContent()).includes('Ver. 0.3.2'), 'バージョン');
   });
   await check('あそびかた：12ページのスライド（前へ・次へ・閉じる・ページ番号）', async () => {
     await page.locator('[data-action="help"]').click();
@@ -472,6 +472,20 @@ async function scenarioTreeFill(browser) {
       const body = await page.locator('.explain__body').boundingBox();
       assert(fig.x + fig.width <= body.x + 1 && Math.abs(fig.y - body.y) < 4, `${w}x${hgt}: 図が左・文が右になっていない`);
       await assertInViewport(page, '.modal--explain .modal__actions .btn', `${w}x${hgt} 解説のとじる`);
+      // 倍率ボタン（－・＋・全体）と「とじる」は「解説」の見出しと同じ行。下の操作ボタンの帯はない
+      const head = await page.evaluate(() => {
+        const box = (sel) => document.querySelector(sel).getBoundingClientRect();
+        const title = box('.modal--explain .modal__title');
+        const mid = (r) => r.top + r.height / 2;
+        return {
+          sameRow: ['.modal--explain .modal__head [data-action="zoom-in"]', '.modal--explain .modal__head [data-action="zoom-fit"]', '.modal--explain .modal__head .modal__actions .btn']
+            .every((sel) => Math.abs(mid(box(sel)) - mid(title)) < 12),
+          footer: document.querySelectorAll('.modal--explain > .modal__actions').length,
+          figure: box('.modal--explain .explain__figure').height,
+        };
+      });
+      assert(head.sameRow && head.footer === 0, `${w}x${hgt}: 見出しの行に倍率ボタンととじる ${JSON.stringify(head)}`);
+      if (hgt <= 500) assert(head.figure >= hgt * 0.6, `${w}x${hgt}: 図の表示領域 ${head.figure}`);
       await page.screenshot({ path: path.join(shotDir, `explain-${w}x${hgt}.png`) });
     }
     await page.setViewportSize({ width: 768, height: 1024 });
@@ -1312,6 +1326,7 @@ try {
   const only = process.env.PB_ONLY;
   const prob = probabilityScenarios({
     newPage, check, assert, assertInViewport, assertNoHorizontalOverflow, startQuestions, getRunState, shotDir,
+    assertTreeNodesDoNotOverlap,
   });
   if (!only || only === 'prob') {
     console.log('■ 第3段階（確率・分数の入力・反対の場合）');
@@ -1322,6 +1337,9 @@ try {
     await prob.scenarioComplement(browser, { width: 844, height: 390 }, '844x390');
     await prob.scenarioBallFigure(browser);
     await prob.scenarioFractionResponsive(browser);
+    await prob.scenarioJankenThree(browser, { width: 1024, height: 768 }, '1024x768');
+    await prob.scenarioJankenThree(browser, { width: 844, height: 390 }, '844x390');
+    await prob.scenarioJankenThreePhone(browser);
   }
   if (only) throw new Error(`PB_ONLY=${only} のため、ほかの確認は省略しました`);
   console.log('■ タイトル・設定・あそびかた');

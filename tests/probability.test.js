@@ -81,7 +81,7 @@ const SPEC = {
 };
 
 test('固定問題：確率24問（樹形図12問・表12問）が指示書の表どおり', () => {
-  const list = loadProbabilityQuestions();
+  const list = loadProbabilityQuestions().filter((q) => q.id.startsWith('prob-'));
   assert.equal(list.length, 24);
   assert.deepEqual(list.map((q) => q.id).sort(), Object.keys(SPEC).sort());
   for (const q of list) {
@@ -102,8 +102,8 @@ test('固定問題：確率24問（樹形図12問・表12問）が指示書の�
     assert.deepEqual(q.grade, ['junior2']);
     assert.ok(q.question.includes('同様に確からしい') || q.question.includes('同じ確からしさ'), `${q.id}: 同様に確からしいことを明記`);
     assert.ok(q.steps.some((s) => s.type === STEP_TYPES.CALCULATE_PROBABILITY), q.id);
-    const counts = q.steps.filter((s) => s.type === STEP_TYPES.COUNT_OUTCOMES).map((s) => s.countTarget);
-    assert.ok(counts.includes('all'), `${q.id}: すべての場合を数える`);
+    // 「かぞえる」は使わず、確率（分数）の入力だけで答える
+    assert.ok(q.steps.every((s) => s.type !== STEP_TYPES.COUNT_OUTCOMES), `${q.id}: 「かぞえる」ステップなし`);
   }
   assert.equal(list.filter((q) => q.type === 'tree').length, 12);
 });

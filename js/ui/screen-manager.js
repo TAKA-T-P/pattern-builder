@@ -38,7 +38,14 @@ export class ScreenManager {
    * モーダルを開く。
    * @returns {{ element: HTMLElement, close: function }}
    */
-  openModal({ title, body, actions = [], className = '', onClose, dismissible = true }) {
+  /**
+   * モーダルを開く。
+   * headerContent：見出しと同じ行に置く部品（例：解説の倍率ボタン）
+   * actionsInHeader：操作ボタン（「とじる」など）を下ではなく見出しの行に置く（本文の表示領域を広げる）
+   */
+  openModal({
+    title, body, actions = [], className = '', onClose, dismissible = true, headerContent = null, actionsInHeader = false,
+  }) {
     const previousFocus = document.activeElement;
     const titleId = `modal-title-${Date.now()}`;
     let closed = false;
@@ -62,7 +69,7 @@ export class ScreenManager {
       }
     };
     const actionBar = actions.length
-      ? h('div', { class: 'modal__actions' }, actions.map((a) => h('button', {
+      ? h('div', { class: actionsInHeader ? 'modal__actions modal__actions--head' : 'modal__actions' }, actions.map((a) => h('button', {
         type: 'button',
         class: `btn ${a.variant ? `btn--${a.variant}` : 'btn--secondary'}`,
         onClick: () => a.onClick?.(close),
@@ -73,9 +80,14 @@ export class ScreenManager {
     const dialog = h('div', {
       class: `modal ${className}`, role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': titleId,
     },
-    h('h2', { class: 'modal__title', id: titleId, tabindex: '-1' }, title),
+    headerContent || actionsInHeader
+      ? h('div', { class: 'modal__head' },
+        h('h2', { class: 'modal__title', id: titleId, tabindex: '-1' }, title),
+        headerContent,
+        actionsInHeader ? actionBar : null)
+      : h('h2', { class: 'modal__title', id: titleId, tabindex: '-1' }, title),
     h('div', { class: 'modal__body' }, body),
-    actionBar);
+    actionsInHeader ? null : actionBar);
     const backdrop = h('div', {
       class: 'modal-backdrop',
       onClick: (e) => { if (e.target === backdrop && dismissible) close('backdrop'); },

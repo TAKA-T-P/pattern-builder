@@ -95,10 +95,10 @@ function solve(run) {
   }
 }
 
-test('QuestionRun：すべての場合・条件に合う場合を別々に保持し、約分を直すだけなら初回正解を保つ', () => {
+test('QuestionRun：さがすの次は確率（分数）の入力だけ。約分を直すだけなら初回正解を保つ', () => {
   const run = new QuestionRun(getQuestion('prob-table-001'));
+  assert.deepEqual(run.question.steps.map((s) => s.type), [STEP_TYPES.SELECT_CELLS, STEP_TYPES.CALCULATE_PROBABILITY]);
   advanceToProbability(run);
-  assert.deepEqual(run.answer.counts, { all: '36', target: '6' }, '先に入れた数を上書きしない');
   assert.equal(run.step.type, STEP_TYPES.CALCULATE_PROBABILITY);
   assert.deepEqual(run.getCheckAvailability().ok, false, '数値未入力では答え合わせ不可');
   run.answer.probability = frac(6, 36);
@@ -112,6 +112,19 @@ test('QuestionRun：すべての場合・条件に合う場合を別々に保持
   const result = run.buildResult();
   assert.equal(result.isFirstTryCorrect, true);
   assert.deepEqual(result.stepResults.at(-1).softErrors, [{ type: 'not-reduced' }]);
+});
+
+test('約分するボタン：4/10 → 2/5。約分できないとき（既約分数・未入力・分母0・整数）は押せない', async () => {
+  const { canReduceInput, reduceInput } = await import('../js/ui/fraction-pad.js');
+  assert.deepEqual(reduceInput(frac(4, 10)), frac(2, 5));
+  assert.deepEqual(reduceInput(frac(6, 36)), frac(1, 6));
+  assert.deepEqual(reduceInput(frac(0, 36)), frac(0, 1));
+  assert.deepEqual(reduceInput(frac(36, 36)), frac(1, 1));
+  assert.equal(canReduceInput(frac(4, 10)), true);
+  for (const x of [frac(2, 5), frac(1, 1), frac(0, 1), frac('', 10), frac(4, ''), frac(4, 0), int(1)]) {
+    assert.equal(canReduceInput(x), false, JSON.stringify(x));
+    assert.deepEqual(reduceInput(x), x);
+  }
 });
 
 test('QuestionRun：最初に誤った確率を入れると初回正解にならない／分母0は誤答に数えない', () => {
@@ -137,12 +150,10 @@ test('QuestionRun：条件に合う場合が0通りのとき、何も選ばな�
   assert.equal(run.step.type, STEP_TYPES.SELECT_OUTCOMES);
   assert.equal(run.check().isCorrect, true, '0個選択は未解答ではない');
   run.nextStep();
-  solve(run); run.check(); run.nextStep();
-  run.answer.count = '';
-  assert.equal(run.getCheckAvailability().ok, false, '空欄と0を区別');
-  run.answer.count = '0';
-  assert.equal(run.check().isCorrect, true);
-  run.nextStep();
+  assert.equal(run.step.type, STEP_TYPES.CALCULATE_PROBABILITY);
+  assert.equal(run.getCheckAvailability().ok, false, '未入力と0を区別');
+  run.answer.probability = frac(0, 6);
+  assert.equal(run.check().isSoft, true, '0/6 は約分を促す');
   run.answer.probability = int(0);
   assert.equal(run.check().isCorrect, true);
 });
@@ -152,10 +163,10 @@ test('QuestionRun：反対の場合の途中で「正解を見る」を使って
   const seen = [];
   while (!run.isComplete) {
     seen.push(run.step.type);
-    if (run.step.type === STEP_TYPES.COUNT_OUTCOMES && run.step.def.countTarget === 'complement') {
-      for (let i = 0; i < 3; i += 1) { run.answer.count = '1'; run.check(); }
+    if (run.step.type === STEP_TYPES.CALCULATE_PROBABILITY && run.step.def.probabilityTarget === 'complement') {
+      for (let i = 0; i < 3; i += 1) { run.answer.probability = frac(1, 2); run.check(); }
       assert.equal(run.revealSolution(), true);
-      assert.equal(run.answer.count, String(run.question.complementCount));
+      assert.deepEqual(run.answer.probability, inputFromFraction({ numerator: run.question.complementCount, denominator: run.question.totalCount }));
     } else {
       solve(run);
       assert.equal(run.check().isCorrect, true, run.step.type);

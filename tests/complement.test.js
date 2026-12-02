@@ -58,7 +58,7 @@ test('★★では反対の条件を問題の中で示し（選択肢なし）�
     assert.equal(choose, q.difficulty === 3, q.id);
     const select = q.steps.find((s) => s.selectTarget === 'complement');
     assert.ok(select, `${q.id}: 反対の場合を選ぶステップ`);
-    assert.ok(q.steps.some((s) => s.countTarget === 'complement'), `${q.id}: 反対の場合を数える`);
+    assert.ok(q.steps.every((s) => s.type !== STEP_TYPES.COUNT_OUTCOMES), `${q.id}: 「かぞえる」ステップなし`);
     assert.ok(q.steps.some((s) => s.probabilityTarget === 'complement'), `${q.id}: 反対の場合の確率`);
   }
 });

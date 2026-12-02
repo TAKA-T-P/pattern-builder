@@ -23,7 +23,7 @@ import { buildIncorrectFeedback, getCorrectMessage, showCompleteBurst } from './
 import { openExplanation } from './explanation-view.js';
 import { openHelp } from './help-screen.js';
 import { defaultZoom, renderZoomControl } from './zoom-control.js';
-import { applyFractionKey, renderFractionPad, switchFractionMode } from './fraction-pad.js';
+import { applyFractionKey, reduceInput, renderFractionPad, switchFractionMode } from './fraction-pad.js';
 import { renderFraction, renderProbabilityInput } from './fraction-view.js';
 import { renderExperiment } from './experiment-view.js';
 import { h, clearElement } from '../utils/helpers.js';
@@ -665,7 +665,8 @@ export class PlayScreen {
     const padOpen = this.run.isEditable && this.ui.countPadOpen;
     const canOpen = this.run.isEditable && !padOpen;
     return h('section', { class: 'count-card', 'aria-label': '場合の数' },
-      h('div', { class: 'count-card__question' }, this.step.def.instruction),
+      // テンキーを開いている間は、問いはテンキーの上（パネルの見出し）に出す
+      padOpen ? null : h('div', { class: 'count-card__question' }, this.step.def.instruction),
       // テンキーを開いている間は、入力中の数はテンキーの表示欄に出す（二重に表示しない）
       padOpen ? null : h('div', { class: ['count-card__answer', value === '' ? 'is-empty' : ''].join(' ') },
         h('span', { class: 'count-card__value' }, value === '' ? '?' : value),
@@ -682,6 +683,8 @@ export class PlayScreen {
   buildCountPanel() {
     if (!this.run.isEditable || !this.ui.countPadOpen) return null;
     return renderSelectionPanel({
+      // テンキーの上に、何の数を入れるかの問いを表示する
+      title: this.step.def.instruction,
       ariaLabel: '場合の数の入力',
       choices: [],
       onChoose: () => {},
@@ -754,7 +757,7 @@ export class PlayScreen {
     }
     const labels = difficulty === 1 ? this.probabilityLabels() : null;
     return h('section', { class: 'prob-card', 'aria-label': '確率' },
-      h('div', { class: 'prob-card__question' }, this.step.def.instruction),
+      padOpen ? null : h('div', { class: 'prob-card__question' }, this.step.def.instruction),
       reference,
       labels ? h('p', { class: 'prob-card__labels' }, `分子：${labels.numerator}／分母：${labels.denominator}`) : null,
       padOpen ? null : h('div', { class: 'prob-card__answer' },
@@ -773,6 +776,8 @@ export class PlayScreen {
     const input = this.run.answer.probability;
     const empty = input.mode === 'integer' ? input.integer === '' : (input.numerator === '' && input.denominator === '');
     return renderSelectionPanel({
+      // 分数の入力パネルの上に、何の確率を求めるかの問いを表示する
+      title: this.step.def.instruction,
       ariaLabel: '確率の入力',
       choices: [],
       onChoose: () => {},
@@ -783,9 +788,16 @@ export class PlayScreen {
         onKey: (k) => this.onFractionKey(k),
         onField: (f) => { this.ui.fractionField = f; this.render(); },
         onMode: (m) => { this.run.answer.probability = switchFractionMode(this.run.answer.probability, m); this.render(); },
+        onReduce: () => {
+          if (!this.run.isEditable) return;
+          this.run.answer.probability = reduceInput(this.run.answer.probability);
+          this.render();
+        },
       })),
       closeLabel: empty ? '閉じる' : '決定',
       closeVariant: empty ? undefined : 'primary',
+      // 「決定」は問いと同じ行（パネルの上）に置き、分数の入力欄とテンキーの高さを確保する
+      closePlacement: 'head',
       onClose: () => this.closePanel(),
     });
   }

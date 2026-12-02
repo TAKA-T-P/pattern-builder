@@ -39,6 +39,12 @@ export function san(label) {
   return `${label}さん`;
 }
 
+/**
+ * 第2段階のテンプレート・玉やくじの樹形図で使う、教育上の結果数の上限（24通り）。
+ * 樹形図そのものの上限（TREE_LIMITS.maxOutcomes：27通り）とは別に、これまでの出題の大きさを保つ。
+ */
+export const TEMPLATE_TREE_OUTCOMES = 24;
+
 /** 条件に合う場合が1通り以上あり、すべてではないか（通常トレーニングの出題条件） */
 export function isGoodTarget(total, target) {
   return target >= 1 && target < total;
