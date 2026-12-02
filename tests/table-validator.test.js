@@ -174,3 +174,28 @@ test('正解の選択（正解を見る用）は判定でも正解になる', ()
     assert.equal(validateTableSelection(model, state, keys).isCorrect, true, id);
   }
 });
+
+test('「対角線に×」：行と列が同じ表だけで使え、×のマスは選べない', async () => {
+  const { canCrossDiagonal, getDiagonalCellKeys, isCellCrossed, setDiagonalCross } = await import('../js/builders/table-builder.js');
+  // 最初から対角線に×がある問題・行と列が違う表では使わない
+  assert.equal(canCrossDiagonal(setup('table-005').model), false);
+  assert.equal(canCrossDiagonal(setup('table-004').model), false);
+  // サイコロ・コインの表は対角線のマスも正しい場合なので出さない
+  assert.equal(canCrossDiagonal(setup('table-001').model), false);
+  assert.equal(canCrossDiagonal(setup('table-003').model), false);
+  assert.equal(canCrossDiagonal(setup('table-018').model), false);
+  assert.equal(canCrossDiagonal(setup('table-022').model), true, '整数づくり（同じ数字を2回使えない）');
+
+  const { model, state } = setup('table-010');
+  assert.equal(canCrossDiagonal(model), true);
+  const diag = getDiagonalCellKeys(model);
+  assert.equal(diag.length, 4);
+  toggleCellSelection(model, state, diag[0]);
+  assert.equal(setDiagonalCross(model, state, true), true);
+  assert.ok(diag.every((k) => isCellCrossed(model, state, k)));
+  assert.equal(state.cells[diag[0]].isSelected, false, '×を付けると選択を解除');
+  assert.equal(toggleCellSelection(model, state, diag[1]), false, '×のマスは選べない');
+  assert.equal(setDiagonalCross(model, state, true), false, '変化なし');
+  assert.equal(setDiagonalCross(model, state, false), true);
+  assert.equal(toggleCellSelection(model, state, diag[1]), true, '×を消すと選べる');
+});

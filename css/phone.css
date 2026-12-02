@@ -1,7 +1,7 @@
 /* =========================================================
    スマートフォン向け（最後に読み込み、他のファイルの指定を上書きする）
    ・横向き：左に樹形図・表、右に問題文と操作（layout.css の2列レイアウト）
-   ・縦向き：ヘッダーの下に樹形図・表（画面の高さの約40%で固定）、その下に問題文と操作
+   ・縦向き：ヘッダーの下に樹形図・表（画面の高さの約44%で固定）、その下に問題文と操作
    ・どちらも文字・ボタンを少し小さくして1画面に多く表示する
    ========================================================= */
 
@@ -139,7 +139,7 @@
 
 /* ---------- スマートフォンの縦向き（幅600px未満の縦長画面） ---------- */
 @media (orientation: portrait) and (max-width: 599px) {
-  /* 上から：樹形図・表（高さ約40%で固定）→ 問題文・説明・パネル類（まとめてスクロール）→ 操作ボタン */
+  /* 上から：樹形図・表（高さ約44%で固定）→ 問題文・説明・パネル類（まとめてスクロール）→ 操作ボタン */
   .play .play-body {
     overflow: hidden;
     grid-template-columns: minmax(0, 1fr);
@@ -147,11 +147,21 @@
       "work"
       "side"
       "actions";
-    grid-template-rows: 40vh minmax(0, 1fr) auto;
-    grid-template-rows: 40dvh minmax(0, 1fr) auto;
+    grid-template-rows: 44vh minmax(0, 1fr) auto;
+    grid-template-rows: 44dvh minmax(0, 1fr) auto;
     gap: 6px;
     padding: 6px 8px 0;
   }
+  /* 倍率ボタン（－・＋・全体）などの縦の長さを詰めて、図の表示領域を広げる */
+  .play .work-toolbar { min-height: 34px; padding-top: 1px; padding-bottom: 1px; }
+  .play-work--table .work-toolbar { min-height: 34px; }
+  .play .work-toolbar .btn--small { min-height: 30px; padding-top: 1px; padding-bottom: 1px; }
+  .play .work-toolbar { flex-wrap: nowrap; padding-left: 6px; gap: 4px; }
+  .play .work-toolbar .zoom__btn { min-width: 32px; }
+  .play .zoom { gap: 2px; }
+  .play .zoom__value { min-width: 2.7em; font-size: 0.8rem; }
+  .play .zoom__fit, .play .diag-toggle { padding-left: 6px; padding-right: 6px; font-size: 0.82rem; }
+  .play .phase-badge { padding: 1px 8px; font-size: 0.82rem; }
   .play .play-side {
     grid-area: side;
     display: flex;

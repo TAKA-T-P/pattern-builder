@@ -2,7 +2,7 @@
  * 表の描画（CSS Grid）。
  * model（表の構造・正解情報）と tableState（入力・選択）から毎回描き直す。
  */
-import { CELL_KINDS, getCellDisplay } from './table-builder.js';
+import { CELL_KINDS, getCellDisplay, isCellCrossed } from './table-builder.js';
 import { h, clearElement } from '../utils/helpers.js';
 import { clampFitScale } from '../ui/zoom-control.js';
 
@@ -107,11 +107,14 @@ export function buildTable(model, state, o = {}) {
       const cell = model.cells[key];
       const cs = state.cells[key];
       const showInvalid = cell.kind === CELL_KINDS.INVALID && (cfg.showInvalidCells || o.revealAll);
+      // 生徒が「対角線に×」で付けた×（選べないマスとして表示する）
+      const crossed = !showInvalid && !o.revealAll && isCellCrossed(model, state, key);
       const value = getCellDisplay(model, state, key, { revealAll: o.revealAll });
       const selected = (o.showSelection ?? true) && cs.isSelected;
       const isBlank = cell.isBlankTarget && !o.revealAll;
       const classes = ['tcell'];
       if (showInvalid) classes.push('is-invalid');
+      if (crossed) classes.push('is-crossed');
       if (isBlank) classes.push(cs.inputValue === null ? 'is-blank' : 'is-input');
       if (selected) classes.push('is-selected');
       if (o.activeCellKey === key) classes.push('is-active');
@@ -120,17 +123,18 @@ export function buildTable(model, state, o = {}) {
       if (cell.kind === CELL_KINDS.DUPLICATE && o.revealAll) classes.push('is-duplicate');
 
       const tappable = (mode === 'fill' && cell.isBlankTarget)
-        || (mode === 'select' && !showInvalid);
+        || (mode === 'select' && !showInvalid && !crossed);
       if (tappable) classes.push('is-tappable');
 
       let content;
-      if (showInvalid) content = h('span', { class: 'tcell__mark', 'aria-hidden': 'true' }, '×');
+      if (showInvalid || crossed) content = h('span', { class: 'tcell__mark', 'aria-hidden': 'true' }, '×');
       else if (value !== null && value !== undefined) content = h('span', { class: 'tcell__value' }, value);
       else if (isBlank) content = h('span', { class: 'tcell__placeholder', 'aria-hidden': 'true' }, '?');
       else content = null;
 
       const labelParts = [`${r.label}行 ${c.label}列`];
       if (showInvalid) labelParts.push('無効');
+      if (crossed) labelParts.push('×');
       if (value) labelParts.push(value);
       else if (isBlank) labelParts.push('空欄');
       if (selected) labelParts.push('選択中');

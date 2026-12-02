@@ -95,6 +95,9 @@ button.tcell:hover { border-color: var(--color-selected); }
   color: var(--color-subtle);
   border-color: #E2E8F0;
 }
+/* 生徒が「対角線に×」で付けた×（選べないマス） */
+.tcell.is-crossed { background: #F1F5F9; border-color: #CBD5E1; }
+.tcell.is-crossed .tcell__mark { color: var(--color-error-dark); background: transparent; font-weight: 900; }
 .tcell__mark { font-size: 1.2rem; color: #94A3B8; background: #F1F5F9; padding: 0 4px; border-radius: 4px; }
 .tcell.is-selected {
   border-color: var(--color-selected-dark);

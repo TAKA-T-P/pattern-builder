@@ -138,7 +138,49 @@ export function createTableState(model) {
   for (const key of model.cellOrder) {
     cells[key] = { inputValue: null, isSelected: false };
   }
-  return { cells };
+  // diagonalCrossed：生徒が「対角線に×」で、対角線のマス（左上から右下）に×を付けたか
+  return { cells, diagonalCrossed: false };
+}
+
+/** 対角線（左上から右下）のマス。行と列が同じ並びの正方形の表だけ */
+export function getDiagonalCellKeys(model) {
+  const { rows, columns } = model;
+  if (rows.length !== columns.length) return [];
+  if (rows.some((r, i) => r.value !== columns[i].value)) return [];
+  return rows.map((r, i) => cellKey(r.id, columns[i].id));
+}
+
+/**
+ * 「対角線に×」ボタンを出せるか。行と列が同じ並びの表で、対角線のマスが「同じものどうし」で
+ * 場合として存在しない表（人・カード・数字など）だけ。
+ * - サイコロ・コインのように対角線のマス（1と1、表と表）も正しい場合になる表では出さない
+ * - 対角線のマスに最初から×が付いている問題（無効マスを×で表示する問題）では出さない
+ */
+export function canCrossDiagonal(model) {
+  const keys = getDiagonalCellKeys(model);
+  if (keys.length === 0) return false;
+  if (model.config.showInvalidCells) return false;
+  return keys.every((k) => model.cells[k].kind === CELL_KINDS.INVALID);
+}
+
+/** 生徒が付けた×のマスか（空欄補充の対象のマスには×を付けない） */
+export function isCellCrossed(model, state, key) {
+  if (!state?.diagonalCrossed) return false;
+  const cell = model.cells[key];
+  if (!cell || cell.isBlankTarget) return false;
+  return getDiagonalCellKeys(model).includes(key);
+}
+
+/** 対角線の×を付ける・消す。付けるときは、対角線の選択中のマスを解除する */
+export function setDiagonalCross(model, state, on) {
+  if (!canCrossDiagonal(model) || Boolean(state.diagonalCrossed) === on) return false;
+  state.diagonalCrossed = on;
+  if (on) {
+    for (const key of getDiagonalCellKeys(model)) {
+      if (isCellCrossed(model, state, key)) state.cells[key].isSelected = false;
+    }
+  }
+  return true;
 }
 
 export function getBlankCellKeys(model) {
@@ -161,7 +203,7 @@ export function isCellSelectable(model, key) {
 }
 
 export function toggleCellSelection(model, state, key) {
-  if (!isCellSelectable(model, key)) return false;
+  if (!isCellSelectable(model, key) || isCellCrossed(model, state, key)) return false;
   state.cells[key].isSelected = !state.cells[key].isSelected;
   return true;
 }

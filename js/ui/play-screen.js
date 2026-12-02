@@ -13,8 +13,8 @@ import {
 import { GHOST_ID, TreeView, findNodesByPaths } from '../builders/tree-renderer.js';
 import { TableView } from '../builders/table-renderer.js';
 import {
-  findCellKeyByValues, getFillChoices, getFillInputType, getSelectedCellKeys, getUnfilledCellKeys,
-  setCellInput, toggleCellSelection, CELL_KINDS,
+  canCrossDiagonal, findCellKeyByValues, getFillChoices, getFillInputType, getUnfilledCellKeys,
+  isCellCrossed, setCellInput, setDiagonalCross, toggleCellSelection, CELL_KINDS,
 } from '../builders/table-builder.js';
 import { renderSelectionPanel } from './selection-panel.js';
 import { applyNumberKey, keyFromKeyboard, renderNumberPad } from './number-pad.js';
@@ -92,7 +92,6 @@ export class PlayScreen {
     const index = session.currentQuestionIndex;
     const total = session.questionIds.length;
 
-    this.stepsEl = h('ol', { class: 'steps', 'aria-label': '学習ステップ' });
     this.instructionEl = h('div', { class: 'instruction', 'aria-live': 'polite' });
     this.toolbarEl = h('div', { class: 'work-toolbar' });
     this.viewportEl = h('div', { class: 'work-viewport', tabindex: '-1' });
@@ -126,7 +125,6 @@ export class PlayScreen {
         // 右側の列（問題文・説明・パネル・ヒント・テンキー・正解表示）は、まとめて1つのスクロール領域にする
         this.sideEl = h('div', { class: 'play-side' },
         h('div', { class: 'play-info' },
-          this.stepsEl,
           this.qcardEl = h('section', { class: 'qcard', 'aria-labelledby': 'qcard-label' },
             h('div', { class: 'qcard__head' },
               h('h1', { class: 'qcard__label', id: 'qcard-label', 'data-autofocus': '' }, `第${index + 1}問`,
@@ -182,30 +180,11 @@ export class PlayScreen {
 
   // ------------------------------------------------------------------ 描画
   render() {
-    this.renderSteps();
     this.renderQuestionCard();
     this.renderInstruction();
     this.renderWorkspace();
     this.renderControls();
     this.renderActions();
-  }
-
-  renderSteps() {
-    const steps = this.run.steps;
-    clearElement(this.stepsEl);
-    LEARNING_PHASES.forEach((phase, i) => {
-      const indices = steps.map((s, idx) => (phase.steps.includes(s.type) ? idx : -1)).filter((x) => x >= 0);
-      let state = 'upcoming';
-      if (indices.length === 0) state = 'skipped';
-      else if (indices.every((idx) => [STEP_STATUS.CORRECT, STEP_STATUS.REVEALED].includes(steps[idx].status))) state = 'done';
-      else if (indices.includes(this.run.stepIndex)) state = 'current';
-      const label = { skipped: '（この問題ではなし）', done: '（完了）', current: '（いまここ）', upcoming: '' }[state];
-      this.stepsEl.append(h('li', { class: `steps__item is-${state}`, 'aria-current': state === 'current' ? 'step' : undefined },
-        h('span', { class: 'steps__num', 'aria-hidden': 'true' }, state === 'done' ? '✓' : ['①', '②', '③'][i]),
-        h('span', { class: 'steps__label' }, phase.label),
-        h('span', { class: 'visually-hidden' }, label),
-        state === 'skipped' ? h('span', { class: 'steps__skip', 'aria-hidden': 'true' }, 'なし') : null));
-    });
   }
 
   renderInstruction() {
@@ -292,15 +271,21 @@ export class PlayScreen {
 
   renderWorkspace() {
     const isTree = this.question.type === 'tree';
-    const toolbar = [];
-    // 選択中の数は操作中だけ表示する（正解後に次のステップの答えとなる数を見せない）
-    if (SELECT_STEPS.includes(this.stepType) && this.run.isEditable) {
-      const count = isTree
-        ? this.run.answer.tree.selectedOutcomeNodeIds.length
-        : getSelectedCellKeys(this.run.model, this.run.answer.table).length;
-      toolbar.push(h('span', { class: 'work-toolbar__count', 'aria-live': 'polite' }, `選択中：${count}${isTree ? '個' : 'マス'}`));
-    } else {
-      toolbar.push(h('span', { class: 'work-toolbar__title' }, isTree ? '樹形図' : '表'));
+    // 作業エリアの左上に、いまのステップ（つくる・さがす・かぞえる）をバッジで示す
+    const phase = LEARNING_PHASES.find((p) => p.steps.includes(this.stepType)) ?? LEARNING_PHASES[0];
+    const toolbar = [h('span', {
+      class: `phase-badge phase-badge--${phase.id}`, 'aria-label': `いまのステップ：${phase.label}`, dataset: { phase: phase.id },
+    }, phase.label)];
+    // 表：対角線（左上から右下）のマスに×をまとめて付ける・消す（最初から対角線に×がある問題では出さない）
+    if (!isTree && this.run.isEditable && this.stepType !== STEP_TYPES.COUNT_OUTCOMES && canCrossDiagonal(this.run.model)) {
+      const on = Boolean(this.run.answer.table.diagonalCrossed);
+      toolbar.push(h('button', {
+        type: 'button',
+        class: `btn btn--small ${on ? 'btn--primary' : 'btn--secondary'} diag-toggle`,
+        'aria-pressed': String(on),
+        dataset: { action: 'diagonal-cross' },
+        onClick: () => this.onDiagonalCross(!on),
+      }, on ? '×を消す' : '対角線に×'));
     }
     const zoom = zoomPrefs[this.question.type];
     const view = isTree ? this.treeView : this.tableView;
@@ -825,6 +810,16 @@ export class PlayScreen {
       if (!ok && model.cells[key].kind === CELL_KINDS.INVALID) this.ui.notice = '×のマスは選べません。';
     }
     this.render();
+  }
+
+  /** 対角線のマスに×を付ける・消す（「1つ戻す」で取り消せる） */
+  onDiagonalCross(on) {
+    const model = this.run.model;
+    this.run.mutate((a) => setDiagonalCross(model, a.table, on));
+    this.ui.notice = null;
+    if (on && this.ui.activeCellKey && isCellCrossed(model, this.run.answer.table, this.ui.activeCellKey)) this.ui.activeCellKey = null;
+    this.render();
+    this.toolbarEl.querySelector('[data-action="diagonal-cross"]')?.focus({ preventScroll: true });
   }
 
   fillCell(key, value) {

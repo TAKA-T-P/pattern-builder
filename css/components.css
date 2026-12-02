@@ -268,31 +268,6 @@
 .progress__bar { display: block; height: 100%; background: var(--color-primary); border-radius: 3px; }
 .play-header__help { font-weight: 900; font-size: 1.1rem; }
 
-/* ---------- ステップ表示 ---------- */
-.steps { display: flex; gap: 6px; margin: 0; padding: 0; list-style: none; }
-.steps__item {
-  flex: 1 1 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  min-height: 34px;
-  padding: 4px 6px;
-  border-radius: 999px;
-  border: 2px solid var(--color-border);
-  background: var(--color-surface);
-  font-size: 0.88rem;
-  font-weight: 700;
-  color: var(--color-muted);
-  white-space: nowrap;
-}
-.steps__item.is-current { border-color: var(--color-primary); background: var(--color-primary); color: #fff; }
-.steps__item.is-done { border-color: var(--color-success); color: var(--color-success-dark); background: var(--color-success-light); }
-.steps__item.is-skipped { border-style: dashed; color: var(--color-subtle); background: transparent; }
-.steps__item.is-skipped .steps__label { text-decoration: line-through; }
-.steps__skip { font-size: 0.7rem; padding: 0 4px; border-radius: 4px; background: var(--color-surface-alt); }
-.steps__num { font-weight: 800; }
-
 /* ---------- 問題文・操作指示 ---------- */
 .qcard {
   padding: 10px 14px;
@@ -358,8 +333,23 @@
   border-bottom: 1px solid var(--color-border);
   background: var(--color-surface-alt);
 }
-.work-toolbar__title { font-weight: 800; color: var(--color-muted); font-size: 0.9rem; }
-.work-toolbar__count { font-weight: 800; color: var(--color-selected-dark); }
+/* 作業エリア左上の、いまのステップ（つくる・さがす・かぞえる）のバッジ */
+.phase-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 12px;
+  border-radius: 999px;
+  border: 2px solid currentColor;
+  background: var(--color-primary-soft);
+  color: var(--color-primary-dark);
+  font-size: 0.9rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.phase-badge--search { background: var(--color-selected-light); color: var(--color-selected-dark); }
+.phase-badge--count { background: #FFFBEB; color: var(--color-hint-dark); }
+/* 表の「対角線に×」「×を消す」 */
+.diag-toggle { white-space: nowrap; }
 .work-stage { position: relative; flex: 1 1 auto; min-height: 0; display: flex; }
 .work-viewport {
   flex: 1 1 auto;

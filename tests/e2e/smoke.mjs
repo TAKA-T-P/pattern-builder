@@ -230,7 +230,7 @@ async function scenarioTitleSetupHelp(browser) {
   await check('タイトル：トレーニング・あそびかたのみ表示、バージョン表記', async () => {
     const buttons = await page.locator('.title button').allTextContents();
     assert(buttons.length === 2, `ボタン数 ${buttons.length}`);
-    assert((await page.locator('.title__footer').textContent()).includes('Ver. 0.2.4'), 'バージョン');
+    assert((await page.locator('.title__footer').textContent()).includes('Ver. 0.2.5'), 'バージョン');
   });
   await check('あそびかた：8ページのスライド（前へ・次へ・閉じる・ページ番号）', async () => {
     await page.locator('[data-action="help"]').click();
@@ -417,7 +417,7 @@ async function scenarioTreeFill(browser) {
     assert(await page.locator('[data-action="check"]').isDisabled(), '未入力では答え合わせ不可');
     await page.locator('[data-action="count-open"]').click();
     assert(await page.locator('.play-actions .panel .numpad').count() === 1, '「数を入力」で開き直す');
-    assert(await page.locator('.work-toolbar__count').count() === 0, '自動カウントを表示しない');
+    assert((await page.locator('.phase-badge').textContent()) === 'かぞえる', 'ステップのバッジ（かぞえる）');
     await page.keyboard.press('0');
     await page.keyboard.press('7');
     assert((await page.locator('.numpad__value').textContent()) === '7', '先頭の0を整理');
@@ -624,7 +624,7 @@ async function scenarioTreeFree(browser, viewport, tag) {
     await del.click();
     st = await getRunState(page);
     assert(Object.keys(st.tree.nodes).length === before - 10, '子孫も削除');
-    assert(await page.locator('.work-toolbar__count').count() === 0, '作成中に結果数を表示しない');
+    assert((await page.locator('.phase-badge').textContent()) === 'つくる', 'ステップのバッジ（つくる）');
     await page.locator('[data-action="undo"]').click();
     st = await getRunState(page);
     assert(Object.keys(st.tree.nodes).length === before, '1つ戻すで子孫を含めて復元');
@@ -695,7 +695,8 @@ async function scenarioTreeSelect(browser) {
     const leafOf = (label) => dfs(st.tree).find((id) => pathOf(st.tree, id).join('') === label);
     await page.locator(`.tree-result[data-id="${leafOf('12')}"]`).click();
     await page.locator(`.tree-result[data-id="${leafOf('13')}"]`).click();
-    assert((await page.locator('.work-toolbar__count').textContent()).includes('2個'), '選択数の表示');
+    assert((await page.locator('.phase-badge').textContent()) === 'さがす', 'ステップのバッジ（さがす）');
+    assert(await page.locator('.work-toolbar__count, .work-toolbar__title, .steps').count() === 0, '選択数・「樹形図」の文字・ステップの一覧は表示しない');
     assert(await page.locator('.tree-edge.is-selected').count() >= 3, '経路の強調');
     await page.locator('[data-action="check"]').click();
     await page.waitForSelector('.feedback--error');
@@ -710,7 +711,7 @@ async function scenarioTreeSelect(browser) {
     await page.locator('[data-action="next-step"]').click();
     st = await getRunState(page);
     assert(st.tree.selectedOutcomeNodeIds.length === 2, '選択を引き継いで表示');
-    assert(await page.locator('.work-toolbar__count').count() === 0, 'かぞえるステップでは自動カウント非表示');
+    assert((await page.locator('.phase-badge').textContent()) === 'かぞえる', 'かぞえるのバッジ');
     await countStep(page, 2);
     await page.waitForSelector('.feedback--success');
   });
@@ -798,7 +799,8 @@ async function scenarioTable(browser) {
     const size75 = await cellSize();
     assert(Math.abs(size75 - size100 * 0.75) < 2, `75%のマス (${size100} → ${size75})`);
     for (const k of targets.reverse()) await page.locator(`[data-cell="${k}"]`).click();
-    assert((await page.locator('.work-toolbar__count').textContent()).includes('5マス'), '選択数');
+    assert((await page.locator('.phase-badge').textContent()) === 'さがす', 'さがすのバッジ');
+    assert(await page.locator('[data-action="diagonal-cross"]').count() === 0, 'サイコロの表には「対角線に×」を出さない');
     await page.screenshot({ path: path.join(shotDir, 'table002-zoom75-844x390.png') });
     await page.locator('[data-action="zoom-fit"]').click();
     const fit = await page.locator('.work-viewport').evaluate((el) => ({
@@ -985,6 +987,43 @@ async function scenarioStage2(browser, viewport, tag) {
   await page.context().close();
 }
 
+/** 表の「対角線に×」：対角線のマスに×をまとめて付ける・消す（最初から×がある問題・対角線のない表では出さない） */
+async function scenarioDiagonal(browser) {
+  const page = await newPage(browser, { width: 390, height: 844 });
+  await startQuestions(page, ['table-010']);
+  await page.waitForSelector('.play');
+  await check('[390x844] table-010：「対角線に×」で×を付ける・1つ戻す・「×を消す」', async () => {
+    assert((await page.locator('.phase-badge').textContent()) === 'つくる', 'バッジ');
+    const btn = page.locator('[data-action="diagonal-cross"]');
+    assert((await btn.textContent()) === '対角線に×', 'ボタンの文字');
+    assert((await page.locator('.work-toolbar').boundingBox()).height <= 38, 'ツールバーが1行');
+    await page.locator('[data-cell="r1:c1"]').click();
+    assert((await getRunState(page)).table.cells['r1:c1'].isSelected, '対角線のマスを選択');
+    await btn.click();
+    assert((await btn.textContent()) === '×を消す', '押すと「×を消す」');
+    assert(await page.locator('.tcell.is-crossed').count() === 4, '対角線の4マスに×');
+    let st = await getRunState(page);
+    assert(!st.table.cells['r1:c1'].isSelected, '×を付けたマスの選択は解除');
+    assert(await page.locator('button[data-cell="r1:c1"]').count() === 0, '×のマスは選べない');
+    await page.screenshot({ path: path.join(shotDir, 'table010-diagonal-390x844.png') });
+    await page.locator('[data-action="undo"]').click();
+    st = await getRunState(page);
+    assert(!st.table.diagonalCrossed && st.table.cells['r1:c1'].isSelected, '1つ戻すで×を消して選択も戻る');
+    await btn.click();
+    await page.locator('[data-action="diagonal-cross"]').click();
+    assert(await page.locator('.tcell.is-crossed').count() === 0, '「×を消す」で×が消える');
+    assert((await page.locator('[data-action="diagonal-cross"]').textContent()) === '対角線に×', '「対角線に×」に戻る');
+  });
+  await check('[390x844] 最初から対角線に×がある問題・行と列が違う表・サイコロ・コインの表では「対角線に×」を出さない', async () => {
+    for (const id of ['table-005', 'table-004', 'table-001', 'table-018']) {
+      await startQuestions(page, [id]);
+      await page.waitForFunction((x) => window.__patternBuilder.run?.question.id === x, id);
+      assert(await page.locator('[data-action="diagonal-cross"]').count() === 0, `${id}: ボタンなし`);
+    }
+  });
+  await page.context().close();
+}
+
 /** 第2段階：表の整数づくり（十の位が0の行も無効）と、長い名前のメニューの樹形図 */
 async function scenarioStage2Tables(browser) {
   const page = await newPage(browser, { width: 844, height: 390 });
@@ -1047,7 +1086,7 @@ async function scenarioStage2Tables(browser) {
 async function scenarioOrientation(browser) {
   for (const [width, height] of [[390, 844], [360, 740], [320, 568]]) {
     const tag = `${width}x${height}`;
-    await check(`[${tag}] スマートフォン縦向き：上に樹形図（高さ約40%で固定）・下に問題文と操作／枝の追加・テンキー・横向きへの切り替え`, async () => {
+    await check(`[${tag}] スマートフォン縦向き：上に樹形図（高さ約44%で固定）・下に問題文と操作／枝の追加・テンキー・横向きへの切り替え`, async () => {
       const page = await newPage(browser, { width, height });
       await assertNoHorizontalOverflow(page, `${tag} title`);
       await assertInViewport(page, '[data-action="training"]', `${tag} title`);
@@ -1072,7 +1111,9 @@ async function scenarioOrientation(browser) {
       const side = await box('.play-side');
       const actions = await box('.play-actions');
       assert(work.y >= header.y + header.height - 1 && work.y - (header.y + header.height) < 12, `${tag}: 作業エリアがヘッダーの直下にない`);
-      assert(Math.abs(work.height - height * 0.4) < 4, `${tag}: 作業エリアの高さ ${work.height}（画面の40% = ${height * 0.4}）`);
+      assert(Math.abs(work.height - height * 0.44) < 4, `${tag}: 作業エリアの高さ ${work.height}（画面の44% = ${height * 0.44}）`);
+      const zoomH = await page.locator('.work-toolbar .zoom .btn').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height));
+      assert(Math.max(...zoomH) <= 32, `${tag}: 倍率ボタンの高さ ${zoomH.join(',')}`);
       assert(side.y >= work.y + work.height - 1 && actions.y >= side.y + side.height - 1, `${tag}: 問題文・操作が作業エリアの下にない`);
       await assertInViewport(page, '[data-action="check"]', `${tag} 答え合わせ`);
       await assertInViewport(page, '.qcard', `${tag} 問題文`);
@@ -1115,6 +1156,10 @@ async function scenarioOrientation(browser) {
         return r.top >= 0 && r.bottom <= window.innerHeight + 1 && el.closest('.play-actions');
       }));
       assert(keysVisible, `${tag}: テンキーがスクロールしないと見えない`);
+      // 表のツールバー（バッジ・倍率ボタン）は1行に収める。サイコロの表には「対角線に×」を出さない
+      const tb = await page.locator('.work-toolbar').boundingBox();
+      assert(tb.height <= 38, `${tag}: 表のツールバーが1行に収まらない (${tb.height})`);
+      assert(await page.locator('[data-action="diagonal-cross"]').count() === 0, `${tag}: サイコロの表に対角線に×`);
       await page.screenshot({ path: path.join(shotDir, `portrait-table-${tag}.png`) });
       await page.context().close();
     });
@@ -1274,6 +1319,7 @@ try {
   await scenarioStage2(browser, { width: 390, height: 844 }, '390x844');
   await scenarioStage2(browser, { width: 844, height: 390 }, '844x390');
   await scenarioStage2Tables(browser);
+  await scenarioDiagonal(browser);
   console.log('■ スマートフォン縦向き');
   await scenarioOrientation(browser);
   console.log('■ レスポンシブ表示');

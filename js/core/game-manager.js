@@ -20,7 +20,7 @@ import {
   createTreeFromOutcomes, createTreeFromSpec, getBlankNodeIds, getCompletedOutcomes,
 } from '../builders/tree-builder.js';
 import {
-  buildTableModel, createTableState, getBlankCellKeys, getCanonicalSelection, getUnfilledCellKeys,
+  buildTableModel, createTableState, getBlankCellKeys, getCanonicalSelection, getUnfilledCellKeys, isCellCrossed,
 } from '../builders/table-builder.js';
 import { outcomeKey } from '../utils/combinatorics.js';
 
@@ -209,6 +209,8 @@ export class QuestionRun {
           ? this.model.validOutcomeKeys : this.model.targetOutcomeKeys;
         const selected = new Set(getCanonicalSelection(this.model, keys));
         for (const key of this.model.cellOrder) answer.table.cells[key].isSelected = selected.has(key);
+        // 生徒が付けた対角線の×が正解のマスと重なるときは、×を消して正解を見せる
+        if ([...selected].some((key) => isCellCrossed(this.model, answer.table, key))) answer.table.diagonalCrossed = false;
         break;
       }
       case STEP_TYPES.COUNT_OUTCOMES:

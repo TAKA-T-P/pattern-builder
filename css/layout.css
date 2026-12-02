@@ -225,7 +225,6 @@
 /* （components.css より後に読み込まれないため、.play を付けて優先度を上げる） */
 @media (orientation: landscape) and (max-height: 500px) {
   .play .play-header { padding-top: 4px; padding-bottom: 4px; }
-  .play .steps { display: none; }
   .play .qcard { padding: 8px 10px; }
   .play .qcard__text { font-size: 0.95rem; }
   .play .instruction__sub { display: none; }
