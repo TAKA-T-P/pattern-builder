@@ -57,3 +57,12 @@ export async function loadLessonCatalog() {
   const { createLessonCatalog } = await import('../js/lessons/lesson-data.js');
   return createLessonCatalog(loadJson('data/lessons.json'), loadJson('data/lesson-questions.json'));
 }
+
+/** localStorage の代わり（テスト用） */
+export class MemStorage {
+  constructor() { this.m = new Map(); }
+  getItem(k) { return this.m.has(k) ? this.m.get(k) : null; }
+  setItem(k, v) { this.m.set(k, String(v)); }
+  removeItem(k) { this.m.delete(k); }
+  get keys() { return [...this.m.keys()]; }
+}

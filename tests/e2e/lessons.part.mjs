@@ -218,6 +218,8 @@ export function lessonScenarios(h) {
       return el && !el.disabled;
     }, null, { timeout: 5000 }).catch(() => { throw new Error(`${tag}: 「次へ」が押せるようにならない`); });
     await page.locator('[data-action="lesson-next"]').click();
+    // まとめの「レッスン完了」は、記録を保存してから完了画面を表示する
+    if (s.type === 'summary') await page.waitForSelector('.lesson-result');
   }
 
   async function runWholeLesson(page, lessonId, label) {
@@ -236,8 +238,10 @@ export function lessonScenarios(h) {
     await check('タイトル：レッスン・トレーニング・あそびかたの順。レッスン一覧は小6以上6、中2以上12。すべて選べる', async () => {
       const order = await page.locator('.title__menu > *').evaluateAll((els) => els.map((e) => e.className));
       const main = await page.locator('.title__main-menu .menu-card__title').allTextContents();
-      assert(main.join(',') === 'レッスン,トレーニング', `主要ボタンの順 ${main}`);
-      assert(order.at(-1).includes('title__help'), 'あそびかたは最後（補助）');
+      assert(main.join(',') === 'レッスン,トレーニング,パーフェクトチャレンジ', `主要ボタンの順 ${main}`);
+      assert(order.at(-1).includes('title__sub-menu'), '補助ボタン（学習記録・あそびかた・設定）は主要ボタンの後');
+      const sub = await page.locator('.title__sub-menu [data-action]').evaluateAll((els) => els.map((e) => e.dataset.action));
+      assert(sub.join(',') === 'records,help,settings', `補助ボタンの順 ${sub}`);
       assert((await page.locator('[data-action="lessons"] .menu-card__desc').textContent()).includes('基本から学んでみよう'), 'レッスンの説明文');
       assert((await page.locator('[data-action="training"] .menu-card__desc').textContent()).includes('いろいろな問題にチャレンジ'), 'トレーニングの説明文');
       assert((await page.locator('.title__help').textContent()).includes('アプリの操作方法を確認しよう'), 'あそびかたの説明文');

@@ -137,14 +137,15 @@ export class QuestionBank {
    * @param {object} settings { grade, mode, categories, difficulty, questionCount, includeComparison }
    * @param {function} rng 0以上1未満を返す乱数
    */
-  buildSessionQuestions(settings, rng = createRng(randomSeed())) {
+  buildSessionQuestions(settings, rng = createRng(randomSeed()), options = {}) {
     const { mode, difficulty, grade } = settings;
     const total = settings.questionCount;
     const groups = this.resolveCategories(settings);
     if (!groups.length || total <= 0) return [];
     const types = QuestionBank.typesFor(mode);
     const contents = contentsFor(settings);
-    const used = new Set();
+    // options.excludeSignatures：出題しない問題のシグネチャ（パーフェクトチャレンジで、直前の5問と同じ問題を続けない）
+    const used = new Set(options.excludeSignatures ?? []);
     const usedIds = new Set();
     const counts = { tree: 0, table: 0 };
     const contentCounts = { counting: 0, probability: 0 };

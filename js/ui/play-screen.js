@@ -121,7 +121,9 @@ export class PlayScreen {
           h('span', { class: 'play-header__mode', 'aria-label': mode.label },
             h('span', { 'aria-hidden': 'true' }, `${mode.icon} `),
             h('span', { class: 'play-header__mode-text', 'aria-hidden': 'true' }, mode.label)),
-          h('span', { class: 'play-header__diff', 'aria-label': `難易度 ${diff.label}` }, `${diff.stars} ${diff.label}`)),
+          h('span', { class: 'play-header__diff', 'aria-label': `難易度 ${diff.label}` }, `${diff.stars} ${diff.label}`),
+          // パーフェクトチャレンジ：5問の進捗とパーフェクト資格（チャレンジのときだけ）
+          this.opts.challenge?.headerExtra?.(this) ?? null),
         this.restoreEl,
         h('div', { class: 'play-header__progress', 'aria-label': `${total}問中${index + 1}問目` },
           h('span', { class: 'play-header__count' }, h('strong', {}, String(index + 1)), ` / ${total}問`),
@@ -1174,8 +1176,15 @@ export class PlayScreen {
     }
   }
 
-  onHint(fromCard = false) {
+  async onHint(fromCard = false) {
     if (!this.run.isEditable) return;
+    // パーフェクトチャレンジ：新しいヒントを表示する前に確かめる（資格を失う場合）
+    const hints = this.step.def.hints ?? [];
+    const willReveal = (!this.ui.hintOpen && this.step.hintLevel === 0) || (this.ui.hintOpen && this.step.hintLevel < hints.length);
+    if (willReveal && this.opts.challenge?.beforeHint && !(await this.opts.challenge.beforeHint(this))) {
+      this.actionsEl.querySelector('[data-action="hint"]')?.focus({ preventScroll: true });
+      return;
+    }
     if (!this.ui.hintOpen) {
       // 閉じているときは開く（まだ1つも見ていなければヒント1を表示）
       if (this.step.hintLevel === 0) this.run.revealNextHint();
@@ -1206,6 +1215,7 @@ export class PlayScreen {
     const result = run.check();
     if (!result) return;
     this.lesson?.onCheck?.(result, this);
+    this.opts.challenge?.onCheck?.(result, this);
     if (result.isCorrect) {
       this.ui.busy = true;
       this.ui.hintOpen = false;
@@ -1246,7 +1256,9 @@ export class PlayScreen {
     }
   }
 
-  onReveal() {
+  async onReveal() {
+    if (!this.run.canRevealSolution()) return;
+    if (this.opts.challenge?.beforeReveal && !(await this.opts.challenge.beforeReveal(this))) return;
     if (!this.run.revealSolution()) return;
     this.ui.feedback = { type: 'revealed' };
     this.ui.hintOpen = false;

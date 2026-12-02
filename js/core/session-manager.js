@@ -21,6 +21,10 @@ export function createSession(settings, questions, options = {}) {
     settings: { ...settings, questionCount: list.length },
     isRetry: Boolean(options.isRetry),
     parentSessionId: options.parentSessionId ?? null,
+    // 学習モード（training：通常のトレーニング／review：間違えた問題の復習／perfect-challenge：パーフェクトチャレンジ）。
+    // 出題形式の mode（tree・table・mix）とは別の属性
+    playMode: options.playMode ?? (options.isRetry ? 'review' : 'training'),
+    challenge: options.challenge ?? null,
     questions: list.map((q) => Object.freeze(q)),
     questionIds: list.map((q) => q.id),
     currentQuestionIndex: 0,
@@ -78,7 +82,7 @@ export function buildQuestionResult(questionId, stepResults, elapsedMs) {
     hintCount: stepResults.reduce((sum, s) => sum + s.hintCount, 0),
     incorrectCount: stepResults.reduce((sum, s) => sum + s.incorrectCount, 0),
     elapsedMs,
-    stepResults: stepResults.map((s) => ({ ...s, errors: [...s.errors] })),
+    stepResults: stepResults.map((s) => ({ ...s, errors: [...s.errors], errorCounts: { ...(s.errorCounts ?? {}) } })),
   };
 }
 

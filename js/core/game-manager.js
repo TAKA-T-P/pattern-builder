@@ -76,6 +76,8 @@ export class QuestionRun {
       firstTryCorrect: null,
       finalCorrect: false,
       errorTypes: [],
+      // 誤りの種類ごとの発生回数（答え合わせごとに数える。学習記録の「発生回数」に使う）
+      errorCounts: {},
       // 誤答に数えない誤り（約分が足りない など）。苦手分析用に記録する
       softErrors: [],
       lastResult: null,
@@ -240,8 +242,12 @@ export class QuestionRun {
       step.status = STEP_STATUS.INCORRECT;
       step.incorrectCount += 1;
       step.firstTryCorrect = false;
+      const seen = new Set();
       for (const e of result.errors) {
         if (!step.errorTypes.includes(e.type)) step.errorTypes.push(e.type);
+        // 同じ答え合わせで同じ種類の誤りが複数あっても、1回として数える
+        if (!seen.has(e.type)) step.errorCounts[e.type] = (step.errorCounts[e.type] ?? 0) + 1;
+        seen.add(e.type);
       }
     }
     return result;
@@ -387,6 +393,7 @@ export class QuestionRun {
       hintCount: s.hintLevel,
       usedSolution: s.usedSolution,
       errors: [...s.errorTypes],
+      errorCounts: { ...s.errorCounts },
     }));
   }
 

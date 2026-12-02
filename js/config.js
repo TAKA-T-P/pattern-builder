@@ -8,7 +8,7 @@ export const APP_INFO = Object.freeze({
   subtitle: '場合の数と確率',
   english: 'PATTERN BUILDER',
   catchCopy: 'つくる！ さがす！ かぞえる！ もとめる！',
-  version: '0.4.0',
+  version: '0.5.0',
   credit: '©2026 T.TAKEMOTO / KEC Glows',
 });
 
@@ -22,6 +22,50 @@ export const QUESTION_FILES = Object.freeze({
 export const DATA_FILES = Object.freeze({
   categories: 'data/categories.json',
   itemPools: 'data/item-pools.json',
+  // 第5段階：パーフェクトチャレンジのコースと称号
+  challengeCourses: 'data/challenge-courses.json',
+  challengeTitles: 'data/challenge-titles.json',
+});
+
+/** 学習モード（成績の集計で区別する。出題形式の mode とは別） */
+export const PLAY_MODES = Object.freeze({
+  TRAINING: 'training',
+  CHALLENGE: 'perfect-challenge',
+  REVIEW: 'review',
+  LESSON: 'lesson',
+});
+
+export const PLAY_MODE_LABELS = Object.freeze({
+  training: 'トレーニング',
+  'perfect-challenge': 'チャレンジ',
+  review: '復習',
+  lesson: 'レッスン',
+});
+
+/** 習熟度の目安（学習記録のカテゴリ別分析）。出題数が minQuestions 未満のときは得意・苦手を判断しない */
+export const MASTERY = Object.freeze({
+  minQuestions: 5,
+  levels: Object.freeze([
+    { id: 'strong', label: '得意', minRate: 90 },
+    { id: 'good', label: '順調', minRate: 75 },
+    { id: 'practice', label: '練習しよう', minRate: 50 },
+    { id: 'review', label: '復習しよう', minRate: 0 },
+  ]),
+  // 「気をつけたいポイント」：異なる3問以上で同じ種類の誤りがあったとき
+  weakErrorQuestions: 3,
+  // 最近の成長：最近の10問とその前の10問をくらべる
+  growthWindow: 10,
+});
+
+/** 保存データの上限（肥大化を防ぐ） */
+export const SAVE_LIMITS = Object.freeze({
+  recentSessions: 100,
+  recentQuestions: 200,
+  dailyDays: 365,
+  processedIds: 300,
+  // 引継ぎコードの読み込みの上限
+  maxCodeChars: 256 * 1024,
+  maxJsonBytes: 1024 * 1024,
 });
 
 /** 問題の自動生成・出題の設定 */

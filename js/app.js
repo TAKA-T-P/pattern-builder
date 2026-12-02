@@ -2,8 +2,16 @@
  * アプリの起動と画面遷移。
  * タイトル → トレーニング設定 → 問題（ステップ進行） → 結果 → 再挑戦／もう一度／タイトル
  * タイトル → レッスン一覧 → レッスン（ページの進行） → レッスン完了 → 次のレッスン／おすすめのトレーニング設定／一覧
+ * タイトル → パーフェクトチャレンジ（コース・難易度） → 5問 → チャレンジの結果 → もう一度／復習／学習記録
+ * タイトル → 学習記録（まとめ・得意と苦手・チャレンジ・レッスン・学習履歴） → おすすめのレッスン・トレーニング
+ * タイトル → 設定・データ管理（引継ぎコード・学習記録の削除・設定の初期化）
+ *
+ * 学習記録は storage/save-store.js が localStorage に保存する（画面から直接 localStorage は使わない）。
+ * 完了したセッション・レッスン・チャレンジを、セッションのIDで一度だけ集計してから結果画面を表示する。
  */
-import { DEFAULT_SETTINGS, LEARNING_CONTENTS_BY_GRADE } from './config.js';
+import {
+  DATA_FILES, DEFAULT_SETTINGS, LEARNING_CONTENTS_BY_GRADE, MODES, PLAY_MODES,
+} from './config.js';
 import { loadQuestionBank } from './core/question-manager.js';
 import {
   advanceQuestion, completeSession, createSession, getCurrentQuestion, isLastQuestion, recordQuestionResult,
@@ -18,11 +26,30 @@ import { renderResultScreen } from './ui/result-screen.js';
 import { renderLessonSelectScreen } from './ui/lesson-select-screen.js';
 import { LessonScreen, lessonCode } from './ui/lesson-screen.js';
 import { renderLessonResultScreen } from './ui/lesson-result-screen.js';
-import { findLesson, lessonsForGrade, loadLessons, nextLessonFor } from './lessons/lesson-data.js';
+import {
+  questionStates, renderChallengeProgress, renderChallengeResult, renderChallengeSetup,
+} from './ui/challenge-screens.js';
+import { renderRecordsScreen } from './ui/records-screen.js';
+import { renderSettingsScreen } from './ui/settings-screen.js';
+import {
+  findLesson, lessonsForGrade, loadLessons, nextLessonFor,
+} from './lessons/lesson-data.js';
 import { createLessonSession } from './lessons/lesson-session.js';
-import { createLessonProgress, recordLessonCompletion, summarizeProgress } from './lessons/lesson-progress.js';
+import { summarizeProgress } from './lessons/lesson-progress.js';
 import { buildRecommendedSettings } from './lessons/lesson-recommend.js';
-import { h } from './utils/helpers.js';
+import { SaveStore } from './storage/save-store.js';
+import { createDefaultSaveData, defaultSettings } from './storage/save-schema.js';
+import { decodeTransferCode, encodeTransferCode } from './storage/transfer-code.js';
+import {
+  isPerfectResult, questionRecord, recordLesson, recordSession,
+} from './records/statistics.js';
+import { recommendReview } from './records/review-recommend.js';
+import {
+  FAILURE_REASONS, bestForGrade, buildChallengeQuestions, canStartChallenge, challengeKey, challengeSettings, coursesForGrade,
+  createEligibility, loseEligibility, newAttempt, parseChallengeKey, recordChallengeAbandon, recordChallengeResult,
+  recordChallengeStart, recordEligibilityLoss, signatureOf, titlesFor,
+} from './challenge/challenge.js';
+import { createUniqueId, h } from './utils/helpers.js';
 
 const app = {
   bank: null,
@@ -30,13 +57,26 @@ const app = {
   session: null,
   screens: null,
   warning: null,
-  // 第4段階：レッスン（データ・クリア状況・受講中のレッスン）。クリア状況はメモリ上だけで保持する
+  // 第4段階：レッスン（データ・受講中のレッスン）
   lessons: null,
-  lessonProgress: createLessonProgress(),
   lessonSession: null,
-  // レッスンから開いたおすすめのトレーニング設定（一時的な設定。通常の直前の設定 app.settings は上書きしない）
+  // レッスン・学習記録から開いたおすすめのトレーニング設定（一時的な設定。通常の直前の設定 app.settings は上書きしない）
   trainingDraft: null,
+  // 第5段階：保存・パーフェクトチャレンジ
+  store: null,
+  challengeData: null,
+  titles: [],
+  challengeSelection: {},
+  lastChallengeSignatures: {},
 };
+
+const BUSY_MESSAGE = '別のタブでパターン・ビルダーのチャレンジが使用されています。1つのタブでプレイしてください。';
+
+async function getJson(path) {
+  const response = await fetch(path, { cache: 'no-cache' });
+  if (!response.ok) throw new Error(`データを読み込めませんでした: ${path}`);
+  return response.json();
+}
 
 async function init() {
   const root = document.getElementById('app');
@@ -52,6 +92,9 @@ async function init() {
       console.error(lessonError);
       app.lessons = null;
     }
+    const [courses, titles] = await Promise.all([getJson(DATA_FILES.challengeCourses), getJson(DATA_FILES.challengeTitles)]);
+    app.challengeData = courses;
+    app.titles = titlesFor(titles);
   } catch (error) {
     console.error(error);
     app.screens.show('error', (el) => {
@@ -62,7 +105,40 @@ async function init() {
     });
     return;
   }
+  // 保存した学習記録・設定を読み込む
+  app.store = new SaveStore({ validateOptions: validateOptions() });
+  app.store.load();
+  applySavedSettings(app.store.data);
+  // 前回、途中で終わったチャレンジ（再読み込み・タブを閉じた）は、中断として一度だけ集計する。
+  // 別のタブで進行中のチャレンジは中断にしない
+  const active = app.store.data.activeChallenge;
+  if (active && !(await app.store.isChallengeActiveElsewhere(active))) {
+    await app.store.update((d) => recordChallengeAbandon(d, active.attemptId, active.challengeKey));
+  }
   showTitle();
+}
+
+function validateOptions() {
+  return { titleIds: app.titles.map((t) => t.id), lessonIds: app.lessons?.lessons.map((l) => l.id) };
+}
+
+function applySavedSettings(data) {
+  const grade = data.settings?.selectedGrade ?? DEFAULT_SETTINGS.grade;
+  app.settings = { ...DEFAULT_SETTINGS, ...(data.settings?.training ?? {}), grade };
+  app.challengeSelection = { ...(data.settings?.challenge ?? {}) };
+}
+
+/** 設定を保存する（学習コース・トレーニングの設定・チャレンジのコースと難易度） */
+function saveSettings() {
+  return app.store?.update((d) => {
+    d.settings.selectedGrade = app.settings.grade;
+    d.settings.training = { ...app.settings };
+    d.settings.challenge = { ...app.challengeSelection };
+  });
+}
+
+function saveWarning() {
+  return app.store?.describe().message ?? null;
 }
 
 /** 学習コースに合わせて背景色を切り替える（中学2年生以上は薄い水色。CSS の :root[data-course-theme]） */
@@ -78,15 +154,21 @@ function showTitle() {
   app.screens.show('title', (el) => renderTitleScreen(el, {
     onTraining: () => showSetup(),
     onLessons: showLessonList,
+    onChallenge: showChallengeSetup,
+    onRecords: () => showRecords(),
+    onSettings: showSettings,
     lessonsAvailable: Boolean(app.lessons?.lessons.length),
     onHelp: () => openHelp(app.screens),
     warning: app.warning,
+    saveWarning: saveWarning(),
     grade: app.settings.grade,
+    challengeBest: bestForGrade(app.store.data, app.settings.grade, app.titles),
     // 学習コースを変えたら、そのコースの学習内容の初期値・出題できるカテゴリすべてに戻す
     onGrade: (grade) => {
       app.settings = {
         ...app.settings, grade, learningContent: (LEARNING_CONTENTS_BY_GRADE[grade] ?? LEARNING_CONTENTS_BY_GRADE.all).default, categories: 'all',
       };
+      saveSettings();
       showTitle();
       document.querySelector(`[data-course="${grade}"]`)?.focus({ preventScroll: true });
     },
@@ -94,7 +176,7 @@ function showTitle() {
 }
 
 /**
- * トレーニング設定画面。draft（レッスンから開いたおすすめ設定）があるときは、その設定を表示する。
+ * トレーニング設定画面。draft（レッスン・学習記録から開いたおすすめ設定）があるときは、その設定を表示する。
  * おすすめ設定は一時的な設定なので、開始しても通常のトレーニングの直前の設定（app.settings）は上書きしない。
  */
 function showSetup(draft = null) {
@@ -104,10 +186,13 @@ function showSetup(draft = null) {
     bank: app.bank,
     settings: draft?.settings ?? app.settings,
     notice: draft?.notice ?? null,
-    onBack: draft ? showLessonList : showTitle,
+    onBack: draft ? (draft.onBack ?? showLessonList) : showTitle,
     onStart: (settings) => {
       if (draft) draft.settings = settings;
-      else app.settings = settings;
+      else {
+        app.settings = settings;
+        saveSettings();
+      }
       // 出題する問題（自動生成問題を含む）はここで確定し、セッションに保持する
       startSession(app.bank.buildSessionQuestions(settings), settings);
     },
@@ -128,7 +213,7 @@ function showLessonList() {
   app.screens.show('lessons', (el) => renderLessonSelectScreen(el, {
     catalog: app.lessons,
     grade: app.settings.grade,
-    progress: app.lessonProgress,
+    progress: app.store.data.lessonProgress,
     onBack: showTitle,
     onStart: (lessonId) => startLesson(lessonId),
   }));
@@ -140,6 +225,7 @@ function startLesson(lessonId) {
   app.session = null;
   app.trainingDraft = null;
   const session = createLessonSession(lesson);
+  session.id = createUniqueId('lesson');
   app.lessonSession = session;
   app.screens.show('lesson', (el) => {
     const screen = new LessonScreen(el, {
@@ -148,9 +234,19 @@ function startLesson(lessonId) {
       session,
       screens: app.screens,
       onExit: showLessonList,
-      onFinish: (outcome) => {
+      onFinish: async (outcome) => {
         // 最後まで受講したときだけ記録する（途中でやめたときは記録しない。クリア済みの記録は消さない）
-        recordLessonCompletion(app.lessonProgress, lesson.id, { cleared: outcome.cleared });
+        await app.store.update((d) => recordLesson(d, {
+          sessionId: session.id,
+          lessonId: lesson.id,
+          grade: app.settings.grade,
+          label: `${lessonCode(lesson)} ${lesson.title}`,
+          cleared: outcome.cleared,
+          practiceSolved: outcome.solved,
+          practiceTotal: outcome.total,
+          completedAt: session.completedAt ?? Date.now(),
+          elapsedMs: (session.completedAt ?? Date.now()) - session.startedAt,
+        }));
         showLessonResult(lesson, outcome);
       },
     });
@@ -165,7 +261,7 @@ function showLessonResult(lesson, outcome) {
   app.screens.show('lesson-result', (el) => renderLessonResultScreen(el, {
     lesson,
     outcome,
-    summary: summarizeProgress(app.lessonProgress, courseLessons()),
+    summary: summarizeProgress(app.store.data.lessonProgress, courseLessons()),
     nextLesson,
     canTrain: Boolean(recommended),
     onNext: () => nextLesson && startLesson(nextLesson.id),
@@ -190,11 +286,54 @@ function showRecommendedSetup(lesson) {
   showSetup(app.trainingDraft);
 }
 
+// ------------------------------------------------------------------ トレーニング・復習・チャレンジの出題
 function startSession(questions, settings, options = {}) {
   if (questions.length === 0) return;
   applyCourseTheme(settings.grade);
   app.session = createSession(settings, questions, options);
   showQuestion();
+}
+
+function isChallenge(session) {
+  return session?.playMode === PLAY_MODES.CHALLENGE;
+}
+
+/** パーフェクトチャレンジの差し込み口（ヘッダーの進捗・ヒントと正解を見るの確認・誤答で資格を失う） */
+function challengeHooks(session) {
+  const ch = session.challenge;
+  const refresh = (play) => {
+    const el = play.playEl.querySelector('[data-challenge-progress]');
+    el?.replaceWith(renderChallengeProgress(questionStates(session, session.currentQuestionIndex), ch.eligibility.perfectEligible));
+  };
+  const lose = (reason, play) => {
+    const failure = { questionIndex: session.currentQuestionIndex, stepIndex: play.run.stepIndex, reason };
+    if (!loseEligibility(ch.eligibility, failure)) return;
+    play.ui.notice = '今回はパーフェクト達成にはならないけれど、最後まで解いて力をつけよう！';
+    app.store.update((d) => recordEligibilityLoss(d, ch.attemptId, failure));
+    refresh(play);
+  };
+  const confirmLoss = (message, okLabel) => app.screens.confirm({
+    title: 'パーフェクトチャレンジ', message, okLabel, cancelLabel: 'もう少し考える',
+  });
+  return {
+    headerExtra: () => renderChallengeProgress(questionStates(session, session.currentQuestionIndex), ch.eligibility.perfectEligible),
+    beforeHint: async (play) => {
+      if (!ch.eligibility.perfectEligible) return true;
+      if (!(await confirmLoss('ヒントを使うと、今回のパーフェクト達成の対象外になります。ヒントを見ますか？', 'ヒントを見る'))) return false;
+      lose(FAILURE_REASONS.HINT, play);
+      return true;
+    },
+    beforeReveal: async (play) => {
+      if (!ch.eligibility.perfectEligible) return true;
+      if (!(await confirmLoss('「正解を見る」を使うと、今回のパーフェクト達成の対象外になります。正解を見ますか？', '正解を見る'))) return false;
+      lose(FAILURE_REASONS.SOLUTION, play);
+      return true;
+    },
+    onCheck: (result, play) => {
+      // 約分不足（isSoft）・分母0などは資格を失わない
+      if (!result.isCorrect && !result.isSoft) lose(FAILURE_REASONS.INCORRECT, play);
+    },
+  };
 }
 
 function showQuestion() {
@@ -204,17 +343,23 @@ function showQuestion() {
   app.run = run;
   app.screens.show('play', (el) => {
     el.dataset.questionId = question.id;
+    el.dataset.playMode = session.playMode;
     const play = new PlayScreen(el, {
       run,
       session,
       screens: app.screens,
       isLastQuestion: isLastQuestion(session),
+      challenge: isChallenge(session) ? challengeHooks(session) : null,
       onQuit: confirmQuit,
       onQuestionComplete: (result) => recordQuestionResult(session, result),
-      onNext: () => {
+      onNext: async () => {
         if (isLastQuestion(session)) {
           completeSession(session);
-          showResult();
+          if (isChallenge(session)) await finishChallenge(session);
+          else {
+            await recordCompletedSession(session);
+            showResult();
+          }
         } else {
           advanceQuestion(session);
           showQuestion();
@@ -226,7 +371,45 @@ function showQuestion() {
   });
 }
 
+/** 完了したセッションの成績（集計用の要約。問題文などは含めない） */
+function sessionRecord(session, extra = {}) {
+  const results = session.questionIds.map((id) => session.questionResults.find((r) => r.questionId === id) ?? null);
+  return {
+    sessionId: session.id,
+    playMode: session.playMode,
+    grade: session.settings.grade,
+    settings: session.settings,
+    completedAt: session.completedAt ?? Date.now(),
+    elapsedMs: (session.completedAt ?? Date.now()) - session.startedAt,
+    questions: session.questions.map((q, i) => questionRecord(q, results[i], (x) => app.bank.groupOf(x))).filter((q) => q.result),
+    label: extra.label ?? (session.playMode === PLAY_MODES.REVIEW ? '間違えた問題の復習' : MODES[session.settings.mode]?.short ?? null),
+    notes: extra.notes ?? [],
+  };
+}
+
+/** 完了したセッションの成績を保存する（同じセッションは一度だけ） */
+async function recordCompletedSession(session) {
+  await app.store.update((d) => recordSession(d, sessionRecord(session)));
+}
+
 async function confirmQuit() {
+  const session = app.session;
+  if (isChallenge(session)) {
+    const record = app.store.data.challengeRecords[session.challenge.key];
+    const ok = await app.screens.confirm({
+      title: 'チャレンジを終了しますか？',
+      message: record?.currentStreak > 0
+        ? 'チャレンジを終了すると、今回の連続パーフェクト記録が0になります。終了しますか？'
+        : '途中で終了すると、今回のチャレンジはパーフェクトになりません。終了しますか？',
+      okLabel: '終了する',
+      cancelLabel: 'チャレンジを続ける',
+      danger: true,
+    });
+    if (!ok) return;
+    await abandonChallenge(session);
+    showTitle();
+    return;
+  }
   const ok = await app.screens.confirm({
     title: 'トレーニングを中断しますか？',
     message: 'タイトル画面にもどると、このトレーニングの進行状況（解答や成績）は失われます。',
@@ -243,10 +426,251 @@ function showResult() {
     session,
     bank: app.bank,
     screens: app.screens,
-    onRetry: (questions) => startSession(questions, session.settings, { isRetry: true, parentSessionId: session.id }),
-    // レッスンのおすすめ設定から始めたときは、その設定で（通常の直前の設定は使わない）
+    onRetry: (questions) => startSession(questions, session.settings, { isRetry: true, parentSessionId: session.id, playMode: PLAY_MODES.REVIEW }),
+    // レッスン・学習記録のおすすめ設定から始めたときは、その設定で（通常の直前の設定は使わない）
     onAgain: () => showSetup(app.trainingDraft),
     onTitle: showTitle,
+  }));
+}
+
+// ------------------------------------------------------------------ パーフェクトチャレンジ
+function challengeCourses() {
+  return coursesForGrade(app.challengeData, app.settings.grade);
+}
+
+function currentChallengeSelection() {
+  const courses = challengeCourses();
+  const saved = app.challengeSelection[app.settings.grade] ?? {};
+  return {
+    courseId: courses.some((c) => c.id === saved.courseId) ? saved.courseId : courses[0]?.id,
+    difficulty: [1, 2, 3].includes(saved.difficulty) ? saved.difficulty : 1,
+  };
+}
+
+async function showChallengeSetup() {
+  app.session = null;
+  app.trainingDraft = null;
+  applyCourseTheme();
+  const grade = app.settings.grade;
+  const courses = challengeCourses();
+  const busy = await app.store.isChallengeActiveElsewhere();
+  app.screens.show('challenge-setup', (el) => renderChallengeSetup(el, {
+    grade,
+    courses,
+    titles: app.titles,
+    records: app.store.data.challengeRecords,
+    selection: currentChallengeSelection(),
+    busyMessage: busy ? BUSY_MESSAGE : null,
+    availability: (courseId, difficulty) => {
+      const course = courses.find((c) => c.id === courseId);
+      return Boolean(course) && canStartChallenge(app.bank, challengeSettings(course, grade, difficulty));
+    },
+    onChange: (sel) => {
+      app.challengeSelection = { ...app.challengeSelection, [grade]: sel };
+      saveSettings();
+    },
+    onStart: (sel) => startChallenge(sel),
+    onBack: showTitle,
+  }));
+}
+
+async function startChallenge(sel) {
+  const grade = app.settings.grade;
+  const course = challengeCourses().find((c) => c.id === sel.courseId);
+  if (!course) return;
+  const settings = challengeSettings(course, grade, sel.difficulty);
+  const key = challengeKey(grade, course.id, sel.difficulty);
+  // 別のタブでチャレンジが進行中なら始めない
+  if (await app.store.isChallengeActiveElsewhere() || !(await app.store.acquireChallengeLock())) {
+    await app.screens.confirm({
+      title: 'パーフェクトチャレンジ', message: BUSY_MESSAGE, okLabel: 'OK', cancelLabel: '閉じる',
+    });
+    return;
+  }
+  const questions = buildChallengeQuestions(app.bank, settings, undefined, app.lastChallengeSignatures[key] ?? []);
+  if (!questions) {
+    app.store.releaseChallenge();
+    await app.screens.confirm({
+      title: 'パーフェクトチャレンジ', message: '現在、この設定では5問分の問題を用意できません。', okLabel: 'OK', cancelLabel: '閉じる',
+    });
+    return;
+  }
+  app.challengeSelection = { ...app.challengeSelection, [grade]: { ...sel } };
+  const attempt = newAttempt(key, new Date(), app.store.tabId);
+  // 始めた時点で保存する（再読み込みしても、失敗したチャレンジをなかったことにできないように）
+  await app.store.update((d) => {
+    d.settings.challenge = { ...app.challengeSelection };
+    recordChallengeStart(d, attempt);
+  });
+  startHeartbeat(attempt.attemptId);
+  startSession(questions, settings, {
+    playMode: PLAY_MODES.CHALLENGE,
+    challenge: {
+      attemptId: attempt.attemptId, key, courseId: course.id, difficulty: sel.difficulty, eligibility: createEligibility(),
+    },
+  });
+}
+
+/** Web Locks API が使えない環境では、進行中であることを保存データの時刻で示す */
+function startHeartbeat(attemptId) {
+  stopHeartbeat();
+  if (app.store.locks?.request) return;
+  app.heartbeat = setInterval(() => {
+    app.store.update((d) => {
+      if (d.activeChallenge?.attemptId !== attemptId) return false;
+      d.activeChallenge.heartbeatAt = new Date().toISOString();
+      return true;
+    });
+  }, 10000);
+}
+
+function stopHeartbeat() {
+  if (app.heartbeat) clearInterval(app.heartbeat);
+  app.heartbeat = null;
+}
+
+async function abandonChallenge(session) {
+  stopHeartbeat();
+  await app.store.update((d) => recordChallengeAbandon(d, session.challenge.attemptId, session.challenge.key));
+  app.store.releaseChallenge();
+}
+
+async function finishChallenge(session) {
+  stopHeartbeat();
+  const ch = session.challenge;
+  const results = session.questionIds.map((id) => session.questionResults.find((r) => r.questionId === id));
+  // パーフェクト：5問すべてがパーフェクト対象の正解で、途中で資格を失っていない
+  const perfect = ch.eligibility.perfectEligible && results.length === 5 && results.every((r) => isPerfectResult(r));
+  if (!perfect && ch.eligibility.perfectEligible) {
+    const index = results.findIndex((r) => !isPerfectResult(r));
+    loseEligibility(ch.eligibility, { questionIndex: Math.max(0, index), stepIndex: 0, reason: FAILURE_REASONS.INCORRECT });
+  }
+  if (!session.challengeOutcome) {
+    const course = app.challengeData.courses.find((c) => c.id === ch.courseId);
+    const { result } = await app.store.update((d) => {
+      const out = recordChallengeResult(d, {
+        attemptId: ch.attemptId, challengeKey: ch.key, perfect, completedAt: session.completedAt,
+      }, app.titles);
+      if (!out) return false;
+      const notes = [];
+      if (perfect) notes.push('PERFECT!');
+      if (out.newRecord) notes.push('自己ベスト');
+      for (const t of out.newTitles) notes.push(`称号「${t.name}」`);
+      recordSession(d, sessionRecord(session, { label: course?.name, notes }));
+      return out;
+    });
+    session.challengeOutcome = result || {
+      newRecord: false, newTitles: [], record: app.store.data.challengeRecords[ch.key], previousBest: 0,
+    };
+    session.challengeOutcome.perfect = perfect;
+  }
+  app.store.releaseChallenge();
+  app.lastChallengeSignatures[ch.key] = session.questions.map((q) => signatureOf(app.bank, q));
+  showChallengeResult(session);
+}
+
+function showChallengeResult(session) {
+  const ch = session.challenge;
+  const { grade } = parseChallengeKey(ch.key);
+  const course = app.challengeData.courses.find((c) => c.id === ch.courseId);
+  app.screens.show('challenge-result', (el) => renderChallengeResult(el, {
+    session,
+    course,
+    difficulty: ch.difficulty,
+    outcome: session.challengeOutcome,
+    eligibility: ch.eligibility,
+    titles: app.titles,
+    bank: app.bank,
+    screens: app.screens,
+    onAgain: () => startChallenge({ courseId: ch.courseId, difficulty: ch.difficulty }),
+    // 復習は通常の復習として集計し、パーフェクトの記録には加えない（出題したときの問題オブジェクトをそのまま使う）
+    onReview: (questions) => startSession(questions, { ...session.settings, grade }, {
+      isRetry: true, parentSessionId: session.id, playMode: PLAY_MODES.REVIEW,
+    }),
+    onSetup: showChallengeSetup,
+    onRecords: () => showRecords('challenge'),
+    onTitle: showTitle,
+  }));
+}
+
+// ------------------------------------------------------------------ 学習記録
+function showRecords(initialTab = 'summary') {
+  app.session = null;
+  applyCourseTheme();
+  app.screens.show('records', (el) => {
+    app.recordsView = renderRecordsScreen(el, {
+      data: app.store.data,
+      grade: app.settings.grade,
+      initialTab,
+      groupDefs: app.bank.groupDefs,
+      lessons: app.lessons?.lessons ?? [],
+      titles: app.titles,
+      courses: app.challengeData.courses,
+      saveMessage: saveWarning(),
+      recommend: (grade) => recommendReview({
+        data: app.store.data,
+        groupDefs: app.bank.groupDefs,
+        grade: grade === 'all' ? app.settings.grade : grade,
+        bank: app.bank,
+        lessonsForGrade: app.lessons ? lessonsForGrade(app.lessons, app.settings.grade) : [],
+      }),
+      onLesson: (id) => startLesson(id),
+      onTraining: (training) => {
+        app.trainingDraft = {
+          settings: training.settings,
+          onBack: () => showRecords('analysis'),
+          notice: {
+            title: `📊 学習記録のおすすめ：「${training.category.label}」の復習です。内容を確かめてから始めよう（変えてもいいよ）。`,
+            lines: training.notes,
+          },
+        };
+        showSetup(app.trainingDraft);
+      },
+      onBack: showTitle,
+    });
+  });
+}
+
+// ------------------------------------------------------------------ 設定・データ管理
+function showSettings() {
+  app.session = null;
+  applyCourseTheme();
+  app.screens.show('settings', (el) => renderSettingsScreen(el, {
+    screens: app.screens,
+    getData: () => app.store.data,
+    describeSave: () => app.store.describe(),
+    challengeBusy: Boolean(app.store.data.activeChallenge),
+    issueCode: () => encodeTransferCode(app.store.data),
+    decodeCode: (text) => decodeTransferCode(text, { validateOptions: validateOptions() }),
+    replaceWith: async (data) => {
+      const next = structuredClone(data);
+      // 古いコードなどに進行中のチャレンジが入っていたら、中断として扱う（連続記録を不当に保たない）
+      if (next.activeChallenge) recordChallengeAbandon(next, next.activeChallenge.attemptId, next.activeChallenge.challengeKey);
+      next.activeChallenge = null;
+      const res = await app.store.replaceAll(next);
+      if (res.ok) applySavedSettings(app.store.data);
+      return res.ok;
+    },
+    deleteAll: async () => {
+      // 設定は残し、学習記録・称号・レッスンのクリア状況・学習履歴を消す
+      const fresh = createDefaultSaveData();
+      fresh.settings = structuredClone(app.store.data.settings);
+      fresh.profileId = app.store.data.profileId;
+      const res = await app.store.replaceAll(fresh);
+      return res.ok;
+    },
+    resetSettings: async () => {
+      app.settings = { ...DEFAULT_SETTINGS };
+      app.challengeSelection = {};
+      const res = await app.store.update((d) => { d.settings = defaultSettings(); });
+      return res.saved;
+    },
+    startFresh: async () => {
+      const res = await app.store.replaceAll(createDefaultSaveData());
+      if (res.ok) applySavedSettings(app.store.data);
+      return res.ok;
+    },
+    onBack: showTitle,
   }));
 }
 
@@ -258,11 +682,28 @@ if (new URLSearchParams(window.location.search).has('test')) {
     get play() { return app.play; },
     get bank() { return app.bank; },
     get lessons() { return app.lessons; },
-    get lessonProgress() { return app.lessonProgress; },
+    get lessonProgress() { return app.store.data.lessonProgress; },
     get lessonSession() { return app.lessonSession; },
     get lessonScreen() { return app.lessonScreen; },
+    get store() { return app.store; },
+    get titles() { return app.titles; },
     /** レッスンを始める（レッスン一覧からの開始と同じ） */
     startLesson(id) { startLesson(id); },
+    /** パーフェクトチャレンジを始める（設定画面の「開始」と同じ） */
+    startChallenge(sel) { return startChallenge(sel); },
+    /** 問題を指定してパーフェクトチャレンジを始める（テスト用。開始の記録などは通常と同じ） */
+    async startChallengeWith(sel, ids) {
+      const original = app.bank.buildSessionQuestions;
+      app.bank.buildSessionQuestions = () => ids.map((id) => app.bank.getById(id));
+      try {
+        await startChallenge(sel);
+      } finally {
+        app.bank.buildSessionQuestions = original;
+      }
+    },
+    showRecords(tab) { showRecords(tab); },
+    showSettings() { showSettings(); },
+    showTitle() { showTitle(); },
     /** 固定問題のID、または問題オブジェクトを指定して出題する */
     startQuestions(list, settings = { ...app.settings, questionCount: list.length }) {
       startSession(list.map((x) => (typeof x === 'string' ? app.bank.getById(x) : x)), settings);

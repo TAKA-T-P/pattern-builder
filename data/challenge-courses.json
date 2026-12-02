@@ -1,0 +1,12 @@
+{
+  "questionCount": 5,
+  "courses": [
+    { "id": "counting-tree", "name": "樹形図チャレンジ", "icon": "🌳", "description": "場合の数・樹形図", "mode": "tree", "learningContent": "counting", "grades": ["elementary6", "junior2"] },
+    { "id": "counting-table", "name": "表チャレンジ", "icon": "▦", "description": "場合の数・表", "mode": "table", "learningContent": "counting", "grades": ["elementary6", "junior2"] },
+    { "id": "counting-mixed", "name": "場合の数 総合チャレンジ", "icon": "🔢", "description": "場合の数・樹形図と表", "mode": "mix", "learningContent": "counting", "grades": ["elementary6", "junior2"] },
+    { "id": "probability-tree", "name": "確率・樹形図チャレンジ", "icon": "🎯", "description": "確率・樹形図", "mode": "tree", "learningContent": "probability", "grades": ["junior2"] },
+    { "id": "probability-table", "name": "確率・表チャレンジ", "icon": "🎲", "description": "確率・表", "mode": "table", "learningContent": "probability", "grades": ["junior2"] },
+    { "id": "probability-mixed", "name": "確率 総合チャレンジ", "icon": "🧮", "description": "確率・樹形図と表", "mode": "mix", "learningContent": "probability", "grades": ["junior2"] },
+    { "id": "all-mixed", "name": "パターン・ビルダー総合", "icon": "🏆", "description": "場合の数と確率・樹形図と表", "mode": "mix", "learningContent": "mix", "grades": ["junior2"] }
+  ]
+}

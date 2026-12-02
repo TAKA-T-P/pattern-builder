@@ -16,7 +16,14 @@ import { DEFAULT_SETTINGS, MODES } from '../config.js';
  * @returns {{ settings, notes: string[] } | null} 出題できる設定が見つからないときは null
  */
 export function buildRecommendedSettings(bank, lesson, grade) {
-  const rec = lesson.recommendedTraining;
+  return buildTrainingSettings(bank, lesson.recommendedTraining, grade);
+}
+
+/**
+ * おすすめのトレーニング設定を、出題できるように調整して作る（レッスン・学習記録のおすすめ復習で共通）。
+ * @param {object} rec { mode, difficulty, categories, learningContent, questionCount, includeComparison }
+ */
+export function buildTrainingSettings(bank, rec, grade) {
   const base = {
     ...DEFAULT_SETTINGS,
     grade,

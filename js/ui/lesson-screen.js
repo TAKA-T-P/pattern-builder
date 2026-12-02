@@ -108,6 +108,9 @@ export class LessonScreen {
   next() {
     if (!canGoNext(this.session, this.lesson)) return;
     if (this.session.currentPageIndex >= this.lesson.pages.length - 1) {
+      // 完了は一度だけ（保存の間に「レッスン完了」をもう一度押しても二重に終えない）
+      if (this.finishing) return;
+      this.finishing = true;
       const outcome = finishSession(this.session, this.lesson);
       this.o.onFinish(outcome);
       return;

@@ -1,0 +1,14 @@
+{
+  "titles": [
+    { "id": "perfect-title-01", "streak": 1, "name": "パターンルーキー", "icon": "🌱" },
+    { "id": "perfect-title-02", "streak": 2, "name": "パターンエクスプローラー", "icon": "🧭" },
+    { "id": "perfect-title-03", "streak": 3, "name": "パターンビルダー", "icon": "🧩" },
+    { "id": "perfect-title-04", "streak": 4, "name": "パターンエキスパート", "icon": "🔍" },
+    { "id": "perfect-title-05", "streak": 5, "name": "パターンマスター", "icon": "🏅" },
+    { "id": "perfect-title-06", "streak": 6, "name": "パターンプロフェッサー", "icon": "🎓" },
+    { "id": "perfect-title-07", "streak": 7, "name": "パターンウィザード", "icon": "✨" },
+    { "id": "perfect-title-08", "streak": 8, "name": "パターンチャンピオン", "icon": "🏆" },
+    { "id": "perfect-title-09", "streak": 9, "name": "パターンレジェンド", "icon": "👑" },
+    { "id": "perfect-title-10", "streak": 10, "name": "パターン・ゴッド", "icon": "🌟" }
+  ]
+}

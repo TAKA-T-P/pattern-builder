@@ -40,9 +40,28 @@ export function buildLogo() {
 }
 
 export function renderTitleScreen(container, {
-  onTraining, onHelp, onLessons, lessonsAvailable = true, warning, grade = 'elementary6', onGrade,
+  onTraining, onHelp, onLessons, onChallenge, onRecords, onSettings, lessonsAvailable = true, warning, saveWarning = null,
+  grade = 'elementary6', onGrade, challengeBest = null,
 }) {
   const course = TITLE_COURSES.find((c) => c.id === grade) ?? TITLE_COURSES[0];
+  const menuCard = ({ action, icon, title, desc, onClick, cls = '', extra = null, disabled = false }) => h('button', {
+    type: 'button', class: `menu-card ${cls}`, onClick, dataset: { action }, disabled,
+  },
+  h('span', { class: 'menu-card__icon', 'aria-hidden': 'true' }, icon),
+  h('span', { class: 'menu-card__body' },
+    h('span', { class: 'menu-card__title' }, title),
+    h('span', { class: 'menu-card__desc' }, desc),
+    extra),
+  h('span', { class: 'menu-card__arrow', 'aria-hidden': 'true' }, '›'));
+  const subButton = (action, icon, label, desc, onClick) => h('button', {
+    type: 'button', class: `btn btn--secondary title__sub title__${action}`, onClick, dataset: { action },
+  }, h('span', { class: 'title__sub-icon', 'aria-hidden': 'true' }, icon), h('span', { class: 'title__sub-label' }, label),
+  h('span', { class: 'title__sub-desc' }, desc));
+  // パーフェクトチャレンジ：いまの学習コースの最高連続記録（記録がなければ表示しない）
+  const best = challengeBest && challengeBest.bestStreak > 0
+    ? h('span', { class: 'menu-card__record', dataset: { titleBest: String(challengeBest.bestStreak) } },
+      `自己ベスト：${challengeBest.bestStreak}回連続パーフェクト${challengeBest.title ? `　${challengeBest.title.icon} ${challengeBest.title.name}` : ''}`)
+    : null;
   container.append(
     h('div', { class: 'title' },
       h('div', { class: 'title__hero' },
@@ -53,6 +72,7 @@ export function renderTitleScreen(container, {
         h('p', { class: 'title__catch' },
           course.steps.map((t, i) => h('span', { class: `title__catch-word is-${i + 1}` }, t)))),
       warning ? h('p', { class: 'title__warning', role: 'alert' }, warning) : null,
+      saveWarning ? h('p', { class: 'title__warning title__save-warning', role: 'alert', dataset: { saveWarning: '' } }, saveWarning) : null,
       h('div', { class: 'title__menu' },
         // 学習コース（トレーニング設定ではなく、タイトル画面で選ぶ）
         h('div', { class: 'title__courses', role: 'group', 'aria-label': '学習コース' },
@@ -63,27 +83,21 @@ export function renderTitleScreen(container, {
             dataset: { course: c.id },
             onClick: () => { if (c.id !== course.id) onGrade?.(c.id); },
           }, c.label))),
+        // 主要な学習モード（レッスン・トレーニング・パーフェクトチャレンジ）
         h('div', { class: 'title__main-menu' },
-          h('button', {
-            type: 'button', class: 'menu-card menu-card--lesson', onClick: onLessons, dataset: { action: 'lessons' }, disabled: !lessonsAvailable,
-          },
-          h('span', { class: 'menu-card__icon', 'aria-hidden': 'true' }, '📘'),
-          h('span', { class: 'menu-card__body' },
-            h('span', { class: 'menu-card__title' }, 'レッスン'),
-            h('span', { class: 'menu-card__desc' }, lessonsAvailable ? '基本から学んでみよう！' : 'レッスンのデータを読み込めませんでした')),
-          h('span', { class: 'menu-card__arrow', 'aria-hidden': 'true' }, '›')),
-          h('button', {
-            type: 'button', class: 'menu-card', onClick: onTraining, dataset: { action: 'training' },
-          },
-          h('span', { class: 'menu-card__icon', 'aria-hidden': 'true' }, '▶'),
-          h('span', { class: 'menu-card__body' },
-            h('span', { class: 'menu-card__title' }, 'トレーニング'),
-            h('span', { class: 'menu-card__desc' }, 'いろいろな問題にチャレンジ！')),
-          h('span', { class: 'menu-card__arrow', 'aria-hidden': 'true' }, '›'))),
-        h('button', {
-          type: 'button', class: 'btn btn--secondary btn--wide title__help', onClick: onHelp, dataset: { action: 'help' },
-        }, h('span', { 'aria-hidden': 'true' }, '❔ '), 'あそびかた',
-        h('span', { class: 'title__help-desc' }, 'アプリの操作方法を確認しよう！'))),
+          menuCard({
+            action: 'lessons', icon: '📘', title: 'レッスン', cls: 'menu-card--lesson', onClick: onLessons, disabled: !lessonsAvailable,
+            desc: lessonsAvailable ? '基本から学んでみよう！' : 'レッスンのデータを読み込めませんでした',
+          }),
+          menuCard({ action: 'training', icon: '▶', title: 'トレーニング', desc: 'いろいろな問題にチャレンジ！', onClick: onTraining }),
+          menuCard({
+            action: 'challenge', icon: '🏆', title: 'パーフェクトチャレンジ', desc: '5問すべての正解を目指そう！', cls: 'menu-card--challenge', onClick: onChallenge, extra: best,
+          })),
+        // 学習記録・あそびかた・設定（コンパクトなボタン）
+        h('div', { class: 'title__sub-menu' },
+          subButton('records', '📊', '学習記録', '自分の成長を確認しよう！', onRecords),
+          subButton('help', '❔', 'あそびかた', 'アプリの操作方法を確認しよう！', onHelp),
+          subButton('settings', '⚙', '設定・データ管理', '記録の引継ぎなど', onSettings))),
       h('footer', { class: 'title__footer' }, `${APP_INFO.credit} ｜ Ver. ${APP_INFO.version}`)),
   );
 }
