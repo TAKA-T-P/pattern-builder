@@ -74,6 +74,17 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
+/* 学習コースが「中学2年生以上」のとき（タイトル画面での選択中・設定・プレイ・結果）は、背景を薄い水色にする */
+:root[data-course-theme="junior2"] {
+  --color-background: #E0F2FE;
+}
+
+:root[data-course-theme="junior2"] body {
+  background-image:
+    linear-gradient(rgba(14, 116, 144, 0.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(14, 116, 144, 0.07) 1px, transparent 1px);
+}
+
 h1, h2, h3, p {
   margin: 0;
 }

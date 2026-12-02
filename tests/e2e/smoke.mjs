@@ -235,13 +235,22 @@ async function scenarioTitleSetupHelp(browser) {
     assert(await page.locator('[data-course="elementary6"]').getAttribute('aria-pressed') === 'true', '初期は小学6年生以上');
     assert((await page.locator('.title__subtitle').textContent()) === '～ 場合の数 ～', '小6以上の副題');
     assert((await page.locator('.title__catch-word').allTextContents()).join(',') === 'つくる！,さがす！,かぞえる！', '小6以上は3つ');
+    const bodyBg = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+    const elementaryBg = await bodyBg();
     await page.locator('[data-course="junior2"]').click();
     assert((await page.locator('.title__subtitle').textContent()) === '～ 場合の数と確率 ～', '中2以上の副題');
     assert((await page.locator('.title__catch-word').allTextContents()).join(',') === 'つくる！,さがす！,かぞえる！,もとめる！', '中2以上は4つ');
+    assert(await bodyBg() === 'rgb(224, 242, 254)', `中2以上の背景は薄い水色 ${await bodyBg()}`);
     await page.screenshot({ path: path.join(shotDir, 'title-junior2-1024x768.png') });
+    await page.locator('[data-action="training"]').click();
+    await page.waitForSelector('.setup');
+    assert(await bodyBg() === 'rgb(224, 242, 254)', '中2以上の設定画面も薄い水色');
+    await page.locator('[data-action="back"]').first().click();
+    await page.waitForSelector('.title');
     await page.locator('[data-course="elementary6"]').click();
+    assert(await bodyBg() === elementaryBg && elementaryBg !== 'rgb(224, 242, 254)', `小6以上で元の背景に戻る ${await bodyBg()}`);
     assert((await page.locator('.title__footer').textContent()).includes('©2026 T.TAKEMOTO / KEC Glows'), 'クレジット');
-    assert((await page.locator('.title__footer').textContent()).includes('Ver. 0.3.3'), 'バージョン');
+    assert((await page.locator('.title__footer').textContent()).includes('Ver. 0.3.4'), 'バージョン');
   });
   await check('あそびかた：12ページのスライド（前へ・次へ・閉じる・ページ番号）', async () => {
     await page.locator('[data-action="help"]').click();

@@ -44,8 +44,14 @@ async function init() {
   showTitle();
 }
 
+/** 学習コースに合わせて背景色を切り替える（中学2年生以上は薄い水色。CSS の :root[data-course-theme]） */
+function applyCourseTheme(grade = app.settings.grade) {
+  document.documentElement.dataset.courseTheme = grade ?? DEFAULT_SETTINGS.grade;
+}
+
 function showTitle() {
   app.session = null;
+  applyCourseTheme();
   app.screens.show('title', (el) => renderTitleScreen(el, {
     onTraining: showSetup,
     onHelp: () => openHelp(app.screens),
@@ -64,6 +70,7 @@ function showTitle() {
 
 function showSetup() {
   app.session = null;
+  applyCourseTheme();
   app.screens.show('setup', (el) => renderSetupScreen(el, {
     bank: app.bank,
     settings: app.settings,
@@ -78,6 +85,7 @@ function showSetup() {
 
 function startSession(questions, settings, options = {}) {
   if (questions.length === 0) return;
+  applyCourseTheme(settings.grade);
   app.session = createSession(settings, questions, options);
   showQuestion();
 }
