@@ -18,6 +18,7 @@ import { probabilityScenarios } from './probability.part.mjs';
 import { lessonScenarios } from './lessons.part.mjs';
 import { recordsScenarios } from './records.part.mjs';
 import { soundScenarios } from './sound.part.mjs';
+import { developerScenarios } from './developer.part.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const shotDir = path.join(root, 'tests', 'e2e', 'screenshots');
@@ -253,7 +254,7 @@ async function scenarioTitleSetupHelp(browser) {
     await page.locator('[data-course="elementary6"]').click();
     assert(await bodyBg() === elementaryBg && elementaryBg !== 'rgb(224, 242, 254)', `小6以上で元の背景に戻る ${await bodyBg()}`);
     assert((await page.locator('.title__footer').textContent()).includes('©2026 T.TAKEMOTO / KEC Glows'), 'クレジット');
-    assert((await page.locator('.title__footer').textContent()).includes('Ver. 0.5.1'), 'バージョン');
+    assert((await page.locator('.title__footer').textContent()).includes('Ver. 0.5.2'), 'バージョン');
   });
   await check('あそびかた：16ページのスライド（前へ・次へ・閉じる・ページ番号）', async () => {
     await page.locator('[data-action="help"]').click();
@@ -1410,6 +1411,18 @@ try {
     await sound.scenarioSoundChallenge(browser);
     await sound.scenarioSoundLesson(browser);
     await sound.scenarioSoundResponsive(browser);
+  }
+  const dev = developerScenarios({
+    newPage, check, assert, assertInViewport, assertNoHorizontalOverflow, shotDir, completeLessonPage: lessons.completePage,
+  });
+  if (!only || only === 'developer') {
+    console.log('■ 開発者確認画面');
+    await dev.scenarioTrigger(browser);
+    await dev.scenarioFixed(browser);
+    await dev.scenarioGenerator(browser);
+    await dev.scenarioLessons(browser);
+    await dev.scenarioValidation(browser);
+    await dev.scenarioResponsive(browser);
   }
   if (only) throw new Error(`PB_ONLY=${only} のため、ほかの確認は省略しました`);
   console.log('■ タイトル・設定・あそびかた');

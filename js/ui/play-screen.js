@@ -61,7 +61,7 @@ function freshUi() {
 export class PlayScreen {
   /**
    * @param {HTMLElement} root
-   * @param {object} opts { run, session, screens, onQuit, onQuestionComplete, onNext, isLastQuestion }
+   * @param {object} opts { run, session, screens, onQuit, onQuestionComplete, onNext, isLastQuestion, devMode, headerExtra }
    */
   constructor(root, opts) {
     this.root = root;
@@ -115,7 +115,7 @@ export class PlayScreen {
     this.controlsEl = h('div', { class: 'play-controls' });
     this.actionsEl = h('div', { class: 'play-actions' });
 
-    this.playEl = h('div', { class: `play${this.lesson ? ' play--lesson' : ''}` });
+    this.playEl = h('div', { class: `play${this.lesson ? ' play--lesson' : ''}${this.opts.devMode ? ' play--dev' : ''}` });
     this.root.append(this.playEl);
     this.restoreEl = h('div', { class: 'play-header__restore' });
     // レッスンでは、見出し（レッスン名・ページ番号・進捗）をレッスン側で作る
@@ -129,7 +129,9 @@ export class PlayScreen {
             h('span', { class: 'play-header__mode-text', 'aria-hidden': 'true' }, mode.label)),
           h('span', { class: 'play-header__diff', 'aria-label': `難易度 ${diff.label}` }, `${diff.stars} ${diff.label}`),
           // パーフェクトチャレンジ：5問の進捗とパーフェクト資格（チャレンジのときだけ）
-          this.opts.challenge?.headerExtra?.(this) ?? null),
+          this.opts.challenge?.headerExtra?.(this) ?? null,
+          // 開発者確認画面の試し解き：DEV MODE の表示と開発者用の操作（通常の学習画面では null）
+          this.opts.headerExtra?.(this) ?? null),
         this.restoreEl,
         h('div', { class: 'play-header__progress', 'aria-label': `${total}問中${index + 1}問目` },
           h('span', { class: 'play-header__count' }, h('strong', {}, String(index + 1)), ` / ${total}問`),

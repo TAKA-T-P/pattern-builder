@@ -6,7 +6,7 @@
  * 解説の表示や「間違えた問題に再挑戦」では、この問題オブジェクトを使う（生成し直さない）。
  * 問題データは解答状態と分けて扱い、プレイ中に変更しない。
  */
-import { RESULT_CLASSIFICATION } from '../config.js';
+import { DEVELOPER_SESSION, PLAY_MODES, RESULT_CLASSIFICATION } from '../config.js';
 import { createUniqueId } from '../utils/helpers.js';
 
 /**
@@ -25,6 +25,8 @@ export function createSession(settings, questions, options = {}) {
     // 出題形式の mode（tree・table・mix）とは別の属性
     playMode: options.playMode ?? (options.isRetry ? 'review' : 'training'),
     challenge: options.challenge ?? null,
+    // 開発者確認画面の試し解き（DEVELOPER_SESSION）：成績・学習記録・称号・レッスンの進捗に反映しない
+    ...developerFlags(options.playMode),
     questions: list.map((q) => Object.freeze(q)),
     questionIds: list.map((q) => q.id),
     currentQuestionIndex: 0,
@@ -32,6 +34,27 @@ export function createSession(settings, questions, options = {}) {
     completedAt: null,
     questionResults: [],
   };
+}
+
+function developerFlags(playMode) {
+  const dev = playMode === PLAY_MODES.DEVELOPER;
+  return {
+    isDeveloperMode: dev,
+    persistResults: !dev,
+    recordStatistics: !dev,
+    recordLessonProgress: !dev,
+    unlockAchievements: !dev,
+  };
+}
+
+/** 開発者用のセッション（試し解き）か */
+export function isDeveloperSession(session) {
+  return Boolean(session) && (session.playMode === DEVELOPER_SESSION.playMode || session.isDeveloperMode === true);
+}
+
+/** 成績・学習記録として保存してよいセッションか（開発者用のセッションは保存しない） */
+export function shouldPersistSession(session) {
+  return Boolean(session) && !isDeveloperSession(session) && session.persistResults !== false && session.recordStatistics !== false;
 }
 
 export function getCurrentQuestionId(session) {

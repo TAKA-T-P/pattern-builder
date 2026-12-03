@@ -215,6 +215,7 @@ export function lessonScenarios(h) {
     if (s.pageId === 'line' && await page.locator('.lv-line').count()) {
       // LESSON 11 の数直線：分数の目盛りは縦型（分子・横線・分母）
       assert(await page.locator('.lv-line__frac-bar').count() === 3, `${tag}: 数直線の分数（1/6・1/2・5/6）`);
+      await page.waitForTimeout(1200); // 目盛りが順に表示されるアニメーションのあと
       await page.screenshot({ path: path.join(shotDir, 'lesson11-numberline.png') });
     }
     if (['guided-action', 'interactive-task'].includes(s.type)) {
@@ -533,7 +534,11 @@ export function lessonScenarios(h) {
       await page.locator('.panel [data-panel-action="close"]').click();
       await page.locator('[data-action="check"]').click();
       await page.waitForFunction(() => window.__patternBuilder.lessonScreen.pageState().done === true);
-      assert(await page.locator('[data-action="lesson-next"]').isEnabled(), '直接 1/6 でも次へ進める');
+      // 正解の演出（約1秒）が終わると「次へ」が押せる
+      await page.waitForFunction(() => {
+        const el = document.querySelector('[data-action="lesson-next"]');
+        return el && !el.disabled;
+      }, null, { timeout: 5000 }).catch(() => { throw new Error('直接 1/6 でも次へ進める'); });
       await page.context().close();
     });
     await check('[390x844→844x390] 画面の向きを変えても操作体験の状態とガイドが残る', async () => {

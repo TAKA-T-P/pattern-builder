@@ -74,12 +74,19 @@ export function questionRecord(question, result, groupOf = (q) => q.categoryGrou
   };
 }
 
+/** 開発者用（試し解き・レッスンプレビュー）の記録か */
+export function isDeveloperRecord(r) {
+  return Boolean(r) && (r.playMode === 'developer-preview' || r.isDeveloperMode === true || r.persistResults === false);
+}
+
 /**
  * 完了したセッションを記録する。すでに記録したセッションなら false（何も変えない）。
  * @param {object} draft 保存データ（変更してよい複製）
  * @param {object} s { sessionId, playMode, grade, settings, startedAt, completedAt, elapsedMs, questions: [questionRecord], notes, label }
  */
 export function recordSession(draft, s) {
+  // 開発者確認画面の試し解きは記録しない（成績・学習履歴・学習時間・連続記録のどれにも入れない）
+  if (isDeveloperRecord(s)) return false;
   if (draft.processedIds.includes(s.sessionId)) return false;
   const mode = s.playMode;
   const grade = s.grade;
@@ -160,6 +167,8 @@ export function recordSession(draft, s) {
  * クリア済みのレッスンは、再受講で「正解を見る」を使ってもクリアのまま。受講回数とクリア回数は別々に数える。
  */
 export function recordLesson(draft, l) {
+  // 開発者確認画面のレッスンプレビューは、受講・クリアの記録に入れない
+  if (isDeveloperRecord(l) || l.recordLessonProgress === false) return false;
   if (draft.processedIds.includes(l.sessionId)) return false;
   const at = new Date(l.completedAt).toISOString();
   const p = draft.lessonProgress[l.lessonId] ?? {

@@ -101,6 +101,7 @@ export function renderTitleScreen(container, {
           subButton('records', '📊', '学習記録', '自分の成長を確認しよう！', onRecords),
           subButton('help', '❔', 'あそびかた', 'アプリの操作方法を確認しよう！', onHelp),
           subButton('settings', '⚙', '設定・データ管理', '記録の引継ぎなど', onSettings))),
-      h('footer', { class: 'title__footer' }, `${APP_INFO.credit} ｜ Ver. ${APP_INFO.version}`)),
+      // 著作権表示（開発者確認画面を開く隠し操作は app.js で付ける。見た目は変えない）
+      h('footer', { class: 'title__footer', dataset: { credit: '' } }, `${APP_INFO.credit} ｜ Ver. ${APP_INFO.version}`)),
   );
 }

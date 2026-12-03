@@ -8,7 +8,7 @@ export const APP_INFO = Object.freeze({
   subtitle: '場合の数と確率',
   english: 'PATTERN BUILDER',
   catchCopy: 'つくる！ さがす！ かぞえる！ もとめる！',
-  version: '0.5.1',
+  version: '0.5.2',
   credit: '©2026 T.TAKEMOTO / KEC Glows',
 });
 
@@ -33,6 +33,32 @@ export const PLAY_MODES = Object.freeze({
   CHALLENGE: 'perfect-challenge',
   REVIEW: 'review',
   LESSON: 'lesson',
+  // 開発者確認画面の試し解き（学習記録には一切反映しない）
+  DEVELOPER: 'developer-preview',
+});
+
+/**
+ * 開発者確認画面の試し解き・レッスンプレビューで使う実行コンテキスト。
+ * 学習記録への反映は、画面の「DEV MODE」表示ではなく、この属性（セッションの persistResults など）で判断する。
+ */
+export const DEVELOPER_SESSION = Object.freeze({
+  playMode: 'developer-preview',
+  isDeveloperMode: true,
+  persistResults: false,
+  recordStatistics: false,
+  recordLessonProgress: false,
+  unlockAchievements: false,
+});
+
+/** 開発者確認画面（隠し操作・一覧の件数・生成数・検証回数） */
+export const DEVELOPER = Object.freeze({
+  // タイトル画面の著作権表示を、前回のタップから intervalMs 以内に requiredTaps 回続けてタップすると開く
+  requiredTaps: 7,
+  intervalMs: 2000,
+  pageSize: 20,
+  generationCounts: Object.freeze([1, 5, 10, 20]),
+  validationRuns: Object.freeze([1, 5, 10, 50]),
+  comparisonCounts: Object.freeze([1, 5, 10]),
 });
 
 export const PLAY_MODE_LABELS = Object.freeze({

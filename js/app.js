@@ -13,11 +13,11 @@
  * installClickSounds（専用の音を鳴らした操作では鳴らさない）。開始・完了・達成の音は、この画面遷移の処理で鳴らす。
  */
 import {
-  DATA_FILES, DEFAULT_SETTINGS, LEARNING_CONTENTS_BY_GRADE, MODES, PLAY_MODES,
+  APP_INFO, DATA_FILES, DEFAULT_SETTINGS, LEARNING_CONTENTS_BY_GRADE, MODES, PLAY_MODES,
 } from './config.js';
 import { loadQuestionBank } from './core/question-manager.js';
 import {
-  advanceQuestion, completeSession, createSession, getCurrentQuestion, isLastQuestion, recordQuestionResult,
+  advanceQuestion, completeSession, createSession, getCurrentQuestion, isLastQuestion, recordQuestionResult, shouldPersistSession,
 } from './core/session-manager.js';
 import { QuestionRun } from './core/game-manager.js';
 import { ScreenManager } from './ui/screen-manager.js';
@@ -56,6 +56,7 @@ import { createUniqueId, h } from './utils/helpers.js';
 import { installClickSounds, sfx, soundManager } from './audio/sound-manager.js';
 import { configureSoundToggle } from './ui/sound-toggle.js';
 import { DEFAULT_SOUND_SETTINGS, normalizeSoundSettings } from './audio/sound-settings.js';
+import { attachDeveloperTrigger } from './developer/developer-trigger.js';
 
 const app = {
   bank: null,
@@ -181,28 +182,63 @@ function showTitle() {
   app.lessonSession = null;
   app.trainingDraft = null;
   applyCourseTheme();
-  app.screens.show('title', (el) => renderTitleScreen(el, {
-    onTraining: () => showSetup(),
-    onLessons: showLessonList,
-    onChallenge: showChallengeSetup,
-    onRecords: () => showRecords(),
-    onSettings: showSettings,
-    lessonsAvailable: Boolean(app.lessons?.lessons.length),
-    onHelp: () => openHelp(app.screens),
-    warning: app.warning,
-    saveWarning: saveWarning(),
-    grade: app.settings.grade,
-    challengeBest: bestForGrade(app.store.data, app.settings.grade, app.titles),
-    // 学習コースを変えたら、そのコースの学習内容の初期値・出題できるカテゴリすべてに戻す
-    onGrade: (grade) => {
-      app.settings = {
-        ...app.settings, grade, learningContent: (LEARNING_CONTENTS_BY_GRADE[grade] ?? LEARNING_CONTENTS_BY_GRADE.all).default, categories: 'all',
-      };
-      saveSettings();
-      showTitle();
-      document.querySelector(`[data-course="${grade}"]`)?.focus({ preventScroll: true });
-    },
-  }));
+  app.screens.show('title', (el) => {
+    renderTitleScreen(el, {
+      onTraining: () => showSetup(),
+      onLessons: showLessonList,
+      onChallenge: showChallengeSetup,
+      onRecords: () => showRecords(),
+      onSettings: showSettings,
+      lessonsAvailable: Boolean(app.lessons?.lessons.length),
+      onHelp: () => openHelp(app.screens),
+      warning: app.warning,
+      saveWarning: saveWarning(),
+      grade: app.settings.grade,
+      challengeBest: bestForGrade(app.store.data, app.settings.grade, app.titles),
+      // 学習コースを変えたら、そのコースの学習内容の初期値・出題できるカテゴリすべてに戻す
+      onGrade: (grade) => {
+        app.settings = {
+          ...app.settings, grade, learningContent: (LEARNING_CONTENTS_BY_GRADE[grade] ?? LEARNING_CONTENTS_BY_GRADE.all).default, categories: 'all',
+        };
+        saveSettings();
+        showTitle();
+        document.querySelector(`[data-course="${grade}"]`)?.focus({ preventScroll: true });
+      },
+    });
+    // 著作権表示を7回続けてタップすると開発者確認画面（タイトル画面を離れると、数えた回数は破棄する）
+    const credit = el.querySelector('[data-credit]');
+    return credit ? attachDeveloperTrigger(credit, openDeveloper) : undefined;
+  });
+}
+
+// ------------------------------------------------------------------ 開発者確認画面
+/**
+ * 開発者確認画面（問題・テンプレート・レッスンの確認と検証）。モジュールとスタイルは初めて開くときに読み込む。
+ * 学習記録の保存（app.store）は渡さない。開いた状態は保存せず、再読み込みすると通常のタイトル画面から始まる。
+ */
+async function openDeveloper() {
+  try {
+    if (!document.querySelector('link[data-developer-css]')) {
+      const link = document.createElement('link');
+      link.rel = 'stylesheet';
+      link.href = 'css/developer.css';
+      link.dataset.developerCss = '';
+      document.head.append(link);
+    }
+    const { openDeveloperScreen } = await import('./developer/developer-manager.js');
+    app.developer = openDeveloperScreen({
+      screens: app.screens,
+      bank: app.bank,
+      lessons: app.lessons,
+      version: APP_INFO.version,
+      onExit: () => {
+        app.developer = null;
+        showTitle();
+      },
+    });
+  } catch (error) {
+    console.error('[pattern-builder] 開発者確認画面を開けませんでした', error);
+  }
 }
 
 /**
@@ -267,6 +303,7 @@ function startLesson(lessonId) {
       onExit: showLessonList,
       onFinish: async (outcome) => {
         // 最後まで受講したときだけ記録する（途中でやめたときは記録しない。クリア済みの記録は消さない）
+        if (session.recordLessonProgress === false) return;
         await app.store.update((d) => recordLesson(d, {
           sessionId: session.id,
           lessonId: lesson.id,
@@ -425,6 +462,8 @@ function sessionRecord(session, extra = {}) {
 
 /** 完了したセッションの成績を保存する（同じセッションは一度だけ） */
 async function recordCompletedSession(session) {
+  // 開発者用のセッション（試し解き）は保存しない
+  if (!shouldPersistSession(session)) return;
   await app.store.update((d) => recordSession(d, sessionRecord(session)));
 }
 
@@ -752,6 +791,8 @@ if (new URLSearchParams(window.location.search).has('test')) {
     get store() { return app.store; },
     get titles() { return app.titles; },
     get sound() { return soundManager; },
+    get developer() { return app.developer; },
+    openDeveloper() { return openDeveloper(); },
     normalizeSoundSettings,
     /** レッスンを始める（レッスン一覧からの開始と同じ） */
     startLesson(id) { startLesson(id); },
