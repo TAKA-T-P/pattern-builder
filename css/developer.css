@@ -80,7 +80,7 @@
 .dev-stat__sub { font-size: 0.72rem; color: var(--color-error-dark); }
 
 /* タブ */
-.dev-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; border-bottom: 2px solid var(--color-border); }
+.dev-tabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; border-bottom: 2px solid var(--color-border); }
 .dev-tab {
   min-height: var(--tap);
   padding: 6px 4px;
@@ -302,3 +302,15 @@
 @media (prefers-reduced-motion: reduce) {
   .dev-toast, .dev-progress__fill { transition: none; }
 }
+
+/* ---------- 段位認定タブ（Ver. 0.6.0） ---------- */
+.dev-table-wrap { overflow-x: auto; max-width: 100%; }
+.dev-table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+.dev-table th, .dev-table td { padding: 4px 6px; border-top: 1px solid var(--color-border); text-align: left; white-space: nowrap; }
+.dev-table th { background: var(--color-surface-alt); color: var(--color-muted); font-weight: 700; }
+.dev-kv { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; margin: 4px 0; font-size: 0.8rem; }
+.dev-kv dt { color: var(--color-muted); font-weight: 700; }
+.dev-kv dd { margin: 0; min-width: 0; }
+.dev-kv__long { word-break: break-all; }
+.dev-report ul { margin: 4px 0; padding-left: 1.2em; font-size: 0.8rem; max-height: 320px; overflow: auto; }
+.dev-rank-detail { display: flex; flex-direction: column; gap: 8px; }

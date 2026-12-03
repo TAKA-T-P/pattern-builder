@@ -1,5 +1,5 @@
 /**
- * 開発者確認画面（固定問題・自動生成・レッスン・データ検証の4つのタブ）と、レッスン詳細。
+ * 開発者確認画面（固定問題・自動生成・レッスン・段位認定・データ検証の5つのタブ）と、レッスン詳細。
  * 状態（タブ・絞り込み・並べ替え・ページ・生成した問題・検証結果）は developer-manager.js がメモリ上に持つ。
  * 一覧では樹形図・表を描かない（詳細画面で描く）。
  */
@@ -17,11 +17,13 @@ import { issueToText, reportToJson, reportToText } from '../developer/developer-
 import { copyWithToast, downloadText, safeFileName } from '../developer/developer-io.js';
 import { checkQuestion } from '../developer/developer-validator.js';
 import { lessonCode } from './lesson-screen.js';
+import { renderRankTab } from './developer-rank-tab.js';
 
 export const TABS = Object.freeze([
   { id: 'fixed', label: '固定問題' },
   { id: 'generator', label: '自動生成' },
   { id: 'lessons', label: 'レッスン' },
+  { id: 'rank', label: '段位認定' },
   { id: 'validation', label: 'データ検証' },
 ]);
 
@@ -123,6 +125,7 @@ function renderPanel(panel, m) {
   if (m.state.tab === 'generator') renderGeneratorTab(panel, m);
   else if (m.state.tab === 'lessons') renderLessonsTab(panel, m);
   else if (m.state.tab === 'validation') renderValidationTab(panel, m);
+  else if (m.state.tab === 'rank') renderRankTab(panel, m);
   else renderFixedTab(panel, m);
 }
 

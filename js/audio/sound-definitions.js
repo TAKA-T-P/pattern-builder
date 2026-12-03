@@ -85,6 +85,28 @@ export const SOUNDS = Object.freeze({
       tone(0.4, 0.45, C6, { g: 0.4 }), tone(0.4, 0.45, E6, { g: 0.3 }), ...sparkle(0.5, [C7, G6, C7], 0.08, 0.12),
     ],
   },
+
+  // ---------------------------------------------------------------- 段位認定（Ver. 0.6.0）
+  countdown: { gain: 0.40, priority: 4, level: 2, label: 'カウントダウン', tones: [tri(0, 0.08, 660)] },
+  timeTick: { gain: 0.22, priority: 5, level: 1, label: '残り時間', tones: [tone(0, 0.05, 880)] },
+  levelUp: { gain: 0.50, priority: 3, level: 3, label: 'レベルアップ', tones: [tri(0, 0.16, G5, { f2: C6 }), tri(0.16, 0.12, E6)] },
+  rankUp: {
+    gain: 0.70, priority: 2, level: 3, label: '昇級・昇段',
+    tones: [tri(0, 0.07, E5), tri(0.075, 0.07, G5), tri(0.15, 0.22, C6), tone(0.15, 0.22, G5, { g: 0.4 })],
+  },
+  lastChance: { gain: 0.60, priority: 2, level: 3, label: 'LAST CHANCE!', tones: [tri(0, 0.09, G5), tri(0.1, 0.09, E5), tri(0.2, 0.18, G5)] },
+  finish: {
+    gain: 0.70, priority: 2, level: 3, label: 'FINISH!',
+    tones: [tri(0, 0.12, C6), tri(0.13, 0.4, G5), tone(0.13, 0.4, C5, { g: 0.45 }), tone(0.13, 0.4, E5, { g: 0.35 })],
+  },
+  master: {
+    gain: 1.0, priority: 1, level: 4, label: '皆伝',
+    tones: [
+      tri(0, 0.1, G5), tri(0.1, 0.1, C6), tri(0.2, 0.1, E6), tri(0.3, 0.14, G6),
+      tri(0.48, 0.18, E6), tri(0.66, 0.6, C6, { g: 0.7 }), tone(0.66, 0.6, E6, { g: 0.45 }), tone(0.66, 0.6, G6, { g: 0.35 }),
+      ...sparkle(0.8, [C7, G6, C7, G6], 0.08, 0.12),
+    ],
+  },
 });
 
 export const SOUND_IDS = Object.freeze(Object.keys(SOUNDS));

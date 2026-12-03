@@ -112,10 +112,11 @@ async function gunzip(bytes, maxBytes) {
   return out;
 }
 
-/** 引継ぎに入れる内容（進行中のチャレンジ・集計済みIDは入れない） */
+/** 引継ぎに入れる内容（進行中のチャレンジ・段位認定、集計済みIDは入れない） */
 export function exportableData(data) {
   const out = structuredClone(data);
   out.activeChallenge = null;
+  out.activeRank = null;
   out.processedIds = [];
   return out;
 }

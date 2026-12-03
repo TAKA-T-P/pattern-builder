@@ -347,7 +347,7 @@ export function recordsScenarios(h) {
         await page.locator('.modal--confirm [data-action="ok"]').click();
         await page.waitForSelector('.title');
         await page.locator('[data-action="records"]').click();
-        for (const tab of ['summary', 'analysis', 'challenge', 'lessons', 'history']) {
+        for (const tab of ['summary', 'analysis', 'challenge', 'rank', 'lessons', 'history']) {
           await page.locator(`[data-record-tab="${tab}"]`).click();
           await assertNoHorizontalOverflow(page, `${tag} 学習記録 ${tab}`);
         }

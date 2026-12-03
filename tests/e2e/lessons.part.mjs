@@ -258,7 +258,7 @@ export function lessonScenarios(h) {
     await check('タイトル：レッスン・トレーニング・あそびかたの順。レッスン一覧は小6以上6、中2以上12。すべて選べる', async () => {
       const order = await page.locator('.title__menu > *').evaluateAll((els) => els.map((e) => e.className));
       const main = await page.locator('.title__main-menu .menu-card__title').allTextContents();
-      assert(main.join(',') === 'レッスン,トレーニング,パーフェクトチャレンジ', `主要ボタンの順 ${main}`);
+      assert(main.slice(0, 3).join(',') === 'レッスン,トレーニング,パーフェクトチャレンジ' && main.length === 4 && main[3].startsWith('段位認定'), `主要ボタンの順 ${main}`);
       assert(order.at(-1).includes('title__sub-menu'), '補助ボタン（学習記録・あそびかた・設定）は主要ボタンの後');
       const sub = await page.locator('.title__sub-menu [data-action]').evaluateAll((els) => els.map((e) => e.dataset.action));
       assert(sub.join(',') === 'records,help,settings', `補助ボタンの順 ${sub}`);

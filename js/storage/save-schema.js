@@ -18,7 +18,9 @@
  *   daily: { 'YYYY-MM-DD': { sessions, questions, first, elapsedMs } }（直近365日分）,
  *   recentSessions: [ … ]（直近100件）, recentQuestions: [ … ]（直近200問）,
  *   processedIds: [ … ]（集計済みのセッション・チャレンジのID。二重集計を防ぐ）,
- *   activeChallenge: null | { attemptId, challengeKey, startedAt, status, eligible, firstFailure, tabId, heartbeatAt }
+ *   activeChallenge: null | { attemptId, challengeKey, startedAt, status, eligible, firstFailure, tabId, heartbeatAt },
+ *   rankRecords: { counting | probability: { attempts, completedAttempts, abandonedAttempts, bestScore, bestRank, … } }（Ver. 0.6.0 段位認定）,
+ *   activeRank: null | { attemptId, course, startedAt, tabId, heartbeatAt }（段位認定のプレイ中）
  * }
  * 学年・カテゴリ・難易度・形式・学習内容・学習モードを複合キーで集計するので、複数の条件での絞り込みができる。
  * 問題文・正解・プレイ途中の解答状態・操作履歴・個人情報は保存しない。
@@ -26,6 +28,8 @@
  */
 import { APP_INFO, DEFAULT_SETTINGS, SAVE_LIMITS } from '../config.js';
 import { DEFAULT_SOUND_SETTINGS, normalizeSoundSettings } from '../audio/sound-settings.js';
+import { validateRankRecords } from '../rank/rank-records.js';
+import { rankForScore } from '../rank/rank-config.js';
 
 export const APP_ID = 'pattern-builder';
 export const SCHEMA_VERSION = 1;
@@ -69,6 +73,8 @@ export function createDefaultSaveData(now = new Date()) {
     recentQuestions: [],
     processedIds: [],
     activeChallenge: null,
+    rankRecords: {},
+    activeRank: null,
   };
 }
 
@@ -81,6 +87,16 @@ export function migrateSaveData(data) {
   // 形式の互換を保てるので schemaVersion は 1 のまま
   if (out.settings !== null && typeof out.settings === 'object' && !Array.isArray(out.settings)) {
     out.settings.sound = normalizeSoundSettings(out.settings.sound);
+  }
+  // Ver. 0.6.0：段位認定の記録（rankRecords）。Ver. 0.5.2 以前の記録には無いので、未認定・記録なしの初期状態を補う。
+  // ほかの記録はそのまま。形式の互換を保てるので schemaVersion は 1 のまま
+  if (out.rankRecords === undefined || out.rankRecords === null) out.rankRecords = {};
+  if (out.activeRank === undefined) out.activeRank = null;
+  // 最高段位は最高正解数から求め直す（2つの値が食い違わないように）
+  if (out.rankRecords && typeof out.rankRecords === 'object' && !Array.isArray(out.rankRecords)) {
+    for (const [course, r] of Object.entries(out.rankRecords)) {
+      if (r && typeof r === 'object' && Number.isInteger(r.bestScore) && r.bestScore >= 0) r.bestRank = rankForScore(r.bestScore, course).id;
+    }
   }
   return out;
 }
@@ -212,6 +228,8 @@ export function validateSaveData(data, o = {}) {
     }
   }
   if (data.activeChallenge !== null && data.activeChallenge !== undefined && !isObj(data.activeChallenge)) errors.push('activeChallenge が不正です');
+  validateRankRecords(data.rankRecords, errors);
+  if (data.activeRank !== null && data.activeRank !== undefined && !isObj(data.activeRank)) errors.push('activeRank が不正です');
   return errors;
 }
 
@@ -227,6 +245,9 @@ export function summarizeSaveData(data) {
     perfectCount: records.reduce((s, r) => s + r.perfectCount, 0),
     bestStreak: records.reduce((m, r) => Math.max(m, r.bestStreak), 0),
     lessonsCleared: Object.values(data.lessonProgress ?? {}).filter((p) => p.status === 'cleared').length,
-    hasRecords: sum('sessions') > 0 || records.length > 0 || Object.keys(data.lessonProgress ?? {}).length > 0,
+    // 段位認定の最高正解数（コースごと）
+    rankBest: Object.fromEntries(Object.entries(data.rankRecords ?? {}).map(([c, r]) => [c, r?.bestScore ?? 0])),
+    hasRecords: sum('sessions') > 0 || records.length > 0 || Object.keys(data.lessonProgress ?? {}).length > 0
+      || Object.values(data.rankRecords ?? {}).some((r) => (r?.attempts ?? 0) > 0),
   };
 }

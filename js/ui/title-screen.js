@@ -2,6 +2,7 @@
  * タイトル画面。学習コース（小学6年生以上／中学2年生以上）の選択・レッスン・トレーニング・あそびかた。
  * 小学6年生以上を選んでいるときは、副題を「場合の数」にし、「もとめる！」を表示しない。
  * レッスン（考え方を基本から学ぶ）とトレーニング（問題に挑戦する）は同じ大きさの主要ボタン、
+ * 段位認定（Ver. 0.6.0）は4つ目の主要ボタン。コースごとの最高認定段位を表示する。
  * あそびかた（アプリの操作方法）は補助的なボタンにする。レッスンを受けなくてもトレーニングはできる。
  */
 import { APP_INFO, TITLE_COURSES } from '../config.js';
@@ -42,7 +43,7 @@ export function buildLogo() {
 
 export function renderTitleScreen(container, {
   onTraining, onHelp, onLessons, onChallenge, onRecords, onSettings, lessonsAvailable = true, warning, saveWarning = null,
-  grade = 'elementary6', onGrade, challengeBest = null,
+  grade = 'elementary6', onGrade, challengeBest = null, onRank = null, rankBest = [],
 }) {
   const course = TITLE_COURSES.find((c) => c.id === grade) ?? TITLE_COURSES[0];
   const menuCard = ({ action, icon, title, desc, onClick, cls = '', extra = null, disabled = false }) => h('button', {
@@ -62,6 +63,11 @@ export function renderTitleScreen(container, {
   const best = challengeBest && challengeBest.bestStreak > 0
     ? h('span', { class: 'menu-card__record', dataset: { titleBest: String(challengeBest.bestStreak) } },
       `自己ベスト：${challengeBest.bestStreak}回連続パーフェクト${challengeBest.title ? `　${challengeBest.title.icon} ${challengeBest.title.name}` : ''}`)
+    : null;
+  // 段位認定：コースごとの最高認定段位（記録がなければ「未認定」）
+  const rankLine = rankBest.length
+    ? h('span', { class: 'menu-card__record menu-card__record--rank', dataset: { titleRank: rankBest.map((r) => `${r.courseId}:${r.rankId}`).join(',') } },
+      rankBest.map((r) => `${r.short}：${r.label}`).join(' ／ '))
     : null;
   container.append(
     h('div', { class: 'title' },
@@ -95,7 +101,16 @@ export function renderTitleScreen(container, {
           menuCard({ action: 'training', icon: '▶', title: 'トレーニング', desc: 'いろいろな問題にチャレンジ！', onClick: onTraining }),
           menuCard({
             action: 'challenge', icon: '🏆', title: 'パーフェクトチャレンジ', desc: '5問すべての正解を目指そう！', cls: 'menu-card--challenge', onClick: onChallenge, extra: best,
-          })),
+          }),
+          onRank ? menuCard({
+            action: 'rank',
+            icon: '🥋',
+            title: h('span', {}, '段位認定 ', h('span', { class: 'menu-card__en' }, 'RANK CHALLENGE')),
+            desc: '2分間で何問解けるか挑戦！',
+            cls: `menu-card--rank${rankBest.some((r) => r.rankId === 'master') ? ' is-master' : ''}`,
+            onClick: onRank,
+            extra: rankLine,
+          }) : null),
         // 学習記録・あそびかた・設定（コンパクトなボタン）
         h('div', { class: 'title__sub-menu' },
           subButton('records', '📊', '学習記録', '自分の成長を確認しよう！', onRecords),

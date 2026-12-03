@@ -1,5 +1,5 @@
 /**
- * 学習記録画面（まとめ／得意・苦手／チャレンジ／レッスン／学習履歴）。
+ * 学習記録画面（まとめ／得意・苦手／チャレンジ／段位認定／レッスン／学習履歴）。
  * 集計は records/statistics.js、苦手分析とおすすめ復習は records/review-recommend.js で行い、この画面は表示だけを行う。
  * 集計の対象は「小6以上」「中2以上」「すべて」で切り替えられる（「すべて」は記録の集計用で、学習コースではない）。
  * グラフは SVG・CSS で描く（外部のライブラリは使わない）。記録がないときは 0% ではなく「―」と表示する。
@@ -15,11 +15,18 @@ import { ERROR_GROUPS } from '../records/error-groups.js';
 import { challengeKey, nextTitle, titleForStreak } from '../challenge/challenge.js';
 import { LESSON_STATUS_LABELS } from '../lessons/lesson-progress.js';
 import { lessonCode } from './lesson-screen.js';
+import { RANK_COURSES, nextRank, rankById } from '../rank/rank-config.js';
+import {
+  RANK_ERROR_KINDS, RANK_ERROR_LABELS, averageScore, readRankRecord,
+} from '../rank/rank-records.js';
+import { renderRankBadge } from './rank-badge.js';
+import { renderRankList } from './rank-setup-screen.js';
 
 export const RECORD_TABS = Object.freeze([
   { id: 'summary', label: 'まとめ' },
   { id: 'analysis', label: '得意・苦手' },
   { id: 'challenge', label: 'チャレンジ' },
+  { id: 'rank', label: '段位認定' },
   { id: 'lessons', label: 'レッスン' },
   { id: 'history', label: '学習履歴' },
 ]);
@@ -114,7 +121,7 @@ export function renderRecordsScreen(container, o) {
     }
     clearElement(body);
     body.dataset.tab = state.tab;
-    const view = { summary: summaryTab, analysis: analysisTab, challenge: challengeTab, lessons: lessonsTab, history: historyTab }[state.tab];
+    const view = { summary: summaryTab, analysis: analysisTab, challenge: challengeTab, rank: rankTab, lessons: lessonsTab, history: historyTab }[state.tab];
     body.append(...view());
   };
 
@@ -294,6 +301,49 @@ export function renderRecordsScreen(container, o) {
     ];
   }
 
+  // ---------------------------------------------------------------- 段位認定
+  function rankTab() {
+    // 場合の数検定は小6・中2で同じ記録。確率検定は中2のみ
+    const courses = RANK_COURSES.filter((c) => state.grade === 'all' || c.grades.includes(state.grade));
+    const history = o.data.recentSessions.filter((x) => x.playMode === 'rank' && courses.some((c) => c.id === x.rankCourse)).slice(0, 10);
+    const cards = courses.map((c) => {
+      const r = readRankRecord(o.data, c.id);
+      const best = rankById(r.bestRank);
+      const next = nextRank(r.bestScore, c.id);
+      const avg = averageScore(r);
+      const errors = RANK_ERROR_KINDS.filter((k) => (r.errorKinds?.[k] ?? 0) > 0);
+      return h('section', { class: 'rec-card rec-rank__card', dataset: { recRank: c.id } },
+        renderRankBadge(best, { size: 'md' }),
+        h('div', {},
+          h('h3', {}, `${c.icon} ${c.name}`),
+          r.attempts ? h('dl', {},
+            h('div', {}, h('dt', {}, '最高認定段位'), h('dd', { dataset: { bestRank: best.id } }, best.label)),
+            h('div', {}, h('dt', {}, '最高正解数'), h('dd', {}, `${r.bestScore}問`)),
+            h('div', {}, h('dt', {}, '挑戦回数'), h('dd', {}, `${r.attempts}回（完了${r.completedAttempts}・途中終了${r.abandonedAttempts}）`)),
+            h('div', {}, h('dt', {}, '平均正解数'), h('dd', {}, avg === null ? '―' : `${avg}問`)),
+            h('div', {}, h('dt', {}, '累計正解数'), h('dd', {}, `${r.totalCorrect}問`)),
+            h('div', {}, h('dt', {}, 'プレイ時間'), h('dd', {}, formatDuration(r.totalPlayTime * 1000))),
+            h('div', {}, h('dt', {}, '次の段位まで'), h('dd', {}, next ? `${next.rank.label}まで あと${next.remaining}問` : '皆伝 獲得済み！')))
+            : h('p', { class: 'rec-ch__nums is-empty' }, 'まだ挑戦していないよ（未認定）'),
+          errors.length ? h('div', {},
+            h('p', { class: 'rec-note' }, 'まちがいの内訳（選んだ図・入力から分かる目安です）'),
+            h('ul', { class: 'rec-rank__errors' }, errors.map((k) => h('li', { dataset: { rankError: k } }, `${RANK_ERROR_LABELS[k]}：${r.errorKinds[k]}回`))))
+            : null,
+          h('details', {}, h('summary', {}, '段位一覧'), renderRankList(best.id, c.id))));
+    });
+    return [
+      h('div', { class: 'rec-rank__courses' }, cards),
+      h('section', { class: 'rec-card' },
+        h('h2', { class: 'rec-card__title' }, '段位認定の履歴'),
+        history.length
+          ? h('ul', { class: 'rec-history' }, history.map((x) => h('li', { class: 'rec-history__item is-rank', dataset: { history: 'rank' } },
+            h('span', { class: 'rec-history__date' }, formatDateTime(x.at)),
+            h('span', { class: 'rec-history__what' }, rankHistoryText(x)))))
+          : h('p', {}, 'まだ段位認定の記録がないよ。'),
+        h('p', { class: 'rec-note' }, '段位認定の結果は、プレイ回数・解答した問題・プレイ時間・学習した日に含めます。初回正解率や得意・苦手の分析には含めません。途中で終了したプレイは認定されません。')),
+    ];
+  }
+
   // ---------------------------------------------------------------- レッスン
   function lessonsTab() {
     const lessons = lessonsFor(state.grade);
@@ -321,19 +371,30 @@ export function renderRecordsScreen(container, o) {
       h('ul', { class: 'rec-history' }, list.map((x) => h('li', { class: `rec-history__item is-${x.playMode}`, dataset: { history: x.playMode } },
         h('span', { class: 'rec-history__date' }, formatDateTime(x.at)),
         h('span', { class: 'rec-history__mode' }, PLAY_MODE_LABELS[x.playMode] ?? ''),
-        h('span', { class: 'rec-history__what' }, x.playMode === 'lesson'
+        h('span', { class: 'rec-history__what' }, x.playMode === 'rank'
+          ? rankHistoryText(x)
+          : x.playMode === 'lesson'
           ? x.label ?? x.lessonId
           : [x.label, LEARNING_CONTENTS[x.learningContent]?.label, x.difficulty ? DIFFICULTIES[x.difficulty]?.stars : null].filter(Boolean).join('・')),
-        x.playMode === 'lesson'
+        x.playMode === 'rank'
+          ? h('span', { class: 'rec-history__score' }, `解答 ${x.questionCount}問`)
+          : x.playMode === 'lesson'
           ? h('span', { class: 'rec-history__score' }, x.questionCount ? `確認問題 ${x.firstTryCount}/${x.questionCount}問` : '')
           : h('span', { class: 'rec-history__score' }, `初回正解 ${x.firstTryCount}/${x.questionCount}問`),
         h('span', { class: 'rec-history__time' }, formatDuration(x.elapsedMs ?? 0)),
-        x.notes?.length ? h('span', { class: 'rec-history__notes' }, x.notes.join('・')) : null))),
+        x.notes?.length && x.playMode !== 'rank' ? h('span', { class: 'rec-history__notes' }, x.notes.join('・')) : null))),
       h('p', { class: 'rec-note' }, '学習履歴は最近の100件まで残します。古い履歴を消しても、累計の記録は消えません。'))];
   }
 
   render();
   return { render, state };
+}
+
+/** 段位認定の履歴の1行（例：🥋 段位認定・確率検定 正解数：8問 ／ 今回の段位：三段 NEW RECORD!） */
+export function rankHistoryText(x) {
+  const course = RANK_COURSES.find((c) => c.id === x.rankCourse);
+  const notes = (x.notes ?? []).filter((n) => n === 'NEW RECORD!');
+  return `🥋 段位認定・${course?.name ?? ''} 正解数：${x.score ?? 0}問 ／ 今回の段位：${rankById(x.rankId).label}${notes.length ? ` ${notes.join(' ')}` : ''}`;
 }
 
 export { ANALYSIS_MODES };

@@ -3,6 +3,7 @@
  * タイトル → トレーニング設定 → 問題（ステップ進行） → 結果 → 再挑戦／もう一度／タイトル
  * タイトル → レッスン一覧 → レッスン（ページの進行） → レッスン完了 → 次のレッスン／おすすめのトレーニング設定／一覧
  * タイトル → パーフェクトチャレンジ（コース・難易度） → 5問 → チャレンジの結果 → もう一度／復習／学習記録
+ * タイトル → 段位認定（認定コース） → 3・2・1・START! → 2分間のタイムアタック → 段位認定の結果 → 間違えた問題の確認
  * タイトル → 学習記録（まとめ・得意と苦手・チャレンジ・レッスン・学習履歴） → おすすめのレッスン・トレーニング
  * タイトル → 設定・データ管理（引継ぎコード・学習記録の削除・設定の初期化）
  *
@@ -57,6 +58,17 @@ import { installClickSounds, sfx, soundManager } from './audio/sound-manager.js'
 import { configureSoundToggle } from './ui/sound-toggle.js';
 import { DEFAULT_SOUND_SETTINGS, normalizeSoundSettings } from './audio/sound-settings.js';
 import { attachDeveloperTrigger } from './developer/developer-trigger.js';
+import { rankById, rankCoursesForGrade } from './rank/rank-config.js';
+import { generateRankQuestion } from './rank/rank-question-generator.js';
+import {
+  RANK_STATUS, abandonRank, createRankSession, prepareFirstQuestion, summarizeRank,
+} from './rank/rank-session.js';
+import {
+  readRankRecord, recordRankAbandon, recordRankResult, recordRankStart,
+} from './rank/rank-records.js';
+import { renderRankSetup } from './ui/rank-setup-screen.js';
+import { RankPlayScreen, UNTIMED_TIMING } from './ui/rank-play-screen.js';
+import { renderRankResult } from './ui/rank-result-screen.js';
 
 const app = {
   bank: null,
@@ -75,9 +87,13 @@ const app = {
   titles: [],
   challengeSelection: {},
   lastChallengeSignatures: {},
+  // 第6-A段階：段位認定（選んでいる認定コース・プレイ中の画面）
+  rankSelection: null,
+  rankPlay: null,
 };
 
 const BUSY_MESSAGE = '別のタブでパターン・ビルダーのチャレンジが使用されています。1つのタブでプレイしてください。';
+const RANK_BUSY_MESSAGE = '別のタブでパターン・ビルダーのチャレンジ・段位認定が使用されています。1つのタブでプレイしてください。';
 
 async function getJson(path) {
   const response = await fetch(path, { cache: 'no-cache' });
@@ -127,6 +143,11 @@ async function init() {
   const active = app.store.data.activeChallenge;
   if (active && !(await app.store.isChallengeActiveElsewhere(active))) {
     await app.store.update((d) => recordChallengeAbandon(d, active.attemptId, active.challengeKey));
+  }
+  // 段位認定も同じ（再読み込み・タブを閉じた挑戦は、中断として一度だけ数える）
+  const activeRank = app.store.data.activeRank;
+  if (activeRank && !(await app.store.isChallengeActiveElsewhere(activeRank))) {
+    await app.store.update((d) => recordRankAbandon(d, activeRank.attemptId, activeRank.course));
   }
   showTitle();
 }
@@ -195,6 +216,13 @@ function showTitle() {
       saveWarning: saveWarning(),
       grade: app.settings.grade,
       challengeBest: bestForGrade(app.store.data, app.settings.grade, app.titles),
+      onRank: showRankSetup,
+      rankBest: rankCoursesForGrade(app.settings.grade).map((c) => {
+        const r = rankById(readRankRecord(app.store.data, c.id).bestRank);
+        return {
+          courseId: c.id, short: c.short, rankId: r.id, label: r.label,
+        };
+      }),
       // 学習コースを変えたら、そのコースの学習内容の初期値・出題できるカテゴリすべてに戻す
       onGrade: (grade) => {
         app.settings = {
@@ -588,14 +616,14 @@ async function startChallenge(sel) {
   });
 }
 
-/** Web Locks API が使えない環境では、進行中であることを保存データの時刻で示す */
-function startHeartbeat(attemptId) {
+/** Web Locks API が使えない環境では、進行中であることを保存データの時刻で示す（field：activeChallenge・activeRank） */
+function startHeartbeat(attemptId, field = 'activeChallenge') {
   stopHeartbeat();
   if (app.store.locks?.request) return;
   app.heartbeat = setInterval(() => {
     app.store.update((d) => {
-      if (d.activeChallenge?.attemptId !== attemptId) return false;
-      d.activeChallenge.heartbeatAt = new Date().toISOString();
+      if (d[field]?.attemptId !== attemptId) return false;
+      d[field].heartbeatAt = new Date().toISOString();
       return true;
     });
   }, 10000);
@@ -686,6 +714,186 @@ function playChallengeFanfare(outcome) {
   else sfx('perfect');
 }
 
+// ------------------------------------------------------------------ 段位認定（第6-A段階）
+function rankCourses() {
+  return rankCoursesForGrade(app.settings.grade);
+}
+
+/** 別のタブでチャレンジ・段位認定が進行中か（どちらも1つのタブでだけプレイできる） */
+async function isTimedPlayElsewhere() {
+  const d = app.store.data;
+  return (await app.store.isChallengeActiveElsewhere(d.activeChallenge ?? null))
+    || (await app.store.isChallengeActiveElsewhere(d.activeRank ?? null));
+}
+
+/** 出題（通常の問題・レッスンの問題は変えない。段位認定専用の登録から作る） */
+function rankProvider(courseId) {
+  return (req) => generateRankQuestion({ course: courseId, ...req, pools: app.bank.pools }).question;
+}
+
+async function showRankSetup() {
+  app.session = null;
+  app.trainingDraft = null;
+  app.rankPlay = null;
+  applyCourseTheme();
+  const busy = await isTimedPlayElsewhere();
+  app.screens.show('rank-setup', (el) => renderRankSetup(el, {
+    courses: rankCourses(),
+    data: app.store.data,
+    selection: app.rankSelection,
+    busyMessage: busy ? RANK_BUSY_MESSAGE : null,
+    onChange: (id) => { app.rankSelection = id; },
+    onStart: (id) => startRank(id),
+    onBack: showTitle,
+  }));
+}
+
+/**
+ * 段位認定を始める。最初の問題を用意できてから、挑戦回数を記録してカウントダウンへ進む。
+ * @param {object} [opt] テスト用：{ seed, timing }
+ */
+async function startRank(courseId, opt = {}) {
+  const grade = app.settings.grade;
+  const course = rankCourses().find((c) => c.id === courseId);
+  if (!course) return false;
+  if (await isTimedPlayElsewhere() || !(await app.store.acquireChallengeLock())) {
+    await app.screens.confirm({
+      title: '段位認定', message: RANK_BUSY_MESSAGE, okLabel: 'OK', cancelLabel: '閉じる',
+    });
+    return false;
+  }
+  const seed = opt.seed ?? ((Math.random() * 0xffffffff) >>> 0);
+  const session = createRankSession({
+    course: course.id, grade, seed, provider: rankProvider(course.id), ...(opt.timing ? { timing: opt.timing } : {}),
+  });
+  if (!prepareFirstQuestion(session)) {
+    app.store.releaseChallenge();
+    await app.screens.confirm({
+      title: '段位認定', message: '現在、問題を用意できません。', okLabel: 'OK', cancelLabel: '閉じる',
+    });
+    return false;
+  }
+  app.rankSelection = course.id;
+  const attempt = {
+    attemptId: session.sessionId, course: course.id, grade, startedAt: new Date().toISOString(), tabId: app.store.tabId,
+  };
+  // 始めた時点で挑戦回数に数えて保存する（再読み込みしても、途中終了をなかったことにできないように）
+  await app.store.update((d) => { recordRankStart(d, attempt); });
+  startHeartbeat(attempt.attemptId, 'activeRank');
+  app.screens.show('rank-play', (el) => {
+    const screen = new RankPlayScreen(el, {
+      screens: app.screens,
+      session,
+      onBack: () => confirmRankQuit(session, screen, attempt),
+      onFinish: (s) => finishRank(s, attempt, course),
+    });
+    app.rankPlay = screen;
+    return () => {
+      screen.destroy();
+      if (app.rankPlay === screen) app.rankPlay = null;
+    };
+  });
+  return true;
+}
+
+async function confirmRankQuit(session, screen, attempt) {
+  if (session.status === RANK_STATUS.FINISHED || session.status === RANK_STATUS.ABANDONED) return;
+  // 確認している間も時間は止めない
+  const ok = await app.screens.confirm({
+    title: '段位認定',
+    message: '段位認定を途中で終了しますか？ 今回の正解数は認定記録に反映されません。',
+    okLabel: '終了する',
+    cancelLabel: '続ける',
+    danger: true,
+    okSfx: 'cancel',
+  });
+  if (!ok || !abandonRank(session, performance.now())) return;
+  screen.stopForAbandon();
+  stopHeartbeat();
+  await app.store.update((d) => recordRankAbandon(d, attempt.attemptId, attempt.course));
+  app.store.releaseChallenge();
+  showRankSetup();
+}
+
+async function finishRank(session, attempt, course) {
+  stopHeartbeat();
+  const summary = summarizeRank(session);
+  let outcome = null;
+  if (session.persistResults && !session.recorded) {
+    session.recorded = true;
+    const { result } = await app.store.update((d) => recordRankResult(d, {
+      attemptId: attempt.attemptId,
+      course: course.id,
+      grade: attempt.grade,
+      summary,
+      results: session.questionResults,
+      completedAt: new Date(),
+      courseName: `段位認定・${course.name}`,
+    }));
+    outcome = result || null;
+  }
+  app.store.releaseChallenge();
+  session.rankOutcome = outcome;
+  showRankResult(session, summary, outcome, course);
+}
+
+function showRankResult(session, summary, outcome, course, quiet = false) {
+  app.rankPlay = null;
+  app.screens.show('rank-result', (el) => renderRankResult(el, {
+    session,
+    summary,
+    outcome,
+    quiet,
+    screens: app.screens,
+    onRetry: () => startRank(course.id),
+    onCourses: showRankSetup,
+    onRecords: () => showRecords('rank'),
+    onTitle: showTitle,
+    // 時間制限なしでもう一度解く（記録しない）。終わったら結果画面に戻る
+    onReplay: (q) => startRankReplay(q, () => showRankResult(session, summary, outcome, course, true)),
+  }));
+}
+
+/**
+ * 時間制限なしで1問を解く（結果画面の確認・開発者確認画面）。記録しない。
+ * @param {object} question 段位認定の問題
+ * @param {function} onDone 終わったとき・戻るとき
+ */
+function startRankReplay(question, onDone, o = {}) {
+  const list = [question];
+  let i = 0;
+  const session = createRankSession({
+    course: question.course, grade: app.settings.grade, seed: question.seed, provider: () => list[i++] ?? null, timing: UNTIMED_TIMING, persist: false,
+  });
+  if (!prepareFirstQuestion(session)) return;
+  app.screens.show('rank-replay', (el) => {
+    const screen = new RankPlayScreen(el, {
+      screens: app.screens,
+      session,
+      untimed: true,
+      title: o.title ?? '時間制限なしで確認',
+      onBack: onDone,
+      onFinish: (s) => {
+        const cleared = s.score > 0;
+        if (cleared) sfx('questionCorrect');
+        app.screens.openModal({
+          title: cleared ? '正解！' : 'おしまい',
+          body: h('p', { class: 'modal__message' }, cleared ? 'よくできました！（記録には反映されません）' : 'パスしました。解説をもう一度確かめよう。'),
+          dismissible: false,
+          actions: [{
+            label: 'もどる', variant: 'primary', id: 'ok', sfx: 'cancel', onClick: (close) => { close('ok'); onDone(); },
+          }],
+        });
+      },
+    });
+    app.rankPlay = screen;
+    return () => {
+      screen.destroy();
+      if (app.rankPlay === screen) app.rankPlay = null;
+    };
+  });
+}
+
 // ------------------------------------------------------------------ 学習記録
 function showRecords(initialTab = 'summary') {
   app.session = null;
@@ -738,7 +946,7 @@ function showSettings() {
     },
     getData: () => app.store.data,
     describeSave: () => app.store.describe(),
-    challengeBusy: Boolean(app.store.data.activeChallenge),
+    challengeBusy: Boolean(app.store.data.activeChallenge || app.store.data.activeRank),
     issueCode: () => encodeTransferCode(app.store.data),
     decodeCode: (text) => decodeTransferCode(text, { validateOptions: validateOptions() }),
     replaceWith: async (data) => {
@@ -746,6 +954,8 @@ function showSettings() {
       // 古いコードなどに進行中のチャレンジが入っていたら、中断として扱う（連続記録を不当に保たない）
       if (next.activeChallenge) recordChallengeAbandon(next, next.activeChallenge.attemptId, next.activeChallenge.challengeKey);
       next.activeChallenge = null;
+      if (next.activeRank) recordRankAbandon(next, next.activeRank.attemptId, next.activeRank.course);
+      next.activeRank = null;
       const res = await app.store.replaceAll(next);
       if (res.ok) applySavedSettings(app.store.data);
       return res.ok;
@@ -809,6 +1019,11 @@ if (new URLSearchParams(window.location.search).has('test')) {
       }
     },
     showRecords(tab) { showRecords(tab); },
+    get rankPlay() { return app.rankPlay; },
+    showRankSetup() { return showRankSetup(); },
+    /** 段位認定を始める（設定画面の「開始」と同じ。seed・timing を指定できる） */
+    startRank(courseId, opt) { return startRank(courseId, opt); },
+    startRankReplay(question, onDone = showTitle) { startRankReplay(question, onDone); },
     showSettings() { showSettings(); },
     showTitle() { showTitle(); },
     /** 固定問題のID、または問題オブジェクトを指定して出題する */
