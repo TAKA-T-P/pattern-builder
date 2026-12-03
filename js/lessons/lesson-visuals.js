@@ -30,6 +30,7 @@ import { renderExperiment } from '../ui/experiment-view.js';
 import { renderExpression, renderFraction } from '../ui/fraction-view.js';
 import { h, s as svg, clearElement } from '../utils/helpers.js';
 import { findAllNodesByPath, findNodeByPath, goalPaths } from './lesson-goals.js';
+import { sfx } from '../audio/sound-manager.js';
 
 const FIT = Object.freeze({ level: 1, fit: true });
 
@@ -190,6 +191,7 @@ function treeTableVisual(visual, ctx) {
     onOutcomeTap: (id) => {
       const path = JSON.stringify(getNodePath(tree, id));
       selected = outcomes.findIndex((o) => JSON.stringify(o) === path);
+      sfx('select');
       draw();
       ctx.onInteract?.();
     },
@@ -198,6 +200,7 @@ function treeTableVisual(visual, ctx) {
     onCellTap: (key) => {
       const cell = model.cells[key];
       selected = outcomes.findIndex((o) => o[0] === cell.rowValue && o[1] === cell.columnValue);
+      sfx('select');
       draw();
       ctx.onInteract?.();
     },
@@ -347,7 +350,7 @@ function bagVisual(visual, ctx) {
     };
     if (tappable) {
       return h('button', {
-        ...attrs, type: 'button', 'aria-label': `${item.label}を取り出す`, dataset: { bagBall: item.id },
+        ...attrs, type: 'button', 'aria-label': `${item.label}を取り出す`, dataset: { bagBall: item.id, sfx: 'select' },
         onClick: () => ctx.requestNext?.(),
       }, label);
     }

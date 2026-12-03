@@ -4952,7 +4952,7 @@
     "id": "lesson-12-practice",
     "type": "table",
     "difficulty": 2,
-    "question": "大小2個のサイコロを同時に投げます。少なくとも一方のサイコロで6の目が出る確率を求めなさい。ただし、どの目が出ることも同様に確からしいものとします。",
+    "question": "大小2個のサイコロを同時に投げます。少なくとも一方の目が偶数になる確率を求めなさい。ただし、どの目が出ることも同様に確からしいものとします。",
     "tableConfig": {
       "rows": [
         1,
@@ -4983,13 +4983,13 @@
       {
         "type": "select-cells",
         "selectTarget": "complement",
-        "instruction": "「少なくとも一方のサイコロで6の目が出る」の反対は「2個とも6以外の目が出る」だね。反対の場合のマスをすべてタップして選ぼう。",
+        "instruction": "「少なくとも一方の目が偶数になる」の反対は「2個とも奇数の目が出る」だね。反対の場合のマスをすべてタップして選ぼう。",
         "hints": [
           {
-            "text": "「少なくとも一方のサイコロで6の目が出る」の反対は「2個とも6以外の目が出る」だよ。"
+            "text": "「少なくとも一方の目が偶数になる」の反対は「2個とも奇数の目が出る」だよ。"
           },
           {
-            "text": "6の行と6の列を除いたマスだね。"
+            "text": "大きいサイコロも小さいサイコロも、1・3・5のどれかが出るマスだね。"
           },
           {
             "text": "例えば、このマスは反対の場合だね。",
@@ -5011,13 +5011,13 @@
             "text": "反対の場合の確率は、反対の場合の数を、すべての場合の数で割って求めるよ。樹形図や表で、それぞれの数を数えよう。"
           },
           {
-            "text": "すべての場合は36通り、反対の場合は25通りだね。"
+            "text": "すべての場合は36通り、反対の場合は9通りだね。"
           },
           {
-            "text": "25/36という分数になるね。約分できるか確かめよう。",
+            "text": "9/36という分数になるね。約分できるか確かめよう。",
             "expression": [
               {
-                "numerator": 25,
+                "numerator": 9,
                 "denominator": 36
               }
             ]
@@ -5026,7 +5026,7 @@
       },
       {
         "type": "calculate-complement",
-        "instruction": "1から反対の場合の確率を引いて、少なくとも一方のサイコロで6の目が出る確率を求めよう。",
+        "instruction": "1から反対の場合の確率を引いて、少なくとも一方の目が偶数になる確率を求めよう。",
         "hints": [
           {
             "text": "あることが起こる確率と、そのことが起こらない確率をたすと1になるよ。"
@@ -5035,12 +5035,12 @@
             "text": "求めたい確率 ＝ 1 − 反対の場合の確率 だね。"
           },
           {
-            "text": "1を、分母が36の分数に直してから引こう。",
+            "text": "1を、分母が4の分数に直してから引こう。",
             "expression": [
               "1 −",
               {
-                "numerator": 25,
-                "denominator": 36
+                "numerator": 1,
+                "denominator": 4
               }
             ]
           }
@@ -5048,25 +5048,23 @@
       }
     ],
     "totalCount": 36,
-    "explanation": "目の出方は、6×6＝36（通り）です。「少なくとも一方のサイコロで6の目が出る」の反対は「2個とも6以外の目が出る」で、25通りあります。反対の場合の確率は 25/36 なので、求める確率は 1 − 25/36 ＝ 36/36 − 25/36 ＝ 11/36 です。直接数えても、11/36 となり、同じ答えになります。",
+    "explanation": "目の出方は、6×6＝36（通り）です。「少なくとも一方の目が偶数になる」の反対は「2個とも奇数の目が出る」で、9通りあります。反対の場合の確率は 9/36＝1/4 なので、求める確率は 1 − 1/4 ＝ 4/4 − 1/4 ＝ 3/4 です。直接数えても、27/36＝3/4 となり、同じ答えになります。",
     "items": [],
     "outcomeNoun": "目の出方",
     "condition": {
-      "operation": "max",
-      "comparison": "equal",
-      "value": 6
+      "operation": "product",
+      "comparison": "isEven"
     },
-    "targetCount": 11,
+    "targetCount": 27,
     "learningContent": "probability",
     "complementCondition": {
-      "operation": "max",
-      "comparison": "lessThanOrEqual",
-      "value": 5
+      "operation": "product",
+      "comparison": "isOdd"
     },
-    "complementCount": 25,
+    "complementCount": 9,
     "correctProbability": {
-      "numerator": 11,
-      "denominator": 36
+      "numerator": 3,
+      "denominator": 4
     },
     "probabilityConfig": {
       "requireReduced": true,

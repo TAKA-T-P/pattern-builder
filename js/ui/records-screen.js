@@ -88,7 +88,7 @@ export function renderRecordsScreen(container, o) {
   const filter = h('div', { class: 'records__grade', role: 'group', 'aria-label': '集計の対象' });
   container.append(h('div', { class: 'records' },
     h('header', { class: 'topbar' },
-      h('button', { type: 'button', class: 'btn btn--ghost btn--icon topbar__back', onClick: o.onBack, 'aria-label': 'タイトルへ戻る', dataset: { action: 'back' } }, '‹ もどる'),
+      h('button', { type: 'button', class: 'btn btn--ghost btn--icon topbar__back', onClick: o.onBack, 'aria-label': 'タイトルへ戻る', dataset: { action: 'back', sfx: 'cancel' } }, '‹ もどる'),
       h('h1', { class: 'topbar__title' }, '📊 学習記録'),
       h('span', { class: 'topbar__spacer' })),
     h('div', { class: 'records__head' }, tabs, filter),

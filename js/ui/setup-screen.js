@@ -19,6 +19,7 @@ import {
 } from '../config.js';
 import { resolveLearningContent } from '../core/question-manager.js';
 import { h, clearElement } from '../utils/helpers.js';
+import { sfx } from '../audio/sound-manager.js';
 
 const MODE_DESCRIPTIONS = {
   tree: '枝を組み立てて整理',
@@ -55,7 +56,8 @@ export function renderSetupScreen(container, {
     'aria-pressed': String(selected),
     title: description,
     disabled: !enabled,
-    dataset: { group, value: String(value) },
+    // 効果音：選択（カテゴリの選択を外すときは選択解除の音）
+    dataset: { group, value: String(value), sfx: group === 'category' && selected ? 'deselect' : 'select' },
     onClick: onClick ?? (() => {
       current[group] = value;
       if (group === 'grade' || group === 'mode' || group === 'learningContent') current.categories = 'all';
@@ -125,6 +127,8 @@ export function renderSetupScreen(container, {
         e.target.style.setProperty('--fill', fillPercent(current.questionCount, maxCount));
         renderStart();
       },
+      // ドラッグ中は鳴らさず、操作が確定したとき（change）に1回だけ
+      onChange: () => sfx('select'),
     });
     slider.style.setProperty('--fill', fillPercent(effectiveCount(), maxCount));
 
@@ -168,10 +172,10 @@ export function renderSetupScreen(container, {
         head('setup-category', '出題カテゴリ', `${selectedIds.length}/${availableIds.length}カテゴリ`, 'setup__available',
           h('div', { class: 'setup__bulk' },
             h('button', {
-              type: 'button', class: 'btn btn--small btn--ghost', dataset: { action: 'categories-all' }, disabled: selectedIds.length === availableIds.length, onClick: () => setCategories(availableIds),
+              type: 'button', class: 'btn btn--small btn--ghost', dataset: { action: 'categories-all', sfx: 'confirm' }, disabled: selectedIds.length === availableIds.length, onClick: () => setCategories(availableIds),
             }, 'すべて選択'),
             h('button', {
-              type: 'button', class: 'btn btn--small btn--ghost', dataset: { action: 'categories-none' }, disabled: selectedIds.length === 0, onClick: () => setCategories([]),
+              type: 'button', class: 'btn btn--small btn--ghost', dataset: { action: 'categories-none', sfx: 'confirm' }, disabled: selectedIds.length === 0, onClick: () => setCategories([]),
             }, 'すべて解除'))),
         h('div', { class: 'option-row option-row--category', role: 'group', 'aria-label': '出題カテゴリ（複数選択できます）' },
           available.map((g) => option('category', g.id, selectedIds.includes(g.id), true, [
@@ -184,7 +188,10 @@ export function renderSetupScreen(container, {
             type: 'checkbox',
             checked: current.includeComparison !== false,
             dataset: { action: 'include-comparison' },
-            onChange: (e) => { current.includeComparison = e.target.checked; },
+            onChange: (e) => {
+              current.includeComparison = e.target.checked;
+              sfx(e.target.checked ? 'select' : 'deselect');
+            },
           }),
           h('span', { class: 'setup__check-body' },
             h('span', { class: 'setup__check-title' }, '並べ方と組み合わせ方の比較問題を含める'),
@@ -199,7 +206,8 @@ export function renderSetupScreen(container, {
         type: 'button',
         class: 'btn btn--primary btn--large btn--wide setup__start',
         disabled: !canStart,
-        dataset: { action: 'start' },
+        // 開始の音は、問題の準備ができてセッションを始めるとき（app.js）に鳴らす
+        dataset: { action: 'start', sfx: 'none' },
         onClick: () => onStart({ ...current, questionCount: effectiveCount() }),
       }, canStart ? `${effectiveCount()}問のトレーニングを開始！` : emptyReason));
     };
@@ -210,7 +218,7 @@ export function renderSetupScreen(container, {
     h('div', { class: 'setup' },
       h('div', { class: 'setup__top' },
         h('header', { class: 'topbar' },
-          h('button', { type: 'button', class: 'btn btn--ghost btn--icon topbar__back', onClick: onBack, 'aria-label': 'タイトルへ戻る', dataset: { action: 'back' } }, '‹ もどる'),
+          h('button', { type: 'button', class: 'btn btn--ghost btn--icon topbar__back', onClick: onBack, 'aria-label': 'タイトルへ戻る', dataset: { action: 'back', sfx: 'cancel' } }, '‹ もどる'),
           h('h1', { class: 'topbar__title' }, 'トレーニング設定'),
           h('span', { class: 'topbar__spacer' })),
         startBar),

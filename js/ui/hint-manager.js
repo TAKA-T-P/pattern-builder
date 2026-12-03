@@ -41,5 +41,7 @@ export function renderHintCard(p) {
         ? h('button', { type: 'button', class: 'btn btn--small btn--hint', onClick: p.onNext, dataset: { action: 'next-hint' } },
           `次のヒントを見る（${p.hints.length + 1}/${p.total}）`)
         : h('span', { class: 'hint-card__done' }, 'ヒントはここまで'),
-      h('button', { type: 'button', class: 'btn btn--small btn--ghost', onClick: p.onClose }, 'とじる')));
+      h('button', {
+        type: 'button', class: 'btn btn--small btn--ghost', onClick: p.onClose, dataset: { action: 'hint-close', sfx: 'cancel' },
+      }, 'とじる')));
 }

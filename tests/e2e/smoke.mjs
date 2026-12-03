@@ -17,6 +17,7 @@ import { fileURLToPath } from 'node:url';
 import { probabilityScenarios } from './probability.part.mjs';
 import { lessonScenarios } from './lessons.part.mjs';
 import { recordsScenarios } from './records.part.mjs';
+import { soundScenarios } from './sound.part.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const shotDir = path.join(root, 'tests', 'e2e', 'screenshots');
@@ -232,7 +233,7 @@ async function scenarioTitleSetupHelp(browser) {
   const page = await newPage(browser, { width: 1024, height: 768 });
   await check('タイトル：トレーニング・あそびかたのみ表示、バージョン表記', async () => {
     const buttons = await page.locator('.title button').allTextContents();
-    assert(buttons.length === 8, `ボタン数（学習コース2つ・レッスン・トレーニング・チャレンジ・学習記録・あそびかた・設定） ${buttons.length}`);
+    assert(buttons.length === 9, `ボタン数（学習コース2つ・レッスン・トレーニング・チャレンジ・学習記録・あそびかた・設定・効果音） ${buttons.length}`);
     // 学習コース：初期値は小学6年生以上（副題「場合の数」・「もとめる！」なし）
     assert(await page.locator('[data-course="elementary6"]').getAttribute('aria-pressed') === 'true', '初期は小学6年生以上');
     assert((await page.locator('.title__subtitle').textContent()) === '～ 場合の数 ～', '小6以上の副題');
@@ -252,7 +253,7 @@ async function scenarioTitleSetupHelp(browser) {
     await page.locator('[data-course="elementary6"]').click();
     assert(await bodyBg() === elementaryBg && elementaryBg !== 'rgb(224, 242, 254)', `小6以上で元の背景に戻る ${await bodyBg()}`);
     assert((await page.locator('.title__footer').textContent()).includes('©2026 T.TAKEMOTO / KEC Glows'), 'クレジット');
-    assert((await page.locator('.title__footer').textContent()).includes('Ver. 0.5.0'), 'バージョン');
+    assert((await page.locator('.title__footer').textContent()).includes('Ver. 0.5.1'), 'バージョン');
   });
   await check('あそびかた：16ページのスライド（前へ・次へ・閉じる・ページ番号）', async () => {
     await page.locator('[data-action="help"]').click();
@@ -1398,6 +1399,17 @@ try {
     await recs.scenarioRecordsAndTransfer(browser);
     await recs.scenarioCorruptSave(browser);
     await recs.scenarioResponsive(browser);
+  }
+  const sound = soundScenarios({
+    newPage, check, assert, assertInViewport, assertNoHorizontalOverflow, shotDir, completeLessonPage: lessons.completePage,
+  });
+  if (!only || only === 'sound') {
+    console.log('■ Ver. 0.5.1（効果音）');
+    await sound.scenarioSoundSettings(browser);
+    await sound.scenarioSoundPlay(browser);
+    await sound.scenarioSoundChallenge(browser);
+    await sound.scenarioSoundLesson(browser);
+    await sound.scenarioSoundResponsive(browser);
   }
   if (only) throw new Error(`PB_ONLY=${only} のため、ほかの確認は省略しました`);
   console.log('■ タイトル・設定・あそびかた');

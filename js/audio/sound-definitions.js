@@ -1,0 +1,110 @@
+/**
+ * 効果音の定義（Web Audio API で生成するオリジナルの短い音）。
+ *
+ * 1つの効果音は「音（トーン）」の並び。トーンは { t: 開始（秒）, d: 長さ（秒）, f: 周波数（Hz）, f2: 終わりの周波数（グライド）,
+ * type: 波形, g: 効果音の中での相対音量 }。和音は同じ t のトーンを並べる（1つの効果音の構成要素として扱う）。
+ *
+ * - gain：効果音ごとの基本音量（指示書の相対音量。実際の出力はさらにマスター音量と余裕の係数をかける）
+ * - priority：1（最高）〜5。重要な音（1〜3）を鳴らすときは、直前の操作音（4・5）を止める
+ * - level：演出の強さ（1 非常に控えめ 〜 4 特別なジングル）
+ *
+ * 正誤を事前に知らせないように、枝の追加・マスの選択の音は、内容（正しいか）によって変えない。
+ * build だけは、階層（depth）によって少し音程を上げられる（C5・D5・E5 の比）。
+ */
+
+// 音名（Hz）
+export const NOTE = Object.freeze({
+  C5: 523.25, D5: 587.33, E5: 659.25, G5: 783.99, A5: 880.0,
+  C6: 1046.5, E6: 1318.51, G6: 1567.98, C7: 2093.0,
+});
+const { C5, E5, G5, A5, C6, E6, G6, C7 } = NOTE;
+
+const tone = (t, d, f, extra = {}) => ({ t, d, f, type: 'sine', g: 1, ...extra });
+const tri = (t, d, f, extra = {}) => tone(t, d, f, { type: 'triangle', ...extra });
+/** きらめき（高い短い音を小さく） */
+const sparkle = (t0, notes, step = 0.045, g = 0.22) => notes.map((f, i) => tone(t0 + i * step, 0.06, f, { g }));
+
+export const SOUNDS = Object.freeze({
+  // ---------------------------------------------------------------- 基本操作音（Level 1）
+  tap: { gain: 0.25, priority: 5, level: 1, label: 'ボタン', tones: [tone(0, 0.045, 520)] },
+  select: { gain: 0.30, priority: 5, level: 1, label: '選択', tones: [tri(0, 0.07, 660, { f2: 880 })] },
+  deselect: { gain: 0.30, priority: 5, level: 1, label: '選択解除', tones: [tone(0, 0.07, 660, { f2: 440 })] },
+  confirm: { gain: 0.30, priority: 5, level: 1, label: '決定', tones: [tri(0, 0.05, 660), tri(0.055, 0.065, 880)] },
+  cancel: { gain: 0.25, priority: 5, level: 1, label: '閉じる・戻る', tones: [tone(0, 0.075, 440, { f2: 330 })] },
+  input: { gain: 0.20, priority: 5, level: 1, label: '数字入力', tones: [tone(0, 0.035, 600)] },
+  erase: { gain: 0.25, priority: 5, level: 1, label: '削除', tones: [tri(0, 0.09, 500, { f2: 250 })] },
+  undo: { gain: 0.28, priority: 5, level: 1, label: '1つ戻す', tones: [tone(0, 0.06, 650, { f2: 450 }), tone(0.07, 0.07, 550)] },
+  reset: { gain: 0.30, priority: 5, level: 1, label: 'リセット', tones: [tone(0, 0.08, 520), tri(0.1, 0.1, 390)] },
+
+  // ---------------------------------------------------------------- 学習操作音（Level 2）
+  build: { gain: 0.35, priority: 4, level: 2, label: '枝の追加', tones: [tone(0, 0.09, 500, { f2: 700 })] },
+  reduce: { gain: 0.40, priority: 4, level: 2, label: '約分', tones: [tri(0, 0.06, C5), tri(0.065, 0.06, E5), tri(0.13, 0.08, G5)] },
+  hint: { gain: 0.40, priority: 4, level: 2, label: 'ヒント', tones: [tone(0, 0.1, E5), tone(0.1, 0.15, G5)] },
+  page: { gain: 0.28, priority: 5, level: 2, label: 'ページ', tones: [tone(0, 0.09, 450, { f2: 620 })] },
+
+  // ---------------------------------------------------------------- 正誤判定音（Level 3）
+  stepCorrect: { gain: 0.65, priority: 3, level: 3, label: 'ステップ正解', tones: [tri(0, 0.1, C5), tri(0.1, 0.2, G5)] },
+  questionCorrect: {
+    gain: 0.75, priority: 3, level: 3, label: '1問正解',
+    tones: [tri(0, 0.08, C5), tri(0.085, 0.08, E5), tri(0.17, 0.08, G5), tri(0.255, 0.2, C6)],
+  },
+  incorrect: { gain: 0.40, priority: 3, level: 3, label: '不正解', tones: [tone(0, 0.09, 390), tone(0.1, 0.1, 280)] },
+  softError: { gain: 0.40, priority: 3, level: 3, label: '注意', tones: [tone(0, 0.08, 440), tone(0.09, 0.09, 392)] },
+
+  // ---------------------------------------------------------------- 達成・演出音（Level 3〜4）
+  start: { gain: 0.55, priority: 4, level: 3, label: '開始', tones: [tri(0, 0.08, C5), tri(0.09, 0.08, E5), tri(0.18, 0.2, G5)] },
+  lessonClear: {
+    gain: 0.75, priority: 2, level: 3, label: 'レッスンクリア',
+    tones: [tri(0, 0.1, C5), tri(0.1, 0.1, E5), tri(0.2, 0.1, G5), tri(0.3, 0.4, C6), tone(0.3, 0.4, G5, { g: 0.5 }), ...sparkle(0.42, [E6, G6], 0.06, 0.18)],
+  },
+  lessonComplete: {
+    gain: 0.70, priority: 2, level: 3, label: 'レッスン完了',
+    tones: [tone(0, 0.13, C5), tone(0.13, 0.13, E5), tone(0.26, 0.24, G5), tone(0.26, 0.24, C5, { g: 0.4 })],
+  },
+  trainingComplete: {
+    gain: 0.75, priority: 2, level: 3, label: 'トレーニング完了',
+    tones: [tri(0, 0.1, C5), tri(0.1, 0.1, E5), tri(0.2, 0.1, G5), tri(0.3, 0.1, E5), tri(0.42, 0.38, C6), tone(0.42, 0.38, G5, { g: 0.45 })],
+  },
+  perfect: {
+    gain: 1.0, priority: 1, level: 4, label: 'パーフェクト',
+    tones: [
+      tri(0, 0.09, C5), tri(0.09, 0.09, E5), tri(0.18, 0.09, G5), tri(0.27, 0.09, C6), tri(0.36, 0.12, E6),
+      // 最後に短いメジャーコード（C6・E6・G6）
+      tri(0.52, 0.62, C6, { g: 0.6 }), tone(0.52, 0.62, E6, { g: 0.45 }), tone(0.52, 0.62, G6, { g: 0.35 }),
+      ...sparkle(0.62, [G6, C7, G6, C7], 0.07, 0.14),
+    ],
+  },
+  newRecord: {
+    gain: 0.85, priority: 1, level: 4, label: '自己ベスト',
+    tones: [tone(0, 0.07, G5), tone(0.075, 0.07, A5), tone(0.15, 0.07, C6), tone(0.225, 0.22, E6), ...sparkle(0.3, [G6, C7], 0.07, 0.16)],
+  },
+  titleUnlock: {
+    gain: 0.85, priority: 1, level: 4, label: '称号獲得',
+    tones: [
+      tri(0, 0.1, E5), tri(0.1, 0.1, G5), tri(0.2, 0.1, C6), tri(0.3, 0.1, E6), tri(0.4, 0.45, G6, { g: 0.7 }),
+      tone(0.4, 0.45, C6, { g: 0.4 }), tone(0.4, 0.45, E6, { g: 0.3 }), ...sparkle(0.5, [C7, G6, C7], 0.08, 0.12),
+    ],
+  },
+});
+
+export const SOUND_IDS = Object.freeze(Object.keys(SOUNDS));
+
+/** 設定画面の試聴の選択肢 */
+export const PREVIEW_SOUNDS = Object.freeze([
+  { id: 'tap', label: '操作音' },
+  { id: 'questionCorrect', label: '正解音' },
+  { id: 'incorrect', label: '不正解音' },
+  { id: 'lessonClear', label: 'クリア音' },
+  { id: 'perfect', label: 'パーフェクト音' },
+  { id: 'titleUnlock', label: '称号獲得音' },
+]);
+
+/** 枝の追加音の階層ごとの音程の比（第1階層 C5・第2階層 D5・第3階層 E5 の比） */
+export const BUILD_DEPTH_RATIO = Object.freeze([1, 587.33 / 523.25, 659.25 / 523.25]);
+
+/** 効果音の長さ（秒）。tempo（1 より小さいと速く短く）を反映 */
+export function soundDuration(id, tempo = 1) {
+  const def = SOUNDS[id];
+  if (!def) return 0;
+  return Math.max(...def.tones.map((x) => (x.t + x.d) * tempo));
+}

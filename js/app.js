@@ -8,6 +8,9 @@
  *
  * 学習記録は storage/save-store.js が localStorage に保存する（画面から直接 localStorage は使わない）。
  * 完了したセッション・レッスン・チャレンジを、セッションのIDで一度だけ集計してから結果画面を表示する。
+ *
+ * 効果音（Ver. 0.5.1）：audio/sound-manager.js の soundManager。最初のユーザー操作で初期化し、ボタンの汎用の音は
+ * installClickSounds（専用の音を鳴らした操作では鳴らさない）。開始・完了・達成の音は、この画面遷移の処理で鳴らす。
  */
 import {
   DATA_FILES, DEFAULT_SETTINGS, LEARNING_CONTENTS_BY_GRADE, MODES, PLAY_MODES,
@@ -50,6 +53,9 @@ import {
   recordChallengeStart, recordEligibilityLoss, signatureOf, titlesFor,
 } from './challenge/challenge.js';
 import { createUniqueId, h } from './utils/helpers.js';
+import { installClickSounds, sfx, soundManager } from './audio/sound-manager.js';
+import { configureSoundToggle } from './ui/sound-toggle.js';
+import { DEFAULT_SOUND_SETTINGS, normalizeSoundSettings } from './audio/sound-settings.js';
 
 const app = {
   bank: null,
@@ -81,6 +87,10 @@ async function getJson(path) {
 async function init() {
   const root = document.getElementById('app');
   app.screens = new ScreenManager(root);
+  // 効果音：ページを開いただけでは鳴らさない（最初のタップ・キー操作で AudioContext を作る）
+  soundManager.initialize();
+  installClickSounds();
+  configureSoundToggle({ change: (patch, o) => changeSound(patch, o) });
   try {
     const { bank, errors } = await loadQuestionBank();
     app.bank = bank;
@@ -109,6 +119,8 @@ async function init() {
   app.store = new SaveStore({ validateOptions: validateOptions() });
   app.store.load();
   applySavedSettings(app.store.data);
+  // 別のタブで効果音の設定を変えたときも反映する（音は鳴らさない）
+  app.store.subscribe((d) => soundManager.applySettings(d.settings?.sound));
   // 前回、途中で終わったチャレンジ（再読み込み・タブを閉じた）は、中断として一度だけ集計する。
   // 別のタブで進行中のチャレンジは中断にしない
   const active = app.store.data.activeChallenge;
@@ -126,6 +138,24 @@ function applySavedSettings(data) {
   const grade = data.settings?.selectedGrade ?? DEFAULT_SETTINGS.grade;
   app.settings = { ...DEFAULT_SETTINGS, ...(data.settings?.training ?? {}), grade };
   app.challengeSelection = { ...(data.settings?.challenge ?? {}) };
+  // 効果音の設定（古い記録には無いので初期値）。反映するだけで、音は鳴らさない（引継ぎで ON になっても突然鳴らさない）
+  soundManager.applySettings(data.settings?.sound);
+}
+
+/**
+ * 効果音の設定を変えて保存する。保存できない環境でも、このプレイ中はメモリ上の設定で続ける。
+ * @param {{enabled?:boolean, volume?:number}} patch
+ * @param {object} [o] { confirmSound: OFF→ON のときに確認の音を1回鳴らす }
+ */
+function changeSound(patch, o = {}) {
+  const before = soundManager.getSettings();
+  const next = soundManager.applySettings({ ...before, ...patch });
+  if (o.confirmSound && !before.enabled && next.enabled) {
+    soundManager.unlock();
+    sfx('confirm');
+  }
+  app.store?.update((d) => { d.settings.sound = { ...next }; });
+  return next;
 }
 
 /** 設定を保存する（学習コース・トレーニングの設定・チャレンジのコースと難易度） */
@@ -226,6 +256,7 @@ function startLesson(lessonId) {
   app.trainingDraft = null;
   const session = createLessonSession(lesson);
   session.id = createUniqueId('lesson');
+  sfx('start');
   app.lessonSession = session;
   app.screens.show('lesson', (el) => {
     const screen = new LessonScreen(el, {
@@ -269,6 +300,8 @@ function showLessonResult(lesson, outcome) {
     onRetry: () => startLesson(lesson.id),
     onList: showLessonList,
   }));
+  // LESSON CLEAR!（確認問題をすべて自力で正解）／LESSON COMPLETE!（正解を見て終えた。失敗の音にはしない）
+  sfx(outcome.cleared ? 'lessonClear' : 'lessonComplete');
 }
 
 /** レッスンで学んだ内容に合わせたおすすめのトレーニング設定を、設定画面に表示する（自動では始めない） */
@@ -289,6 +322,7 @@ function showRecommendedSetup(lesson) {
 // ------------------------------------------------------------------ トレーニング・復習・チャレンジの出題
 function startSession(questions, settings, options = {}) {
   if (questions.length === 0) return;
+  sfx('start');
   applyCourseTheme(settings.grade);
   app.session = createSession(settings, questions, options);
   showQuestion();
@@ -314,6 +348,8 @@ function challengeHooks(session) {
   };
   const confirmLoss = (message, okLabel) => app.screens.confirm({
     title: 'パーフェクトチャレンジ', message, okLabel, cancelLabel: 'もう少し考える',
+    // 「ヒントを見る」はヒントが表示されたときにヒントの音、「正解を見る」は正解を表示したときに決定の音（二重に鳴らさない）
+    okSfx: 'none',
   });
   return {
     headerExtra: () => renderChallengeProgress(questionStates(session, session.currentQuestionIndex), ch.eligibility.perfectEligible),
@@ -431,6 +467,8 @@ function showResult() {
     onAgain: () => showSetup(app.trainingDraft),
     onTitle: showTitle,
   }));
+  // 成績にかかわらず、最後まで取り組んだことを評価する音（結果画面を表示したときに1回だけ）
+  sfx('trainingComplete');
 }
 
 // ------------------------------------------------------------------ パーフェクトチャレンジ
@@ -591,6 +629,22 @@ function showChallengeResult(session) {
     onRecords: () => showRecords('challenge'),
     onTitle: showTitle,
   }));
+  playChallengeFanfare(session.challengeOutcome);
+}
+
+/**
+ * チャレンジの結果の音。複数の演出を同時に鳴らさない（優先：NEW TITLE! → NEW RECORD! → PERFECT! → 完了）。
+ * パーフェクトのジングルのあとに、短くした称号獲得音（または自己ベストの音）を続ける（全体で約2秒）。
+ * 結果画面を離れると、続きの音の予約は取り消す（ScreenManager.show）。
+ */
+function playChallengeFanfare(outcome) {
+  if (!outcome?.perfect) {
+    sfx('trainingComplete');
+    return;
+  }
+  if (outcome.newTitles?.length) soundManager.sequence([{ id: 'perfect', at: 0 }, { id: 'titleUnlock', at: 1.15, opts: { tempo: 0.75 } }]);
+  else if (outcome.newRecord) soundManager.sequence([{ id: 'perfect', at: 0 }, { id: 'newRecord', at: 1.15 }]);
+  else sfx('perfect');
 }
 
 // ------------------------------------------------------------------ 学習記録
@@ -637,6 +691,12 @@ function showSettings() {
   applyCourseTheme();
   app.screens.show('settings', (el) => renderSettingsScreen(el, {
     screens: app.screens,
+    sound: {
+      get: () => soundManager.getSettings(),
+      change: (patch, opt) => changeSound(patch, opt),
+      preview: (id) => sfx(id),
+      subscribe: (fn) => soundManager.subscribe(fn),
+    },
     getData: () => app.store.data,
     describeSave: () => app.store.describe(),
     challengeBusy: Boolean(app.store.data.activeChallenge),
@@ -663,6 +723,8 @@ function showSettings() {
       app.settings = { ...DEFAULT_SETTINGS };
       app.challengeSelection = {};
       const res = await app.store.update((d) => { d.settings = defaultSettings(); });
+      // 効果音の設定も初期値（ON・40%）に戻す（保存できなくてもメモリ上では戻す）
+      soundManager.applySettings(DEFAULT_SOUND_SETTINGS);
       return res.saved;
     },
     startFresh: async () => {
@@ -676,6 +738,8 @@ function showSettings() {
 
 // ブラウザテスト用のフック（URLに ?test を付けたときだけ有効）
 if (new URLSearchParams(window.location.search).has('test')) {
+  // 効果音の再生の要求を記録する（E2E テストで、どの音を鳴らしたか・鳴らさなかったかを確かめる）
+  soundManager.enableLog();
   window.__patternBuilder = {
     get app() { return app; },
     get run() { return app.run; },
@@ -687,6 +751,8 @@ if (new URLSearchParams(window.location.search).has('test')) {
     get lessonScreen() { return app.lessonScreen; },
     get store() { return app.store; },
     get titles() { return app.titles; },
+    get sound() { return soundManager; },
+    normalizeSoundSettings,
     /** レッスンを始める（レッスン一覧からの開始と同じ） */
     startLesson(id) { startLesson(id); },
     /** パーフェクトチャレンジを始める（設定画面の「開始」と同じ） */

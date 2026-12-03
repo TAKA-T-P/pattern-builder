@@ -4,7 +4,7 @@
  * 保存データの形式（schemaVersion 1）
  * {
  *   appId: 'pattern-builder', schemaVersion: 1, appVersion, profileId, revision, createdAt, updatedAt,
- *   settings: { selectedGrade, training: {…}, challenge: { [学習コース]: { courseId, difficulty } } },
+ *   settings: { selectedGrade, training: {…}, challenge: { [学習コース]: { courseId, difficulty } }, sound: { enabled, volume } },
  *   stats: {
  *     cells:  { '学年|カテゴリ|難易度|形式|学習内容|学習モード': { q, first, final, hint, solution, perfect, elapsedMs } },
  *     steps:  { '学年|学習ステップ|対象|学習モード': { n, first, final, wrong, hint } },
@@ -25,6 +25,7 @@
  * アプリのバージョン（appVersion）と保存データの形式のバージョン（schemaVersion）は別に管理する。
  */
 import { APP_INFO, DEFAULT_SETTINGS, SAVE_LIMITS } from '../config.js';
+import { DEFAULT_SOUND_SETTINGS, normalizeSoundSettings } from '../audio/sound-settings.js';
 
 export const APP_ID = 'pattern-builder';
 export const SCHEMA_VERSION = 1;
@@ -44,6 +45,7 @@ export function defaultSettings() {
     selectedGrade: DEFAULT_SETTINGS.grade,
     training: { ...DEFAULT_SETTINGS },
     challenge: {},
+    sound: { ...DEFAULT_SOUND_SETTINGS },
   };
 }
 
@@ -75,6 +77,11 @@ export function migrateSaveData(data) {
   if (!data || typeof data !== 'object') return data;
   const out = structuredClone(data);
   // schemaVersion 1 が最初の形式。今後 2 以上を作るときは、ここで 1 → 2 の変換を書く
+  // Ver. 0.5.1：効果音の設定（settings.sound）。Ver. 0.5.0 以前の記録には無いので初期値を補う（範囲外の音量は直す）。
+  // 形式の互換を保てるので schemaVersion は 1 のまま
+  if (out.settings !== null && typeof out.settings === 'object' && !Array.isArray(out.settings)) {
+    out.settings.sound = normalizeSoundSettings(out.settings.sound);
+  }
   return out;
 }
 

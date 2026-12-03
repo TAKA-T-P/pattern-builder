@@ -4,9 +4,13 @@
  *
  * 引継ぎは保存データ全体の置き換え（合算はしない）。読み込んだら、すぐに上書きせず、今の記録と引継ぎデータの概要を比べて表示し、
  * 「置き換える」を押したあとにもう一度確認する。保存に失敗したときは成功と表示せず、元の記録のままにする。
+ *
+ * サウンド設定（Ver. 0.5.1）：効果音の ON/OFF・音量（0〜100%）・試聴。音量のスライダーは動かしている間は鳴らさず、
+ * 離したときに短い試聴の音を1回だけ鳴らす（OFF・0% のときは鳴らさない）。試聴は成績・称号・記録に関係しない。
  */
 import { h, clearElement } from '../utils/helpers.js';
 import { summarizeSaveData } from '../storage/save-schema.js';
+import { PREVIEW_SOUNDS } from '../audio/sound-definitions.js';
 
 const NOTES = [
   'このコードを保存しておくと、別の端末やブラウザに学習記録を引き継げます。',
@@ -34,6 +38,63 @@ export function renderSettingsScreen(container, o) {
   const statusBox = h('div', { class: 'set-status' });
   const messageBox = h('div', { class: 'set-message', 'aria-live': 'polite' });
   let pending = null; // 読み込んだ（確認待ちの）引継ぎデータ
+  const soundBox = h('div', { class: 'set-sound' });
+  let previewId = PREVIEW_SOUNDS[0].id;
+
+  /** サウンド設定（効果音の ON/OFF・音量・試聴） */
+  const renderSound = () => {
+    if (!o.sound) return;
+    const hadFocus = soundBox.contains(document.activeElement) ? document.activeElement.dataset.soundControl : null;
+    clearElement(soundBox);
+    const st = o.sound.get();
+    const audible = st.enabled && st.volume > 0;
+    const volumeLabel = h('output', { class: 'set-sound__value', dataset: { soundVolumeValue: '' } }, `${st.volume}%`);
+    const slider = h('input', {
+      type: 'range', class: 'set-sound__slider', min: '0', max: '100', step: '5', value: String(st.volume),
+      'aria-label': '効果音の音量', 'aria-valuetext': `${st.volume}%`, dataset: { soundControl: 'volume' },
+      onInput: (e) => {
+        volumeLabel.textContent = `${e.target.value}%`;
+        e.target.setAttribute('aria-valuetext', `${e.target.value}%`);
+        e.target.style.setProperty('--fill', `${e.target.value}%`);
+      },
+      // 離したときに保存し、短い試聴の音を1回だけ鳴らす（OFF・0% のときは鳴らさない）
+      onChange: (e) => {
+        const next = o.sound.change({ volume: Number(e.target.value) });
+        if (next.enabled && next.volume > 0) o.sound.preview('select');
+      },
+    });
+    slider.style.setProperty('--fill', `${st.volume}%`);
+    const select = h('select', {
+      class: 'set-sound__select', 'aria-label': '試聴する効果音', disabled: !audible, dataset: { soundControl: 'preview-select' },
+      onChange: (e) => { previewId = e.target.value; },
+    }, PREVIEW_SOUNDS.map((p) => h('option', { value: p.id, selected: p.id === previewId }, p.label)));
+    soundBox.append(...[
+      h('div', { class: 'set-sound__row' },
+        h('span', { class: 'set-sound__label', id: 'set-sound-enabled' }, '効果音'),
+        h('button', {
+          type: 'button', class: `btn ${st.enabled ? 'btn--primary' : 'btn--secondary'} set-sound__toggle`,
+          role: 'switch', 'aria-checked': String(st.enabled), 'aria-labelledby': 'set-sound-enabled',
+          dataset: { soundControl: 'enabled', action: 'sound-enabled', sfx: 'none' },
+          // ON にしたときは確認の音を1回だけ（OFF にするときは鳴らさない）
+          onClick: () => o.sound.change({ enabled: !st.enabled }, { confirmSound: !st.enabled }),
+        }, st.enabled ? '🔊 ON' : '🔇 OFF')),
+      h('div', { class: 'set-sound__row' },
+        h('label', { class: 'set-sound__label', for: 'set-sound-volume' }, '音量'),
+        h('div', { class: 'set-sound__volume' }, Object.assign(slider, { id: 'set-sound-volume' }), volumeLabel)),
+      h('div', { class: 'set-sound__row' },
+        h('span', { class: 'set-sound__label' }, '試聴'),
+        h('div', { class: 'set-sound__preview' },
+          select,
+          h('button', {
+            type: 'button', class: 'btn btn--secondary', disabled: !audible, dataset: { soundControl: 'preview', action: 'sound-preview', sfx: 'none' },
+            onClick: () => o.sound.preview(previewId),
+          }, '▶ 試聴する'))),
+      !st.enabled ? h('p', { class: 'set-note', dataset: { soundOff: '' } }, '効果音はオフです。試聴するには、効果音をオンにしてください。')
+        : st.volume === 0 ? h('p', { class: 'set-note' }, '音量が0%のため、効果音は鳴りません。') : null,
+      h('p', { class: 'set-note' }, 'プレイ中は、画面右上の🔊ボタンでもオン・オフを切り替えられます。'),
+    ].filter(Boolean));
+    if (hadFocus) soundBox.querySelector(`[data-sound-control="${hadFocus}"]`)?.focus({ preventScroll: true });
+  };
 
   const say = (text, tone = 'info') => {
     clearElement(messageBox);
@@ -188,11 +249,12 @@ export function renderSettingsScreen(container, o) {
 
   container.append(h('div', { class: 'settings' },
     h('header', { class: 'topbar' },
-      h('button', { type: 'button', class: 'btn btn--ghost btn--icon topbar__back', onClick: o.onBack, 'aria-label': 'タイトルへ戻る', dataset: { action: 'back' } }, '‹ もどる'),
+      h('button', { type: 'button', class: 'btn btn--ghost btn--icon topbar__back', onClick: o.onBack, 'aria-label': 'タイトルへ戻る', dataset: { action: 'back', sfx: 'cancel' } }, '‹ もどる'),
       h('h1', { class: 'topbar__title' }, '⚙ 設定・データ管理'),
       h('span', { class: 'topbar__spacer' })),
     h('div', { class: 'settings__body' },
       messageBox,
+      o.sound ? h('section', { class: 'set-card', dataset: { soundSettings: '' } }, h('h2', { class: 'set-card__title' }, '🔊 サウンド設定'), soundBox) : null,
       h('section', { class: 'set-card' }, h('h2', { class: 'set-card__title' }, '保存状況'), statusBox),
       h('section', { class: 'set-card' }, h('h2', { class: 'set-card__title' }, '引継ぎコードを発行'),
         h('ul', { class: 'set-notes' }, NOTES.map((n) => h('li', {}, n))), issueBox),
@@ -230,4 +292,8 @@ export function renderSettingsScreen(container, o) {
   renderStatus();
   renderIssue();
   renderLoad();
+  renderSound();
+  // 効果音の設定が変わったら（クイックミュート・設定の初期化・別のタブ）表示を合わせる。画面を離れたら登録を外す
+  const off = o.sound?.subscribe?.(() => renderSound());
+  return () => off?.();
 }

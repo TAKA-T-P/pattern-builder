@@ -140,8 +140,16 @@ export function lessonScenarios(h) {
         continue;
       }
       if (goal.type === 'probability' && s.padOpen) {
-        await typeFraction(page, goal.value);
-        continue;
+        // from があるとき（LESSON 08）は、from の分数を入れてから「約分する」（ガイドが示すボタン）
+        const target = goal.from ?? goal.value;
+        const typed = await page.evaluate((t) => {
+          const p = window.__patternBuilder.lessonScreen.play.run.answer.probability;
+          return t.integer !== undefined ? false : p.mode === 'fraction' && p.numerator === String(t.numerator) && p.denominator === String(t.denominator);
+        }, target);
+        if (!typed) {
+          await typeFraction(page, target);
+          continue;
+        }
       }
       if (goal.type === 'cells-selected') {
         // 補助表示を減らしたページでは、ガイドの枠が出ないので、目標のマスを自分で探してタップする
@@ -198,6 +206,12 @@ export function lessonScenarios(h) {
   async function completePage(page, label) {
     const s = await lessonState(page);
     const tag = `${label} p${s.pageIndex + 1}(${s.pageId})`;
+    // Ver. 0.5.1：説明文の中の分数は縦型（「1/3」のような書き方を残さない）。学習時間の目安は表示しない
+    const inline = await page.evaluate(() => [...document.querySelectorAll(
+      '.lesson-text, .lesson-caption, .lesson-choice, .instruction--guide, .qcard__lesson-text, .lesson-points, .lesson-goals',
+    )].map((el) => el.textContent).filter((t) => /\d+\/\d+/.test(t)));
+    assert(inline.length === 0, `${tag}: 「a/b」の書き方の分数が残っている ${inline}`);
+    assert(await page.locator('.lesson-meta').count() === 0, `${tag}: 学習時間の目安`);
     if (['guided-action', 'interactive-task'].includes(s.type)) {
       const nextDisabled = await page.locator('[data-action="lesson-next"]').isDisabled().catch(() => true);
       assert(nextDisabled || s.done, `${tag}: 操作の前から「次へ」が押せる`);
@@ -345,6 +359,10 @@ export function lessonScenarios(h) {
       await check(`${id}：最初から最後まで受講できる（操作ガイドどおりに操作・確認問題）→ LESSON CLEAR!`, async () => {
         await runWholeLesson(page, id, id);
         assert((await page.locator('.lesson-result__title').textContent()) === 'LESSON CLEAR!', 'LESSON CLEAR!');
+        // 効果音：LESSON CLEAR! の音を1回（「レッスン完了」ボタンの音は重ねない）
+        const log = await page.evaluate(() => window.__patternBuilder.sound.log.map((x) => x.id));
+        assert(log.at(-1) === 'lessonClear' && log.at(-2) !== 'tap', `完了の音 ${log.slice(-3)}`);
+        assert(log.includes('start') && log.includes('page'), '開始・ページの音');
         if (n === 12) await page.screenshot({ path: path.join(shotDir, 'lesson-result-1024x768.png') });
         if (n === 12) assert(await page.locator('[data-action="next-lesson"]').count() === 0, '最後のレッスンでは「次のレッスンへ」を出さない');
         else assert(await page.locator('[data-action="next-lesson"]').count() === 1, '次のレッスンへ');
@@ -389,6 +407,8 @@ export function lessonScenarios(h) {
       };
       await finishWithReveal();
       assert((await page.locator('.lesson-result__title').textContent()) === 'LESSON COMPLETE!', 'LESSON COMPLETE!');
+      // 効果音：正解を見て終えたときは LESSON COMPLETE! の音（失敗の音ではない）
+      assert(await page.evaluate(() => window.__patternBuilder.sound.log.at(-1).id) === 'lessonComplete', 'LESSON COMPLETE! の音');
       assert(await page.locator('[data-practice-result="completed"]').count() === 1, '確認問題の結果（正解を見た）');
       await page.locator('[data-action="lesson-list"]').click();
       assert(await page.locator('[data-lesson="lesson-01"][data-status="completed"]').count() === 1, '学習済み');
@@ -479,6 +499,28 @@ export function lessonScenarios(h) {
         await page.context().close();
       });
     }
+    await check('LESSON 08：6/36 を入れて「約分する」→ 1/6 を最初の答え合わせで正解（約分の説明・約分が足りない答え合わせはない）。分数は縦型', async () => {
+      const page = await newPage(browser, { width: 1024, height: 768 });
+      await page.locator('[data-course="junior2"]').click();
+      await page.evaluate(() => window.__patternBuilder.startLesson('lesson-08'));
+      assert(await page.evaluate(() => window.__patternBuilder.lessonScreen.lesson.pages.map((p) => p.id).join(',')) === 'intro,table36,select7,input-636,practice,summary', 'ページ構成');
+      for (let i = 0; i < 3; i += 1) await completePage(page, 'L08');
+      await page.waitForSelector('.play--lesson .fpad');
+      assert((await page.locator('.instruction__main').textContent()) === '分子に条件に合う場合の数「6」、分母にすべての場合の数「36」を入れて、約分ボタンを押そう。', '指示');
+      await typeFraction(page, { numerator: 6, denominator: 36 });
+      assert(await page.locator('[data-action="fraction-reduce"].guide-target').count() === 1, '次は「約分する」のガイド');
+      await page.locator('[data-action="fraction-reduce"]').click();
+      const p = await page.evaluate(() => window.__patternBuilder.lessonScreen.play.run.answer.probability);
+      assert(p.numerator === '1' && p.denominator === '6', '1/6 になった');
+      await page.locator('.panel [data-panel-action="close"]').click();
+      await page.locator('[data-action="check"]').click();
+      await page.waitForFunction(() => window.__patternBuilder.lessonScreen.pageState().done === true);
+      const run = await page.evaluate(() => ({ soft: window.__patternBuilder.lessonScreen.play.run.steps[1].softErrors.length, wrong: window.__patternBuilder.lessonScreen.play.run.steps[1].incorrectCount }));
+      assert(run.soft === 0 && run.wrong === 0, '最初の答え合わせで正解');
+      assert(await page.locator('.instruction--guide .frac').count() >= 2, '「できたね」の分数は縦型');
+      await page.screenshot({ path: path.join(shotDir, 'lesson08-reduce-done-1024x768.png') });
+      await page.context().close();
+    });
     await check('[390x844→844x390] 画面の向きを変えても操作体験の状態とガイドが残る', async () => {
       const page = await newPage(browser, { width: 390, height: 844 });
       await page.locator('[data-course="junior2"]').click();
@@ -501,5 +543,7 @@ export function lessonScenarios(h) {
 
   return {
     scenarioLessonMenu, scenarioLessonFlow, scenarioAllLessons, scenarioPracticeReveal, scenarioLessonResponsive,
+    // 効果音の確認（sound.part.mjs）でも、操作ガイドどおりにページを進める処理を使う
+    completePage,
   };
 }

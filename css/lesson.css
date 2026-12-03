@@ -92,7 +92,6 @@
   font-weight: 700; color: #7C2D12; line-height: 1.6;
 }
 .lesson-caption[hidden] { display: none; }
-.lesson-meta { font-size: 0.85rem; color: var(--color-muted); }
 .lesson-goals { padding: 10px 12px; border-radius: var(--radius); background: var(--color-primary-soft); }
 .lesson-goals__title { font-weight: 800; color: var(--color-primary-dark); margin-bottom: 4px; }
 .lesson-goals__list { margin: 0; padding-left: 1.3em; line-height: 1.7; }

@@ -6,6 +6,7 @@
  */
 import { APP_INFO, TITLE_COURSES } from '../config.js';
 import { h, s } from '../utils/helpers.js';
+import { renderSoundToggle } from './sound-toggle.js';
 
 /** 樹形図とマス目をモチーフにした簡易ロゴ */
 export function buildLogo() {
@@ -64,6 +65,8 @@ export function renderTitleScreen(container, {
     : null;
   container.append(
     h('div', { class: 'title' },
+      // クイックミュート（効果音の ON/OFF）。タイトル画面を表示しただけでは音は鳴らない
+      renderSoundToggle('title__sound'),
       h('div', { class: 'title__hero' },
         buildLogo(),
         h('h1', { class: 'title__name', 'data-autofocus': '' }, APP_INFO.name),
@@ -80,7 +83,7 @@ export function renderTitleScreen(container, {
             type: 'button',
             class: ['title__course', c.id === course.id ? 'is-selected' : ''].join(' '),
             'aria-pressed': String(c.id === course.id),
-            dataset: { course: c.id },
+            dataset: { course: c.id, sfx: 'select' },
             onClick: () => { if (c.id !== course.id) onGrade?.(c.id); },
           }, c.label))),
         // 主要な学習モード（レッスン・トレーニング・パーフェクトチャレンジ）

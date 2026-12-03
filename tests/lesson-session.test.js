@@ -173,12 +173,14 @@ test('LESSON 04・06：「対角線に×」と、作れない数のマスの案�
     '02は2けたの整数ではないね。十の位が0のマスは選ばないよ。');
 });
 
-test('確率の入力：分子・分母のガイド、約分の操作、「約分が足りない」の答え合わせ、整数への切り替え', () => {
+test('確率の入力：分子・分母のガイド、6/36 を入れて「約分する」で 1/6（LESSON 08）、整数への切り替え', () => {
   const p4 = pageOf('lesson-08', 'input-636');
   const run = createPageRun(q('lesson-08-sum7'), p4.task, createPageRun(q('lesson-08-sum7'), {}));
   assert.equal(run.step.type, STEP_TYPES.CALCULATE_PROBABILITY);
-  const flags = { reduced: false, softChecked: false };
+  const flags = { reduced: false, softChecked: false, reducedFrom: null };
   const ctx = (padOpen = true) => ({ ...ctxFor(run, p4.task), ui: { countPadOpen: padOpen }, flags });
+  assert.equal(p4.task.goals[0].instruction, '分子に条件に合う場合の数「6」、分母にすべての場合の数「36」を入れて、約分ボタンを押そう。');
+  assert.ok(!p4.task.goals.some((g) => g.type === 'soft-check'), '「約分が足りない」の答え合わせはしない');
   assert.deepEqual(goalTargets(p4.task.goals[0], ctx(false)), [{ kind: 'action', action: 'probability-open' }], 'パネルを開くボタン');
   assert.deepEqual(goalTargets(p4.task.goals[0], ctx()), [{ kind: 'fraction-field', field: 'numerator' }]);
   let input = run.answer.probability;
@@ -187,25 +189,21 @@ test('確率の入力：分子・分母のガイド、約分の操作、「約�
   assert.deepEqual(goalTargets(p4.task.goals[0], ctx()), [{ kind: 'fraction-field', field: 'denominator' }]);
   input = applyFractionKey(applyFractionKey(input, 'denominator', '3'), 'denominator', '6');
   run.answer.probability = input;
-  assert.equal(evaluateGoal(p4.task.goals[0], ctx()), true, '6/36');
+  assert.equal(evaluateGoal(p4.task.goals[0], ctx()), false, '6/36 を入れただけではまだ');
+  assert.deepEqual(goalTargets(p4.task.goals[0], ctx()), [{ kind: 'action', action: 'fraction-reduce' }], '次は「約分する」');
+  // 「約分する」（play-screen.js が約分する前の分数を知らせる）
+  flags.reducedFrom = { numerator: input.numerator, denominator: input.denominator };
+  flags.reduced = true;
+  run.answer.probability = reduceInput(input);
+  assert.equal(evaluateGoal(p4.task.goals[0], ctx()), true, '6/36 を約分して 1/6');
   assert.equal(evaluateGoal(p4.task.goals[1], ctx(false)), true, '決定でパネルを閉じた');
-  const r = run.check();
-  assert.equal(r.isSoft, true, '約分が足りない');
-  flags.softChecked = true;
+  assert.equal(run.check().isCorrect, true, '最初の答え合わせで正解');
+  assert.equal(run.step.incorrectCount, 0);
   assert.equal(allGoalsMet(p4.task.goals, ctx(false)), true);
-  assert.equal(run.step.incorrectCount, 0, '誤答に数えない');
-
-  const p6 = pageOf('lesson-08', 'reduce-op');
-  const run6 = createPageRun(q('lesson-08-sum7'), p6.task, run);
-  assert.deepEqual(run6.answer.probability, input, '入力した6/36を引き継ぐ');
-  const f6 = { reduced: false, softChecked: false };
-  const c6 = (open = true) => ({ ...ctxFor(run6, p6.task), ui: { countPadOpen: open }, flags: f6 });
-  assert.deepEqual(goalTargets(p6.task.goals[0], c6()), [{ kind: 'action', action: 'fraction-reduce' }]);
-  run6.answer.probability = reduceInput(run6.answer.probability);
-  f6.reduced = true;
-  assert.equal(evaluateGoal(p6.task.goals[0], c6()), true, '約分して1/6');
-  assert.equal(run6.check().isCorrect, true);
-  assert.equal(allGoalsMet(p6.task.goals, c6(false)), true);
+  // 1/6 を直接入れただけ（約分ボタンを使っていない）では、このページの目標にならない
+  const direct = createPageRun(q('lesson-08-sum7'), p4.task, createPageRun(q('lesson-08-sum7'), {}));
+  direct.answer.probability = { mode: 'fraction', numerator: '1', denominator: '6', integer: '' };
+  assert.equal(evaluateGoal(p4.task.goals[0], { ...ctxFor(direct, p4.task), ui: { countPadOpen: true }, flags: { reduced: false } }), false);
 
   const pi = pageOf('lesson-11', 'integer');
   const runZ = createPageRun(q('lesson-11-zero'), pi.task);
@@ -267,10 +265,11 @@ test('確認問題は既存の判定・ヒント・正解を見るで解き、�
   }
   assert.equal(run.revealSolution(), true, '3回まちがえると正解を見られる');
   run.nextStep();
-  run.answer.probability = { mode: 'fraction', numerator: '25', denominator: '36', integer: '' };
+  // 反対の場合（2個とも奇数）の確率 1/4 → 求める確率 1 − 1/4 ＝ 3/4
+  run.answer.probability = { mode: 'fraction', numerator: '1', denominator: '4', integer: '' };
   assert.equal(run.check().isCorrect, true);
   run.nextStep();
-  run.answer.probability = { mode: 'fraction', numerator: '11', denominator: '36', integer: '' };
+  run.answer.probability = { mode: 'fraction', numerator: '3', denominator: '4', integer: '' };
   assert.equal(run.check().isCorrect, true);
   assert.equal(run.nextStep(), 'complete');
   recordPracticeResult(s, 'practice', 0, run.buildResult());
@@ -354,6 +353,15 @@ function satisfy(goal, run, flags) {
       setDiagonalCross(run.model, run.answer.table, true);
       break;
     case 'probability':
+      if (goal.from) {
+        // from の分数を入れてから「約分する」（LESSON 08：6/36 → 1/6）
+        run.answer.probability = reduceInput({
+          mode: 'fraction', numerator: String(goal.from.numerator), denominator: String(goal.from.denominator), integer: '',
+        });
+        flags.reduced = true;
+        flags.reducedFrom = { numerator: String(goal.from.numerator), denominator: String(goal.from.denominator) };
+        break;
+      }
       run.answer.probability = goal.value.integer !== undefined
         ? { mode: 'integer', numerator: '', denominator: '', integer: String(goal.value.integer) }
         : { mode: 'fraction', numerator: String(goal.value.numerator), denominator: String(goal.value.denominator), integer: '' };

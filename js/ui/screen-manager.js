@@ -2,6 +2,7 @@
  * 画面の切り替えと、モーダル（ダイアログ）の表示。
  */
 import { h, clearElement } from '../utils/helpers.js';
+import { sfx, soundManager } from '../audio/sound-manager.js';
 
 export class ScreenManager {
   constructor(root) {
@@ -15,6 +16,8 @@ export class ScreenManager {
    * 画面を表示する。render(container) が関数を返した場合、画面を離れるときに呼ぶ。
    */
   show(name, render) {
+    // 前の画面の演出の続き（予約した効果音）は取り消す
+    soundManager.cancelScheduled();
     this.closeAllModals();
     if (this.cleanup) {
       this.cleanup();
@@ -55,6 +58,8 @@ export class ScreenManager {
       document.removeEventListener('keydown', onKey, true);
       backdrop.remove();
       this.modals = this.modals.filter((m) => m.close !== close);
+      // Esc・背景のタップで閉じたときは閉じる音（ボタンで閉じたときは、そのボタンの音）
+      if (reason === 'escape' || reason === 'backdrop') sfx('cancel');
       onClose?.(reason);
       if (previousFocus && document.contains(previousFocus)) previousFocus.focus({ preventScroll: true });
     };
@@ -74,7 +79,7 @@ export class ScreenManager {
         class: `btn ${a.variant ? `btn--${a.variant}` : 'btn--secondary'}`,
         onClick: () => a.onClick?.(close),
         disabled: a.disabled,
-        dataset: a.id ? { action: a.id } : undefined,
+        dataset: { ...(a.id ? { action: a.id } : {}), ...(a.sfx ? { sfx: a.sfx } : {}) },
       }, a.label)))
       : null;
     const dialog = h('div', {
@@ -102,8 +107,11 @@ export class ScreenManager {
   }
 
   /** 確認ダイアログ。OKなら true */
+  /**
+   * okSfx：「はい」の効果音（初期値は決定の音。専用の音があるときはその ID、呼び出し側で鳴らすときは 'none'）
+   */
   confirm({
-    title, message, okLabel = 'OK', cancelLabel = 'キャンセル', danger = false,
+    title, message, okLabel = 'OK', cancelLabel = 'キャンセル', danger = false, okSfx = 'confirm',
   }) {
     return new Promise((resolve) => {
       let result = false;
@@ -112,11 +120,14 @@ export class ScreenManager {
         className: 'modal--confirm',
         body: h('p', { class: 'modal__message' }, message),
         actions: [
-          { label: cancelLabel, variant: 'secondary', id: 'cancel', onClick: (close) => close('cancel') },
+          {
+            label: cancelLabel, variant: 'secondary', id: 'cancel', sfx: 'cancel', onClick: (close) => close('cancel'),
+          },
           {
             label: okLabel,
             variant: danger ? 'danger' : 'primary',
             id: 'ok',
+            sfx: okSfx,
             onClick: (close) => {
               result = true;
               close('ok');

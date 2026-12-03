@@ -190,6 +190,7 @@ const PAGES = [
       '場合の数は、画面のテンキーで入力します（パソコンでは数字キーとEnterキーも使えます）。',
       'こまったら「ヒント」。まちがえても何度でも直せます。3回まちがえると「正解を見る」を選べます。',
       '結果画面の「間違えた問題に再挑戦」では、同じ問題にもう一度挑戦できます。',
+      '効果音は、画面右上の🔊ボタンでオン・オフできます。音量は「設定・データ管理」の「サウンド設定」で変えられます。',
     ],
   },
   // ---------------------------------------------------------------- 第5段階
@@ -249,11 +250,11 @@ export function openHelp(screens) {
     const actions = modal.element.querySelector('.modal__actions');
     actions.replaceChildren(
       h('button', {
-        type: 'button', class: 'btn btn--ghost help__close', onClick: () => modal.close(), dataset: { action: 'close-help' },
+        type: 'button', class: 'btn btn--ghost help__close', onClick: () => modal.close(), dataset: { action: 'close-help', sfx: 'cancel' },
       }, '閉じる'),
       h('div', { class: 'help__nav' },
         h('button', {
-          type: 'button', class: 'btn btn--secondary', disabled: page === 0, onClick: () => { page -= 1; render(); }, dataset: { action: 'prev' },
+          type: 'button', class: 'btn btn--secondary', disabled: page === 0, onClick: () => { page -= 1; render(); }, dataset: { action: 'prev', sfx: 'page' },
         }, '前へ'),
         h('span', { class: 'help__page-number', 'aria-live': 'polite' }, `${page + 1} / ${PAGES.length}`),
         h('button', {
@@ -261,7 +262,7 @@ export function openHelp(screens) {
           class: `btn ${isLast ? 'btn--secondary' : 'btn--primary'}`,
           disabled: isLast,
           onClick: () => { page += 1; render(); },
-          dataset: { action: 'next' },
+          dataset: { action: 'next', sfx: 'page' },
         }, '次へ')),
     );
     // 最後のページでは「閉じる」を強調する

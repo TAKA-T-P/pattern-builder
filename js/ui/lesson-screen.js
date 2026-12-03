@@ -11,6 +11,9 @@
  */
 import { h, clearElement } from '../utils/helpers.js';
 import { PlayScreen } from './play-screen.js';
+import { renderMathText as mt } from './fraction-view.js';
+import { sfx, soundManager } from '../audio/sound-manager.js';
+import { renderSoundToggle } from './sound-toggle.js';
 import { openExplanation } from './explanation-view.js';
 import { renderVisual } from '../lessons/lesson-visuals.js';
 import { applyGuide, clearGuide } from '../lessons/lesson-guide.js';
@@ -91,7 +94,8 @@ export class LessonScreen {
       h('div', { class: 'play-header__progress lesson-header__progress', 'aria-label': `${total}ページ中${index + 1}ページ目` },
         h('span', { class: 'play-header__count' }, h('strong', {}, String(index + 1)), ` / ${total}`),
         h('span', { class: 'progress', 'aria-hidden': 'true' },
-          h('span', { class: 'progress__bar', style: { width: `${((index + 1) / total) * 100}%` } }))));
+          h('span', { class: 'progress__bar', style: { width: `${((index + 1) / total) * 100}%` } }))),
+      renderSoundToggle('play-header__sound'));
   }
 
   async confirmQuit() {
@@ -111,22 +115,27 @@ export class LessonScreen {
       // 完了は一度だけ（保存の間に「レッスン完了」をもう一度押しても二重に終えない）
       if (this.finishing) return;
       this.finishing = true;
+      // 完了の音（LESSON CLEAR! / COMPLETE!）は完了画面で鳴らすので、ボタンの音は鳴らさない
+      soundManager.suppressClick();
       const outcome = finishSession(this.session, this.lesson);
       this.o.onFinish(outcome);
       return;
     }
     goNext(this.session, this.lesson);
+    sfx('page');
     this.render();
   }
 
   prev() {
     if (!goPrev(this.session)) return;
+    sfx('page');
     this.render();
   }
 
   /** 「もう一度やってみる」：このページ（と、状態を引き継ぐ後のページ）を最初の状態に戻す */
   redo() {
     resetPage(this.session, this.lesson, this.page.id);
+    sfx('reset');
     this.render();
   }
 
@@ -171,7 +180,7 @@ export class LessonScreen {
       h('h1', { class: 'lesson-content__title', 'data-autofocus': '' }, page.title));
     if (page.type === 'intro') content.append(...this.introBody(page));
     else if (page.type === 'summary') content.append(...this.summaryBody(page));
-    else content.append(...(page.text ?? []).map((t) => h('p', { class: 'lesson-text' }, t)));
+    else content.append(...(page.text ?? []).map((t) => h('p', { class: 'lesson-text' }, mt(t))));
     if (page.visual) {
       const frameCount = this.mountVisual(page, visualBox, caption, state);
       if (frameCount > 1 || page.visual.type === 'tree-table') content.append(caption);
@@ -183,18 +192,17 @@ export class LessonScreen {
 
   introBody(page) {
     return [
-      ...(page.text ?? []).map((t) => h('p', { class: 'lesson-text lesson-text--lead' }, t)),
+      ...(page.text ?? []).map((t) => h('p', { class: 'lesson-text lesson-text--lead' }, mt(t))),
       h('div', { class: 'lesson-goals' },
         h('div', { class: 'lesson-goals__title' }, '🎯 このレッスンの目標'),
-        h('ul', { class: 'lesson-goals__list' }, this.lesson.objectives.map((x) => h('li', {}, x)))),
-      h('p', { class: 'lesson-meta' }, `学習時間の目安：約${this.lesson.estimatedMinutes}分（時間の制限はないよ）`),
+        h('ul', { class: 'lesson-goals__list' }, this.lesson.objectives.map((x) => h('li', {}, mt(x))))),
     ];
   }
 
   summaryBody(page) {
     return [
-      page.lead ? h('p', { class: 'lesson-text' }, page.lead) : null,
-      h('ol', { class: 'lesson-points' }, page.points.map((x, i) => h('li', { class: 'lesson-points__item lv-pop', style: { animationDelay: `${i * 80}ms` } }, x))),
+      page.lead ? h('p', { class: 'lesson-text' }, mt(page.lead)) : null,
+      h('ol', { class: 'lesson-points' }, page.points.map((x, i) => h('li', { class: 'lesson-points__item lv-pop', style: { animationDelay: `${i * 80}ms` } }, mt(x)))),
     ].filter(Boolean);
   }
 
@@ -219,8 +227,10 @@ export class LessonScreen {
     const setFrame = (i) => {
       state.frame = i;
       visual.setFrame(i);
-      caption.textContent = visual.frameCaption?.(i) ?? frames[i]?.caption ?? '';
-      caption.hidden = !caption.textContent;
+      const captionText = visual.frameCaption?.(i) ?? frames[i]?.caption ?? '';
+      // 説明文の中の分数は縦型で表示する
+      caption.replaceChildren(...[mt(captionText)].flat());
+      caption.hidden = !captionText;
       const last = i >= visual.frameCount - 1;
       if (last) markPageComplete(this.session, page.id);
       clearElement(controls);
@@ -229,9 +239,9 @@ export class LessonScreen {
         controls.append(...[
           h('span', { class: 'lesson-frames__count', 'aria-label': `${visual.frameCount}段階中${i + 1}段階目` }, `${i + 1} / ${visual.frameCount}`),
           last
-            ? h('button', { type: 'button', class: 'btn btn--small btn--secondary', dataset: { action: 'frame-replay' }, onClick: () => setFrame(0) }, '↺ もう一度見る')
-            : h('button', { type: 'button', class: 'btn btn--small btn--primary', dataset: { action: 'frame-next' }, onClick: () => setFrame(i + 1) }, '▶ 次を表示'),
-          last ? null : h('button', { type: 'button', class: 'btn btn--small btn--ghost', dataset: { action: 'frame-last' }, onClick: () => setFrame(visual.frameCount - 1) }, '⏭ 最後まで表示'),
+            ? h('button', { type: 'button', class: 'btn btn--small btn--secondary', dataset: { action: 'frame-replay', sfx: 'undo' }, onClick: () => setFrame(0) }, '↺ もう一度見る')
+            : h('button', { type: 'button', class: 'btn btn--small btn--primary', dataset: { action: 'frame-next', sfx: 'page' }, onClick: () => setFrame(i + 1) }, '▶ 次を表示'),
+          last ? null : h('button', { type: 'button', class: 'btn btn--small btn--ghost', dataset: { action: 'frame-last', sfx: 'confirm' }, onClick: () => setFrame(visual.frameCount - 1) }, '⏭ 最後まで表示'),
         ].filter(Boolean));
       }
       this.updateNext();
@@ -257,11 +267,11 @@ export class LessonScreen {
         const isPredict = q.mode === 'predict';
         const feedback = chosen === undefined ? null
           : (chosen === q.answer
-            ? h('p', { class: 'lesson-choice__feedback is-correct', role: 'status' }, `${isPredict ? '' : '⭕ '}${q.correct}`)
-            : h('p', { class: `lesson-choice__feedback ${isPredict ? 'is-predict' : 'is-wrong'}`, role: 'status' }, q.wrong?.[chosen] ?? 'もう一度考えてみよう。'));
+            ? h('p', { class: 'lesson-choice__feedback is-correct', role: 'status' }, mt(`${isPredict ? '' : '⭕ '}${q.correct}`))
+            : h('p', { class: `lesson-choice__feedback ${isPredict ? 'is-predict' : 'is-wrong'}`, role: 'status' }, mt(q.wrong?.[chosen] ?? 'もう一度考えてみよう。')));
         box.append(h('section', { class: 'lesson-choice__q', dataset: { choiceQuestion: q.id } },
           page.questions.length > 1 ? h('div', { class: 'lesson-choice__num' }, `Q${qi + 1}`) : null,
-          h('p', { class: 'lesson-choice__prompt' }, q.prompt),
+          h('p', { class: 'lesson-choice__prompt' }, mt(q.prompt)),
           h('div', { class: 'lesson-choice__options', role: 'radiogroup', 'aria-label': q.prompt }, q.options.map((opt) => h('button', {
             type: 'button',
             role: 'radio',
@@ -274,12 +284,16 @@ export class LessonScreen {
             onClick: () => {
               state.answers[q.id] = opt.id;
               if (isPredict || opt.id === q.answer) state.solved[q.id] = true;
+              // 予想の問い（どれを選んでも進める）は正解・不正解の音を使わない
+              if (isPredict) sfx('select');
+              else sfx(opt.id === q.answer ? 'stepCorrect' : 'incorrect');
               if (page.questions.every((x) => state.solved[x.id])) markPageComplete(this.session, page.id);
               draw();
               this.updateNext();
               box.querySelector(`[data-choice-question="${q.id}"] .lesson-choice__feedback`)?.scrollIntoView?.({ block: 'nearest' });
             },
-          }, opt.label))),
+            'aria-label': opt.label.replace(/(\d+)\/(\d+)/g, '$2分の$1'),
+          }, mt(opt.label)))),
           feedback));
       });
     };
@@ -318,7 +332,11 @@ export class LessonScreen {
       leadingActions: (play, btn) => this.leadingButtons(play, btn, page),
       beforeAction: (event, play) => (state.done ? { ok: false, message: 'このページはできたよ。「次へ」で進もう。' } : checkAction(event, task, this.goalContext(play, page))),
       afterAction: (event, play) => {
-        if (event.type === 'reduce') state.flags.reduced = true;
+        if (event.type === 'reduce') {
+          state.flags.reduced = true;
+          // 約分する前の分数（LESSON 08：6/36 を入れてから約分したか）
+          state.flags.reducedFrom = event.from ?? null;
+        }
         return announceAction(event, task, this.goalContext(play, page));
       },
       onCheck: (result) => {
@@ -375,6 +393,8 @@ export class LessonScreen {
     if (scope === 'all' && !state.done && allGoalsMet(page.task.goals, ctx)) {
       state.done = true;
       markPageComplete(this.session, page.id);
+      // 操作体験の目標達成：直前の枝の追加などの音より優先する（答え合わせの正解音をすでに鳴らしたときは重ねない）
+      if (!soundManager.playedWithin(['stepCorrect', 'questionCorrect'], 400)) sfx('stepCorrect', { exclusive: true });
       play.run.locked = true;
       play.ui.notice = null;
       // 描画の途中なので、描き終わってから「できたね」と「次へ」を表示し直す
@@ -423,7 +443,7 @@ export class LessonScreen {
         if (!run.isComplete) return null;
         if (index < page.questions.length - 1) {
           return {
-            label: '次の問題へ', action: 'lesson-next-practice', onClick: () => { state.index += 1; this.render(); },
+            label: '次の問題へ', action: 'lesson-next-practice', onClick: () => { state.index += 1; sfx('page'); this.render(); },
           };
         }
         return { label: '次へ', action: 'lesson-next', onClick: () => this.next() };
@@ -434,6 +454,7 @@ export class LessonScreen {
           onClick: () => {
             if (state.index > 0) {
               state.index -= 1;
+              sfx('page');
               this.render();
             } else this.prev();
           },

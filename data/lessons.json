@@ -608,32 +608,11 @@
         },
         {
           "id": "input-636", "type": "guided-action", "title": "確率を分数で入力しよう",
-          "text": ["分子は条件に合う場合の数、分母はすべての場合の数だったね。"],
+          "text": ["分子は条件に合う場合の数、分母はすべての場合の数だったね。分数を入れたら、「約分する」ボタンで約分しよう。"],
           "task": {
             "question": "lesson-08-sum7", "from": "select7", "startStep": 1,
             "goals": [
-              { "type": "probability", "value": { "numerator": 6, "denominator": 36 }, "instruction": "分子に条件に合う場合の数「6」、分母にすべての場合の数「36」を入れよう。" },
-              { "type": "pad-closed", "instruction": "入れられたら「決定」を押そう。" },
-              { "type": "soft-check", "instruction": "「答え合わせ」を押してみよう。" }
-            ],
-            "doneMessage": "確率の値は合っているね。でも、6/36はもっと簡単な分数にできるよ。"
-          }
-        },
-        {
-          "id": "reduce", "type": "demonstration", "title": "約分する意味",
-          "text": ["6/36と1/6をくらべてみよう。"],
-          "visual": { "type": "expression", "frames": [
-            { "parts": [{ "numerator": 6, "denominator": 36 }, "＝", { "numerator": 1, "denominator": 6 }], "caption": "6/36と1/6は同じ大きさの分数だよ。" },
-            { "parts": [{ "numerator": 6, "denominator": 36 }, "→ 分子と分母を6で割る →", { "numerator": 1, "denominator": 6 }], "caption": "分子と分母を同じ数で割ると、分数の大きさを変えずに簡単な形にできるね。これを「約分」というよ。" }
-          ] }
-        },
-        {
-          "id": "reduce-op", "type": "guided-action", "title": "「約分する」を使おう",
-          "text": ["入力した6/36を、「約分する」ボタンで約分してみよう。"],
-          "task": {
-            "question": "lesson-08-sum7", "from": "input-636", "startStep": 1,
-            "goals": [
-              { "type": "reduced", "instruction": "「約分する」を押してみよう。" },
+              { "type": "probability", "from": { "numerator": 6, "denominator": 36 }, "value": { "numerator": 1, "denominator": 6 }, "instruction": "分子に条件に合う場合の数「6」、分母にすべての場合の数「36」を入れて、約分ボタンを押そう。" },
               { "type": "pad-closed", "instruction": "1/6になったね。「決定」を押そう。" },
               { "type": "step-resolved", "instruction": "「答え合わせ」を押そう。" }
             ],
@@ -1070,7 +1049,7 @@
             "doneMessage": "少なくとも1回は表が出る確率は7/8。直接数えた 7/8 と同じだね！"
           }
         },
-        { "id": "practice", "type": "practice", "title": "確認問題", "text": ["大小2個のサイコロで、少なくとも一方が6になる確率を、反対の場合を使って求めよう。"], "questions": ["lesson-12-practice"] },
+        { "id": "practice", "type": "practice", "title": "確認問題", "text": ["大小2個のサイコロで、少なくとも一方の目が偶数になる確率を、反対の場合を使って求めよう。"], "questions": ["lesson-12-practice"] },
         {
           "id": "summary", "type": "summary", "title": "まとめ",
           "points": [

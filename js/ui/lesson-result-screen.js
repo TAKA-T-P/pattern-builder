@@ -6,6 +6,7 @@
  * 「もう一度レッスン」「レッスン一覧へ」を表示する。正解率・プレイ時間などの詳しい成績は表示しない。
  */
 import { h } from '../utils/helpers.js';
+import { renderMathText } from './fraction-view.js';
 import { lessonCode } from './lesson-screen.js';
 
 export function renderLessonResultScreen(container, {
@@ -23,8 +24,8 @@ export function renderLessonResultScreen(container, {
     h('p', { class: 'lesson-result__name' }, h('span', { class: 'lesson-result__code' }, lessonCode(lesson)), lesson.title),
     h('section', { class: 'lesson-result__card' },
       h('h2', { class: 'lesson-result__heading' }, '📝 学習のまとめ'),
-      summaryPage?.lead ? h('p', { class: 'lesson-result__lead' }, summaryPage.lead) : null,
-      h('ul', { class: 'lesson-result__points' }, (summaryPage?.points ?? []).map((p) => h('li', {}, p)))),
+      summaryPage?.lead ? h('p', { class: 'lesson-result__lead' }, renderMathText(summaryPage.lead)) : null,
+      h('ul', { class: 'lesson-result__points' }, (summaryPage?.points ?? []).map((p) => h('li', {}, renderMathText(p))))),
     h('div', { class: 'lesson-result__facts' },
       h('p', { class: `lesson-result__practice${cleared ? ' is-cleared' : ''}`, dataset: { practiceResult: cleared ? 'cleared' : 'completed' } }, practiceText),
       h('p', { class: 'lesson-result__status', dataset: { clearStatus: '' } }, `クリア状況 ${summary.cleared} / ${summary.total}`),

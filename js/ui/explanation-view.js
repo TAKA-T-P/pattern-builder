@@ -182,6 +182,8 @@ export function openExplanation(screens, question) {
     body,
     headerContent: body.zoomBar ?? null,
     actionsInHeader: true,
-    actions: [{ label: 'とじる', variant: 'primary', onClick: (close) => close() }],
+    actions: [{
+      label: 'とじる', variant: 'primary', sfx: 'cancel', onClick: (close) => close(),
+    }],
   });
 }

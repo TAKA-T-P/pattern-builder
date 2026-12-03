@@ -44,7 +44,8 @@ test('指示書のページ構成（ページ数・種類の順）', () => {
     'lesson-05': ['intro', 'explain', 'demonstration', 'explain', 'guided-action', 'interactive-task', 'choice', 'practice', 'summary'],
     'lesson-06': ['intro', 'explain', 'choice', 'interactive-task', 'demonstration', 'guided-action', 'practice', 'summary'],
     'lesson-07': ['intro', 'explain', 'demonstration', 'guided-action', 'demonstration', 'guided-action', 'practice', 'summary'],
-    'lesson-08': ['intro', 'explain', 'interactive-task', 'guided-action', 'demonstration', 'guided-action', 'practice', 'summary'],
+    // Ver. 0.5.1：6/36 を入れて「約分する」で 1/6 にする1ページにまとめた（約分の説明・「約分が足りない」の答え合わせは削除）
+    'lesson-08': ['intro', 'explain', 'interactive-task', 'guided-action', 'practice', 'summary'],
     'lesson-09': ['intro', 'choice', 'demonstration', 'guided-action', 'interactive-task', 'demonstration', 'practice', 'summary'],
     'lesson-10': ['intro', 'demonstration', 'guided-action', 'demonstration', 'guided-action', 'explain', 'choice', 'practice', 'summary'],
     'lesson-11': ['intro', 'explain', 'guided-action', 'guided-action', 'interactive-task', 'choice', 'practice', 'summary'],
@@ -178,7 +179,8 @@ test('指示書 18-2：確率の期待値（独立した計算と、レッスン
     ['lesson-11-practice-one', 36, D.flatMap((a) => D.map((b) => a + b)).filter((s) => s <= 12).length, [1, 1]],
     ['lesson-12-direct', 8, perms(['H', 'T'], 3, true).filter((p) => p.includes('H')).length, [7, 8]],
     ['lesson-12-coin', 8, perms(['H', 'T'], 3, true).filter((p) => p.includes('H')).length, [7, 8]],
-    ['lesson-12-practice', 36, D.flatMap((a) => D.map((b) => [a, b])).filter(([a, b]) => a === 6 || b === 6).length, [11, 36]],
+    // Ver. 0.5.1：少なくとも一方の目が偶数（反対の場合：2個とも奇数 9通り → 1/4、求める確率 3/4）
+    ['lesson-12-practice', 36, D.flatMap((a) => D.map((b) => [a, b])).filter(([a, b]) => a % 2 === 0 || b % 2 === 0).length, [3, 4]],
   ];
   for (const [id, total, target, [n, d]] of cases) {
     const q = byId(id);
@@ -187,9 +189,10 @@ test('指示書 18-2：確率の期待値（独立した計算と、レッスン
     assert.deepEqual(frac(target, total), { numerator: n, denominator: d }, `${id} 独立した確率`);
     assert.deepEqual(q.correctProbability, { numerator: n, denominator: d }, `${id} 問題データの確率`);
   }
-  // 反対の場合：1 − 1/8 ＝ 7/8、1 − 25/36 ＝ 11/36
+  // 反対の場合：1 − 1/8 ＝ 7/8、1 − 9/36（＝1/4） ＝ 3/4
   assert.equal(byId('lesson-12-coin').complementCount, 1);
-  assert.equal(byId('lesson-12-practice').complementCount, 25);
+  assert.equal(byId('lesson-12-practice').complementCount, D.flatMap((a) => D.map((b) => a % 2 === 1 && b % 2 === 1)).filter(Boolean).length);
+  assert.equal(byId('lesson-12-practice').complementCount, 9);
 });
 
 test('おすすめのトレーニング設定は、既存の出題管理で出題できる（指示書 11-2）', async () => {

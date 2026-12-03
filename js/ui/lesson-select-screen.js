@@ -41,7 +41,7 @@ export function renderLessonSelectScreen(container, {
   container.append(h('div', { class: 'lessons' },
     h('header', { class: 'topbar' },
       h('button', {
-        type: 'button', class: 'btn btn--ghost btn--icon topbar__back', onClick: onBack, 'aria-label': 'タイトルへ戻る', dataset: { action: 'back' },
+        type: 'button', class: 'btn btn--ghost btn--icon topbar__back', onClick: onBack, 'aria-label': 'タイトルへ戻る', dataset: { action: 'back', sfx: 'cancel' },
       }, '‹ もどる'),
       h('h1', { class: 'topbar__title' }, '📘 レッスン'),
       h('span', { class: 'topbar__spacer' })),

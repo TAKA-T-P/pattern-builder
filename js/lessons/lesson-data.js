@@ -145,6 +145,9 @@ function validateTask(page, before, questionsById, perr) {
     if (goal.type === 'probability' && !(goal.value && (goal.value.integer !== undefined || (goal.value.numerator !== undefined && goal.value.denominator > 0)))) {
       perr('probability の value が不正です');
     }
+    if (goal.type === 'probability' && goal.from !== undefined && !(goal.from.numerator !== undefined && goal.from.denominator > 0)) {
+      perr('probability の from が不正です');
+    }
     if (['probability', 'mode', 'reduced', 'soft-check'].includes(goal.type)) {
       const steps = question.steps.slice(startStep).map((s) => s.type);
       if (!steps.includes(STEP_TYPES.CALCULATE_PROBABILITY) && !steps.includes(STEP_TYPES.CALCULATE_COMPLEMENT)) perr(`${goal.type} には確率のステップが必要です`);

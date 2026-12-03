@@ -1,0 +1,53 @@
+/* 効果音（Ver. 0.5.1）：クイックミュートのボタンとサウンド設定 */
+
+/* ---------------------------------------------------------------- クイックミュート（🔊／🔇） */
+.sound-toggle {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 4px;
+  font-size: 1.15rem;
+  line-height: 1;
+}
+.sound-toggle.is-off { opacity: 0.75; }
+
+/* プレイ・レッスンのヘッダー：右端（？の左）に1列足す。作業エリアの高さは変えない */
+.play-header { grid-template-columns: auto minmax(0, 1fr) auto auto auto auto; }
+.lesson-header { grid-template-columns: auto minmax(0, 1fr) auto auto auto; }
+.play-header__sound { font-size: 1.05rem; }
+
+/* タイトル画面：右上の隅 */
+.title { position: relative; }
+.title__sound {
+  position: absolute;
+  top: calc(8px + var(--safe-top));
+  right: calc(8px + var(--safe-right));
+  z-index: 2;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+}
+
+/* ---------------------------------------------------------------- サウンド設定 */
+.set-sound { display: flex; flex-direction: column; gap: 10px; }
+.set-sound__row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.set-sound__label { min-width: 3.5em; font-weight: 800; color: var(--color-heading); }
+.set-sound__toggle { min-width: 104px; }
+.set-sound__volume { display: flex; align-items: center; gap: 10px; flex: 1 1 200px; min-width: 0; }
+.set-sound__slider { flex: 1 1 auto; min-width: 0; min-height: 44px; accent-color: var(--color-primary); }
+.set-sound__value { min-width: 3.2em; text-align: right; font: 800 1rem var(--font-number); color: var(--color-primary-dark); }
+.set-sound__preview { display: flex; align-items: center; gap: 8px; flex: 1 1 220px; flex-wrap: wrap; }
+.set-sound__select {
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+}
+
+/* スマートフォン：ヘッダーのボタンを小さく（ボタン数が増えても1行に収める） */
+@media (max-width: 599px) and (orientation: portrait), (max-height: 500px) and (orientation: landscape) {
+  .play .play-header .sound-toggle { min-width: 36px; min-height: 36px; padding: 2px; font-size: 1rem; }
+  .title__sound { min-width: 40px; min-height: 40px; }
+}

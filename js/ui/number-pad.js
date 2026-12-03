@@ -50,7 +50,7 @@ export function renderNumberPad(p) {
     onClick: p.confirm.onClick,
   }, p.confirm.label) : null);
 
-  return h('div', { class: ['numpad', p.compact ? 'numpad--compact' : ''].join(' '), role: 'group', 'aria-label': p.label ?? 'テンキー' },
+  return h('div', { class: ['numpad', p.compact ? 'numpad--compact' : ''].join(' '), role: 'group', 'aria-label': p.label ?? 'テンキー', dataset: { sfxDefault: 'none' } },
     display,
     h('div', { class: 'numpad__keys' }, keys.map((key) => h('button', {
       type: 'button',

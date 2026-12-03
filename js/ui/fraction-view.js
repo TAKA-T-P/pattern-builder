@@ -36,6 +36,25 @@ export function renderExpression(parts, o = {}) {
   )));
 }
 
+const INLINE_FRACTION = /(\d+)\/(\d+)/g;
+
+/**
+ * 文章の中の「1/3」のような分数を、縦型の分数（分子・横線・分母）にして返す（レッスンの説明文などで使う）。
+ * 文字列と要素の配列を返すので、h() の子にそのまま渡せる。分数がない文章はそのまま。
+ */
+export function renderMathText(text, o = {}) {
+  if (typeof text !== 'string' || !text.includes('/')) return text;
+  const out = [];
+  let last = 0;
+  for (const m of text.matchAll(INLINE_FRACTION)) {
+    if (m.index > last) out.push(text.slice(last, m.index));
+    out.push(renderFraction({ numerator: m[1], denominator: m[2] }, { size: o.size ?? 'inline' }));
+    last = m.index + m[0].length;
+  }
+  if (last < text.length) out.push(text.slice(last));
+  return out;
+}
+
 /** 生徒の入力（分数・整数）を表示する */
 export function renderProbabilityInput(input, o = {}) {
   if (input.mode === 'integer') return h('span', { class: `frac-int frac--${o.size ?? 'md'}` }, input.integer === '' ? '?' : input.integer);

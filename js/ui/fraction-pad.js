@@ -76,7 +76,8 @@ export function renderFractionPad(p) {
         box('denominator', input.denominator, p.labels?.denominator)));
 
   const other = field === 'numerator' ? 'denominator' : 'numerator';
-  return h('div', { class: 'fpad', role: 'group', 'aria-label': '確率の入力' },
+  // 効果音は入力が受け付けられたときに play-screen.js で鳴らす（ボタンの汎用の音は鳴らさない）
+  return h('div', { class: 'fpad', role: 'group', 'aria-label': '確率の入力', dataset: { sfxDefault: 'none' } },
     h('div', { class: 'fpad__top' },
       h('div', { class: 'fpad__modes', role: 'group', 'aria-label': '入力のしかた' },
         ['fraction', 'integer'].map((mode) => h('button', {

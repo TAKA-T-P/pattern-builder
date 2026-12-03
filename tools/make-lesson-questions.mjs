@@ -389,7 +389,7 @@ const specs = [
     cond: { text: '出る目の和が12以下になる', condition: v('sum', 'lessThanOrEqual', 12), hint1: '和がいちばん大きくなるのは、6と6のときだね。', hint2: 'どのマスの和も12以下だね。' },
   })],
 
-  // LESSON 12 反対の場合を考えよう！（コイン3回：少なくとも1回表 → 7/8、大小2個：少なくとも一方が6 → 11/36）
+  // LESSON 12 反対の場合を考えよう！（コイン3回：少なくとも1回表 → 7/8、大小2個：少なくとも一方の目が偶数 → 3/4）
   ['lesson-12-direct', 'coin', 'coin-at-least', (rng) => coinQuestion({
     type: 'tree', difficulty: 2, rng, learningContent: P, n: 3, setupOverride: coin3,
     cond: { text: '少なくとも1回は表が出る', condition: count('H', 'greaterThanOrEqual', 1), hint1: '表が1回・2回・3回出る結果は、どれも条件に合うよ。', hint2: '表が1回も出ない結果だけが、条件に合わないね。' },
@@ -401,8 +401,9 @@ const specs = [
   })],
   ['lesson-12-practice', 'complement', 'complement-dice', (rng) => diceTable({
     difficulty: 2, rng, cellOperation: 'tuple',
-    cond: { text: '少なくとも一方のサイコロで6の目が出る', condition: v('max', 'equal', 6), hint1: '', hint2: '' },
-    complement: { condition: v('max', 'lessThanOrEqual', 5), text: '2個とも6以外の目が出る', hint: '6の行と6の列を除いたマスだね。' },
+    // 少なくとも一方の目が偶数 ⇔ 2つの目の積が偶数。反対の場合は、2個とも奇数（積が奇数）
+    cond: { text: '少なくとも一方の目が偶数になる', condition: v('product', 'isEven'), hint1: '', hint2: '' },
+    complement: { condition: v('product', 'isOdd'), text: '2個とも奇数の目が出る', hint: '大きいサイコロも小さいサイコロも、1・3・5のどれかが出るマスだね。' },
   })],
 ];
 

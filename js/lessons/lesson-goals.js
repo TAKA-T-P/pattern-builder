@@ -10,7 +10,8 @@
  *   cells-selected    … 指定したマス（[行の値, 列の値]）がすべて選ばれている
  *   one-of            … 2つのマス（ABとBAなど）のどちらか一方だけが選ばれている
  *   diagonal          … 「対角線に×」を付けた
- *   probability       … 確率の入力が指定した分数（または整数）になっている
+ *   probability       … 確率の入力が指定した分数（または整数）になっている。from があるときは、from の分数を入れて
+ *                       「約分する」で value にした（例：6/36 → 1/6）
  *   mode              … 確率の入力のしかた（分数・整数）
  *   reduced           … 「約分する」を押して約分した
  *   pad-closed        … 入力パネルを「決定」で閉じた
@@ -148,6 +149,12 @@ export function evaluateGoal(goal, ctx) {
     case 'diagonal':
       return Boolean(run.answer.table?.diagonalCrossed);
     case 'probability':
+      if (goal.from) {
+        // from の分数を入れてから「約分する」で value にしたか
+        const f = ctx.flags?.reducedFrom;
+        return inputEquals(run.answer.probability, goal.value) && Boolean(f)
+          && String(f.numerator) === String(goal.from.numerator) && String(f.denominator) === String(goal.from.denominator);
+      }
       return inputEquals(run.answer.probability, goal.value);
     case 'mode':
       return run.answer.probability.mode === goal.mode;
@@ -244,8 +251,11 @@ export function goalTargets(goal, ctx) {
       if (goal.value.integer !== undefined) {
         return input.mode === 'integer' ? [] : [{ kind: 'fraction-mode', mode: 'integer' }];
       }
+      // from があるとき：まず from の分数を入れ、入れたら「約分する」
+      const target = goal.from ?? goal.value;
       if (input.mode !== 'fraction') return [{ kind: 'fraction-mode', mode: 'fraction' }];
-      if (input.numerator !== String(goal.value.numerator)) return [{ kind: 'fraction-field', field: 'numerator' }];
+      if (goal.from && inputEquals(input, goal.from)) return [{ kind: 'action', action: 'fraction-reduce' }];
+      if (input.numerator !== String(target.numerator)) return [{ kind: 'fraction-field', field: 'numerator' }];
       return [{ kind: 'fraction-field', field: 'denominator' }];
     }
     case 'mode':

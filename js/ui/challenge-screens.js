@@ -36,14 +36,15 @@ export function renderChallengeSetup(container, o) {
       type: 'button',
       class: 'btn btn--primary btn--large btn--wide setup__start',
       disabled: !ok || Boolean(o.busyMessage),
-      dataset: { action: 'challenge-start' },
+      // 開始の音は、問題を用意できてチャレンジを始めるとき（app.js）に鳴らす
+      dataset: { action: 'challenge-start', sfx: 'none' },
       onClick: () => o.onStart({ ...state }),
     }, ok ? '🏆 チャレンジ開始！（5問）' : '出題できる問題が足りません');
     root.append(
       h('div', { class: 'setup__top' },
         h('header', { class: 'topbar' },
           h('button', {
-            type: 'button', class: 'btn btn--ghost btn--icon topbar__back', onClick: o.onBack, 'aria-label': 'タイトルへ戻る', dataset: { action: 'back' },
+            type: 'button', class: 'btn btn--ghost btn--icon topbar__back', onClick: o.onBack, 'aria-label': 'タイトルへ戻る', dataset: { action: 'back', sfx: 'cancel' },
           }, '‹ もどる'),
           h('h1', { class: 'topbar__title' }, '🏆 パーフェクトチャレンジ'),
           h('span', { class: 'topbar__spacer' })),
@@ -65,7 +66,7 @@ export function renderChallengeSetup(container, o) {
             type: 'button',
             class: ['option', state.difficulty === d.id ? 'is-selected' : ''].join(' '),
             'aria-pressed': String(state.difficulty === d.id),
-            dataset: { group: 'difficulty', value: String(d.id) },
+            dataset: { group: 'difficulty', value: String(d.id), sfx: 'select' },
             onClick: () => { state.difficulty = d.id; o.onChange?.({ ...state }); render(); },
           }, h('span', { class: 'option__stars', 'aria-hidden': 'true' }, d.stars), h('span', { class: 'option__title' }, d.label))))),
         h('section', { class: 'setup__group', 'aria-labelledby': 'ch-course' },
@@ -79,7 +80,7 @@ export function renderChallengeSetup(container, o) {
               role: 'radio',
               class: ['ch-course', state.courseId === c.id ? 'is-selected' : '', available ? '' : 'is-unavailable'].join(' '),
               'aria-checked': String(state.courseId === c.id),
-              dataset: { course: c.id },
+              dataset: { course: c.id, sfx: 'select' },
               onClick: () => { state.courseId = c.id; o.onChange?.({ ...state }); render(); },
             },
             h('span', { class: 'ch-course__icon', 'aria-hidden': 'true' }, c.icon),
