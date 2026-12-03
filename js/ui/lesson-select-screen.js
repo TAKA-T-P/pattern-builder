@@ -25,7 +25,7 @@ export function renderLessonSelectScreen(container, {
       type: 'button',
       class: `lesson-card is-${status}`,
       dataset: { lesson: lesson.id, status },
-      'aria-label': `${lessonCode(lesson)} ${lesson.title}（${lesson.summary}・約${lesson.estimatedMinutes}分・${LESSON_STATUS_LABELS[status]}）`,
+      'aria-label': `${lessonCode(lesson)} ${lesson.title}（${lesson.summary}・${LESSON_STATUS_LABELS[status]}）`,
       onClick: () => onStart(lesson.id),
     },
     h('span', { class: 'lesson-card__icon', 'aria-hidden': 'true' }, lesson.icon ?? '📘'),
@@ -33,7 +33,7 @@ export function renderLessonSelectScreen(container, {
       h('span', { class: 'lesson-card__code' }, lessonCode(lesson)),
       h('span', { class: 'lesson-card__title' }, lesson.title),
       h('span', { class: 'lesson-card__summary' }, lesson.summary),
-      h('span', { class: 'lesson-card__time' }, `⏱ 約${lesson.estimatedMinutes}分`)),
+    ),
     h('span', { class: `lesson-card__status is-${status}`, 'aria-hidden': 'true' },
       status === 'cleared' ? '✓' : status === 'completed' ? '済' : ''));
   };

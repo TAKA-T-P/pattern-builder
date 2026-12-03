@@ -857,7 +857,7 @@ export class PlayScreen {
           this.run.answer.probability = reduceInput(before);
           // 約分が実際に成立したとき（分数が変わったとき）だけ。正解かどうかには関係しない
           if (JSON.stringify(before) !== JSON.stringify(this.run.answer.probability)) sfx('reduce');
-          this.lessonNotify({ type: 'reduce', from: { numerator: before.numerator, denominator: before.denominator } });
+          this.lessonNotify({ type: 'reduce' });
           this.render();
         },
       })),

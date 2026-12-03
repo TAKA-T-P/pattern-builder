@@ -27,7 +27,7 @@ import { TableView } from '../builders/table-renderer.js';
 import { buildTableModel, createTableState, findCellKeyByValues } from '../builders/table-builder.js';
 import { createTreeFromOutcomes, getNodePath, traverse, addNode } from '../builders/tree-builder.js';
 import { renderExperiment } from '../ui/experiment-view.js';
-import { renderExpression, renderFraction } from '../ui/fraction-view.js';
+import { renderExpression, renderFraction, renderMathText } from '../ui/fraction-view.js';
 import { h, s as svg, clearElement } from '../utils/helpers.js';
 import { findAllNodesByPath, findNodeByPath, goalPaths } from './lesson-goals.js';
 import { sfx } from '../audio/sound-manager.js';
@@ -388,9 +388,21 @@ function numberLineVisual(visual) {
   visual.marks.forEach((m, i) => {
     const g = svg('g', { class: 'lv-line__mark lv-new', style: `animation-delay:${i * 90}ms` });
     g.append(svg('line', { x1: x(m.value), y1: 38, x2: x(m.value), y2: 62 }));
-    const t = svg('text', { class: 'lv-line__label', x: x(m.value), y: 30, 'text-anchor': 'middle' });
-    t.textContent = m.label;
-    g.append(t);
+    const frac = /^(\d+)\/(\d+)$/.exec(m.label);
+    if (frac) {
+      // 分数の目盛りは縦型（分子・横線・分母）で書く
+      const cx = x(m.value);
+      const num = svg('text', { class: 'lv-line__label lv-line__label--frac', x: cx, y: 13, 'text-anchor': 'middle' });
+      num.textContent = frac[1];
+      const den = svg('text', { class: 'lv-line__label lv-line__label--frac', x: cx, y: 31, 'text-anchor': 'middle' });
+      den.textContent = frac[2];
+      const w = Math.max(frac[1].length, frac[2].length) * 7 + 6;
+      g.append(num, svg('line', { class: 'lv-line__frac-bar', x1: cx - w / 2, y1: 18, x2: cx + w / 2, y2: 18 }), den);
+    } else {
+      const t = svg('text', { class: 'lv-line__label', x: x(m.value), y: 30, 'text-anchor': 'middle' });
+      t.textContent = m.label;
+      g.append(t);
+    }
     el.append(g);
   });
   const t1 = svg('text', { class: 'lv-line__hint', x: pad, y: 84 });
@@ -398,7 +410,7 @@ function numberLineVisual(visual) {
   const t2 = svg('text', { class: 'lv-line__hint', x: W - pad, y: 84, 'text-anchor': 'end' });
   t2.textContent = '起こりやすい →';
   el.append(t1, t2);
-  const legend = h('ul', { class: 'lv-line__legend' }, visual.marks.filter((m) => m.note).map((m) => h('li', {}, h('strong', {}, m.label), `：${m.note}`)));
+  const legend = h('ul', { class: 'lv-line__legend' }, visual.marks.filter((m) => m.note).map((m) => h('li', {}, h('strong', {}, renderMathText(m.label)), `：${m.note}`)));
   return { el: h('div', { class: 'lv-linebox' }, el, legend), frameCount: 1, setFrame() {} };
 }
 

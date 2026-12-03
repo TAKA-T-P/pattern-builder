@@ -208,10 +208,15 @@ export function lessonScenarios(h) {
     const tag = `${label} p${s.pageIndex + 1}(${s.pageId})`;
     // Ver. 0.5.1：説明文の中の分数は縦型（「1/3」のような書き方を残さない）。学習時間の目安は表示しない
     const inline = await page.evaluate(() => [...document.querySelectorAll(
-      '.lesson-text, .lesson-caption, .lesson-choice, .instruction--guide, .qcard__lesson-text, .lesson-points, .lesson-goals',
+      '.lesson-text, .lesson-caption, .lesson-choice, .instruction--guide, .qcard__lesson-text, .lesson-points, .lesson-goals, .lv-line text, .lv-line__legend',
     )].map((el) => el.textContent).filter((t) => /\d+\/\d+/.test(t)));
     assert(inline.length === 0, `${tag}: 「a/b」の書き方の分数が残っている ${inline}`);
     assert(await page.locator('.lesson-meta').count() === 0, `${tag}: 学習時間の目安`);
+    if (s.pageId === 'line' && await page.locator('.lv-line').count()) {
+      // LESSON 11 の数直線：分数の目盛りは縦型（分子・横線・分母）
+      assert(await page.locator('.lv-line__frac-bar').count() === 3, `${tag}: 数直線の分数（1/6・1/2・5/6）`);
+      await page.screenshot({ path: path.join(shotDir, 'lesson11-numberline.png') });
+    }
     if (['guided-action', 'interactive-task'].includes(s.type)) {
       const nextDisabled = await page.locator('[data-action="lesson-next"]').isDisabled().catch(() => true);
       assert(nextDisabled || s.done, `${tag}: 操作の前から「次へ」が押せる`);
@@ -264,7 +269,7 @@ export function lessonScenarios(h) {
       assert(await page.locator('.lesson-card').count() === 6, '小6以上は6レッスン');
       assert((await page.locator('[data-clear-status]').textContent()).replace(/\s/g, '') === 'クリア状況0/6', 'クリア状況 0/6');
       assert(await page.locator('.lessons__chapter').count() === 2, '小6以上は2チャプター');
-      assert((await page.locator('.lesson-card').first().textContent()).includes('約4分'), '学習時間の目安');
+      assert(!/約\d+分/.test(await page.locator('.lessons').textContent()), '学習時間の目安は表示しない');
       assert(await page.locator('.lesson-card:disabled').count() === 0, 'すべて選べる');
       await page.locator('[data-action="back"]').click();
       await page.locator('[data-course="junior2"]').click();
@@ -519,6 +524,16 @@ export function lessonScenarios(h) {
       assert(run.soft === 0 && run.wrong === 0, '最初の答え合わせで正解');
       assert(await page.locator('.instruction--guide .frac').count() >= 2, '「できたね」の分数は縦型');
       await page.screenshot({ path: path.join(shotDir, 'lesson08-reduce-done-1024x768.png') });
+      // 「もう一度やってみる」→ 約分ボタンを使わずに、直接 1/6 と入れても進める
+      await page.locator('[data-action="lesson-redo"]').click();
+      await page.waitForFunction(() => window.__patternBuilder.lessonScreen.pageState().done !== true);
+      if (!(await page.locator('.play--lesson .fpad').count())) await page.locator('[data-action="probability-open"]').click();
+      await typeFraction(page, { numerator: 1, denominator: 6 });
+      assert(await page.locator('.panel [data-panel-action="close"].guide-target').count() === 1, '直接 1/6 → 次は「決定」のガイド');
+      await page.locator('.panel [data-panel-action="close"]').click();
+      await page.locator('[data-action="check"]').click();
+      await page.waitForFunction(() => window.__patternBuilder.lessonScreen.pageState().done === true);
+      assert(await page.locator('[data-action="lesson-next"]').isEnabled(), '直接 1/6 でも次へ進める');
       await page.context().close();
     });
     await check('[390x844→844x390] 画面の向きを変えても操作体験の状態とガイドが残る', async () => {

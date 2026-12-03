@@ -60,7 +60,6 @@
 .lesson-card__code { font-size: 0.72rem; font-weight: 900; letter-spacing: 0.08em; color: var(--color-primary); }
 .lesson-card__title { font-weight: 800; font-size: 1.02rem; line-height: 1.35; color: var(--color-heading); }
 .lesson-card__summary { font-size: 0.85rem; color: var(--color-muted); }
-.lesson-card__time { font-size: 0.78rem; color: var(--color-muted); }
 .lesson-card__status { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; font-weight: 900; }
 .lesson-card__status:empty { display: none; }
 .lesson-card__status.is-cleared { background: var(--color-success); color: #fff; }
@@ -270,6 +269,8 @@ button.lv-ball { cursor: pointer; }
 .lv-line__band { fill: #E0F2FE; }
 .lv-line__mark line { stroke: #EA580C; stroke-width: 3; }
 .lv-line__label { font-size: 13px; font-weight: 800; fill: #1F2937; }
+.lv-line__label--frac { font-size: 12px; }
+.lv-line__mark line.lv-line__frac-bar { stroke: #1F2937; stroke-width: 1.5; }
 .lv-line__hint { font-size: 10px; fill: #64748B; }
 .lv-line__legend { margin: 6px 0 0; padding-left: 1.2em; font-size: 0.9rem; line-height: 1.7; }
 

@@ -332,11 +332,7 @@ export class LessonScreen {
       leadingActions: (play, btn) => this.leadingButtons(play, btn, page),
       beforeAction: (event, play) => (state.done ? { ok: false, message: 'このページはできたよ。「次へ」で進もう。' } : checkAction(event, task, this.goalContext(play, page))),
       afterAction: (event, play) => {
-        if (event.type === 'reduce') {
-          state.flags.reduced = true;
-          // 約分する前の分数（LESSON 08：6/36 を入れてから約分したか）
-          state.flags.reducedFrom = event.from ?? null;
-        }
+        if (event.type === 'reduce') state.flags.reduced = true;
         return announceAction(event, task, this.goalContext(play, page));
       },
       onCheck: (result) => {

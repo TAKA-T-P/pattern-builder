@@ -10,8 +10,8 @@
  *   cells-selected    … 指定したマス（[行の値, 列の値]）がすべて選ばれている
  *   one-of            … 2つのマス（ABとBAなど）のどちらか一方だけが選ばれている
  *   diagonal          … 「対角線に×」を付けた
- *   probability       … 確率の入力が指定した分数（または整数）になっている。from があるときは、from の分数を入れて
- *                       「約分する」で value にした（例：6/36 → 1/6）
+ *   probability       … 確率の入力が指定した分数（または整数）になっている。from があるときは、ガイドは from の分数を入れて
+ *                       「約分する」で value にする流れを示す（例：6/36 → 1/6）。value を直接入れても達成
  *   mode              … 確率の入力のしかた（分数・整数）
  *   reduced           … 「約分する」を押して約分した
  *   pad-closed        … 入力パネルを「決定」で閉じた
@@ -149,12 +149,7 @@ export function evaluateGoal(goal, ctx) {
     case 'diagonal':
       return Boolean(run.answer.table?.diagonalCrossed);
     case 'probability':
-      if (goal.from) {
-        // from の分数を入れてから「約分する」で value にしたか
-        const f = ctx.flags?.reducedFrom;
-        return inputEquals(run.answer.probability, goal.value) && Boolean(f)
-          && String(f.numerator) === String(goal.from.numerator) && String(f.denominator) === String(goal.from.denominator);
-      }
+      // from があっても、value（約分した分数）になっていれば達成（約分ボタンで 1/6 にしても、直接 1/6 と入れてもよい）
       return inputEquals(run.answer.probability, goal.value);
     case 'mode':
       return run.answer.probability.mode === goal.mode;

@@ -177,7 +177,7 @@ test('確率の入力：分子・分母のガイド、6/36 を入れて「約分
   const p4 = pageOf('lesson-08', 'input-636');
   const run = createPageRun(q('lesson-08-sum7'), p4.task, createPageRun(q('lesson-08-sum7'), {}));
   assert.equal(run.step.type, STEP_TYPES.CALCULATE_PROBABILITY);
-  const flags = { reduced: false, softChecked: false, reducedFrom: null };
+  const flags = { reduced: false, softChecked: false };
   const ctx = (padOpen = true) => ({ ...ctxFor(run, p4.task), ui: { countPadOpen: padOpen }, flags });
   assert.equal(p4.task.goals[0].instruction, '分子に条件に合う場合の数「6」、分母にすべての場合の数「36」を入れて、約分ボタンを押そう。');
   assert.ok(!p4.task.goals.some((g) => g.type === 'soft-check'), '「約分が足りない」の答え合わせはしない');
@@ -191,8 +191,7 @@ test('確率の入力：分子・分母のガイド、6/36 を入れて「約分
   run.answer.probability = input;
   assert.equal(evaluateGoal(p4.task.goals[0], ctx()), false, '6/36 を入れただけではまだ');
   assert.deepEqual(goalTargets(p4.task.goals[0], ctx()), [{ kind: 'action', action: 'fraction-reduce' }], '次は「約分する」');
-  // 「約分する」（play-screen.js が約分する前の分数を知らせる）
-  flags.reducedFrom = { numerator: input.numerator, denominator: input.denominator };
+  // 「約分する」
   flags.reduced = true;
   run.answer.probability = reduceInput(input);
   assert.equal(evaluateGoal(p4.task.goals[0], ctx()), true, '6/36 を約分して 1/6');
@@ -200,10 +199,15 @@ test('確率の入力：分子・分母のガイド、6/36 を入れて「約分
   assert.equal(run.check().isCorrect, true, '最初の答え合わせで正解');
   assert.equal(run.step.incorrectCount, 0);
   assert.equal(allGoalsMet(p4.task.goals, ctx(false)), true);
-  // 1/6 を直接入れただけ（約分ボタンを使っていない）では、このページの目標にならない
+  // 約分ボタンを使わずに、直接 1/6 と入れても次に進める
   const direct = createPageRun(q('lesson-08-sum7'), p4.task, createPageRun(q('lesson-08-sum7'), {}));
+  const dflags = { reduced: false, softChecked: false };
+  const dctx = (open = true) => ({ ...ctxFor(direct, p4.task), ui: { countPadOpen: open }, flags: dflags });
   direct.answer.probability = { mode: 'fraction', numerator: '1', denominator: '6', integer: '' };
-  assert.equal(evaluateGoal(p4.task.goals[0], { ...ctxFor(direct, p4.task), ui: { countPadOpen: true }, flags: { reduced: false } }), false);
+  assert.equal(evaluateGoal(p4.task.goals[0], dctx()), true, '直接 1/6');
+  assert.equal(currentGoalIndex(p4.task.goals, dctx()), 1, '次は「決定」');
+  assert.equal(direct.check().isCorrect, true);
+  assert.equal(allGoalsMet(p4.task.goals, dctx(false)), true);
 
   const pi = pageOf('lesson-11', 'integer');
   const runZ = createPageRun(q('lesson-11-zero'), pi.task);
@@ -359,7 +363,6 @@ function satisfy(goal, run, flags) {
           mode: 'fraction', numerator: String(goal.from.numerator), denominator: String(goal.from.denominator), integer: '',
         });
         flags.reduced = true;
-        flags.reducedFrom = { numerator: String(goal.from.numerator), denominator: String(goal.from.denominator) };
         break;
       }
       run.answer.probability = goal.value.integer !== undefined
