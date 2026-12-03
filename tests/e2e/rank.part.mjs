@@ -365,7 +365,18 @@ export function rankScenarios(h) {
           for (const id of ['A', 'B', 'C']) await assertInViewport(page, `[data-action="rank-choose"][data-option="${id}"]`, `${tag} 選ぶ ${id}`);
           assert(!(await page.locator('.rank-options-nav').isVisible()), `${tag} 縦向き以外で A・B・C の切り替えが出ている`);
         } else {
-          // スマホ縦向き：3つの図を横に並べて左右にスクロール。A・B・C の切り替えでその図まで移る（選んだことにはならない）
+          // スマホ縦向き：問題文と3つの図を横に並べて左右にスクロール。問題・A・B・C の切り替えでその図まで移る（選んだことにはならない）
+          const first = await page.locator('.rank-options').evaluate((el) => ({
+            firstIsQuestion: el.children[0]?.matches('[data-rank-question-slide]'),
+            textInSlide: Boolean(el.children[0]?.querySelector('[data-rank-question-text]')),
+            textOutside: document.querySelectorAll('[data-rank-question-text]').length,
+            navs: [...document.querySelectorAll('[data-rank-option-nav]')].map((b) => b.dataset.rankOptionNav).join(','),
+          }));
+          assert(first.firstIsQuestion && first.textInSlide && first.textOutside === 1 && first.navs === 'question,A,B,C',
+            `${tag} 問題文が横スクロールの1枚目にない ${JSON.stringify(first)}`);
+          await assertInViewport(page, '[data-rank-question-slide]', `${tag} 問題文`);
+          assert(await page.locator('[data-rank-option-nav="question"]').evaluate((b) => b.classList.contains('is-current')), `${tag} 最初は問題文`);
+          await page.screenshot({ path: path.join(shotDir, `rank-step1-question-${tag}.png`) });
           const lay = await page.locator('.rank-options').evaluate((el) => {
             const cards = [...el.children].map((c) => c.getBoundingClientRect());
             return {
@@ -376,6 +387,9 @@ export function rankScenarios(h) {
           });
           assert(lay.scrollable && lay.sameRow && lay.ordered, `${tag} 横並びでない ${JSON.stringify(lay)}`);
           assert(await page.locator('.rank-options-nav').isVisible(), `${tag} A・B・C の切り替えがない`);
+          await page.locator('[data-rank-option-nav="A"]').click();
+          await page.waitForFunction(() => document.querySelector('[data-rank-option-nav="A"]').classList.contains('is-current'), null, { timeout: 3000 });
+          await page.waitForTimeout(400);
           await assertInViewport(page, '[data-action="rank-choose"][data-option="A"]', `${tag} 選ぶ A`);
           await page.locator('[data-rank-option-nav="C"]').click();
           await page.waitForFunction(() => {
@@ -388,9 +402,14 @@ export function rankScenarios(h) {
           await page.waitForFunction(() => document.querySelector('[data-rank-option-nav="C"]').classList.contains('is-current'), null, { timeout: 3000 });
           assert((await rankState(page)).wrongChoices === 0 && (await rankState(page)).step === 'choose-diagram', `${tag} 切り替えで判定された`);
           await page.locator('[data-rank-option-nav="A"]').click();
-          await page.waitForFunction(() => document.querySelector('[data-rank-option-nav="A"]').classList.contains('is-current')
-            && document.querySelector('.rank-options').scrollLeft < 4, null, { timeout: 3000 });
-          await page.waitForTimeout(150);
+          await page.waitForFunction(() => {
+            const el = document.querySelector('.rank-options');
+            const a = el.querySelector('[data-rank-option="A"]').getBoundingClientRect();
+            const box = el.getBoundingClientRect();
+            return document.querySelector('[data-rank-option-nav="A"]').classList.contains('is-current')
+              && a.left >= box.left - 2 && a.right <= box.right + 2;
+          }, null, { timeout: 3000 });
+          await page.waitForTimeout(400);
         }
         // 図が小さくなりすぎていない
         const vpBox = await page.locator('.rank-option__viewport').first().boundingBox();

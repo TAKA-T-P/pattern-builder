@@ -26,6 +26,9 @@ import { renderSoundToggle } from './sound-toggle.js';
 import { renderRankBadge } from './rank-badge.js';
 import { createOptionFigure, observeFigure, renderUniform } from './rank-figure.js';
 
+/** 問題文と3つの図を横に並べてスクロールする画面（css/rank.css のスマホ縦と同じ条件） */
+const PORTRAIT_SLIDES_QUERY = '(orientation: portrait) and (max-width: 759px)';
+
 /** 時間制限なしの確認で使う時間の設定（ペナルティなし） */
 export const UNTIMED_TIMING = Object.freeze({
   ...RANK_TIMING,
@@ -339,9 +342,13 @@ export class RankPlayScreen {
     else this.renderSolve(c);
   }
 
-  questionCard(q, step) {
+  /**
+   * 問題カード。headOnly のときは見出しの行（STEP・第○問・パス）だけを描く
+   * （スマホ縦の STEP 1 では、問題文を図と同じ横スクロールの1枚目に置くため）
+   */
+  questionCard(q, step, { headOnly = false } = {}) {
     const isChoose = step === RANK_STEPS.CHOOSE;
-    return h('section', { class: 'rank-q', 'aria-labelledby': 'rank-q-step' },
+    return h('section', { class: ['rank-q', headOnly ? 'rank-q--head-only' : ''].join(' '), 'aria-labelledby': 'rank-q-step' },
       h('div', { class: 'rank-q__head' },
         h('h1', { class: 'rank-q__step', id: 'rank-q-step', 'data-autofocus': '' },
           h('span', { class: 'rank-q__step-no' }, isChoose ? 'STEP 1' : 'STEP 2'),
@@ -362,10 +369,18 @@ export class RankPlayScreen {
           },
         }, this.questionExpanded ? 'たたむ' : '全文'),
         this.passButton()),
+      ...(headOnly ? [] : this.questionBody(q, step)));
+  }
+
+  /** 問題カードの本文（リード・問題文・指示・題材の図） */
+  questionBody(q, step) {
+    const isChoose = step === RANK_STEPS.CHOOSE;
+    return [
       h('p', { class: 'rank-q__lead' }, isChoose ? '問題に合う正しい図を、3つの中から選ぼう！' : (q.answer.type === 'fraction' ? '確率を求めよう！' : '場合の数を求めよう！')),
       h('p', { class: ['rank-q__text', this.questionExpanded ? 'is-expanded' : ''].join(' '), dataset: { rankQuestionText: '' } }, q.question),
       q.instruction ? h('p', { class: 'rank-q__instruction' }, q.instruction) : null,
-      q.base.experimentConfig ? h('div', { class: 'rank-q__experiment' }, renderExperiment(q.base, { size: 'sm' })) : null);
+      q.base.experimentConfig ? h('div', { class: 'rank-q__experiment' }, renderExperiment(q.base, { size: 'sm' })) : null,
+    ];
   }
 
   passButton() {
@@ -412,28 +427,51 @@ export class RankPlayScreen {
       this.figures.push(fig);
       return card;
     });
-    this.optionsEl = h('div', { class: 'rank-options', dataset: { count: String(cards.length) } }, cards);
-    this.stage.append(h('div', { class: 'rank-choose' }, this.questionCard(q, RANK_STEPS.CHOOSE), this.optionsNav(q), this.optionsEl));
+    // スマホ縦：問題文も「問題」「A」「B」「C」と横に並べ、左右にスクロールする（図の高さを広げる）
+    const mq = typeof matchMedia === 'function' ? matchMedia(PORTRAIT_SLIDES_QUERY) : null;
+    const slides = Boolean(mq?.matches);
+    const qSlide = slides
+      ? h('section', { class: 'rank-qslide', dataset: { rankQuestionSlide: '' }, 'aria-label': '問題文' },
+        ...this.questionBody(q, RANK_STEPS.CHOOSE),
+        h('p', { class: 'rank-qslide__next', 'aria-hidden': 'true' }, '左にスクロールして A・B・C の図を見よう ▶'))
+      : null;
+    this.optionsEl = h('div', { class: ['rank-options', slides ? 'rank-options--with-question' : ''].join(' '), dataset: { count: String(cards.length) } }, qSlide, ...cards);
+    this.stage.append(h('div', { class: 'rank-choose' },
+      this.questionCard(q, RANK_STEPS.CHOOSE, { headOnly: slides }), this.optionsNav(q, slides), this.optionsEl));
     // 図は要素がページに入ってから描く。3つとも同じ倍率（いちばん小さい「全体」の倍率）にそろえる
     this.disposers.push(renderUniform(this.figures, this.optionsEl));
+    // 画面の向きが変わって並べ方が変わるときは描き直す（解答の状態は保持される）
+    if (mq) {
+      const onChange = () => {
+        if (this.ended || this.session.current?.step !== RANK_STEPS.CHOOSE) return;
+        this.renderQuestion();
+      };
+      mq.addEventListener?.('change', onChange);
+      this.disposers.push(() => mq.removeEventListener?.('change', onChange));
+    }
   }
 
   /**
    * スマホ縦向き：3つの図を横に並べて左右にスクロールする（CSS）。そのときだけ表示する A・B・C の切り替え
    * （押すとその図までスクロールするだけで、選んだことにはならない）。いま見ている図を強調する。
    */
-  optionsNav(q) {
-    const buttons = q.options.map((opt, i) => h('button', {
+  optionsNav(q, withQuestion = false) {
+    const scrollTo = (selector) => {
+      const card = this.optionsEl?.querySelector(selector);
+      card?.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'nearest', inline: 'center' });
+    };
+    const targets = [
+      ...(withQuestion ? [{ id: 'question', label: '問題', aria: '問題文を表示', selector: '[data-rank-question-slide]' }] : []),
+      ...q.options.map((opt) => ({ id: opt.id, label: opt.id, aria: `${opt.id} の図を表示`, selector: `[data-rank-option="${opt.id}"]` })),
+    ];
+    const buttons = targets.map((t, i) => h('button', {
       type: 'button',
-      class: ['rank-options-nav__btn', i === 0 ? 'is-current' : ''].join(' '),
-      'aria-label': `${opt.id} の図を表示`,
-      dataset: { rankOptionNav: opt.id, sfx: 'none' },
-      onClick: () => {
-        const card = this.optionsEl?.querySelector(`[data-rank-option="${opt.id}"]`);
-        card?.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'nearest', inline: 'center' });
-      },
-    }, opt.id));
-    const nav = h('div', { class: 'rank-options-nav', role: 'group', 'aria-label': '図の切り替え（左右にスクロールしても見られます）' },
+      class: ['rank-options-nav__btn', t.id === 'question' ? 'rank-options-nav__btn--question' : '', i === 0 ? 'is-current' : ''].join(' '),
+      'aria-label': t.aria,
+      dataset: { rankOptionNav: t.id, sfx: 'none' },
+      onClick: () => scrollTo(t.selector),
+    }, t.label));
+    const nav = h('div', { class: 'rank-options-nav', role: 'group', 'aria-label': withQuestion ? '問題文と図の切り替え（左右にスクロールしても見られます）' : '図の切り替え（左右にスクロールしても見られます）' },
       h('span', { class: 'rank-options-nav__hint', 'aria-hidden': 'true' }, '◀ 左右にスクロール ▶'),
       ...buttons);
     const update = () => {

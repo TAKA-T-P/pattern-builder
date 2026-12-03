@@ -307,6 +307,16 @@
     color: var(--rank-dark); font-weight: 900; font-size: 0.95rem;
   }
   .rank-options-nav__btn.is-current { background: var(--rank); color: #fff; }
+  .rank-options-nav__btn--question { min-width: 56px; font-size: 0.85rem; }
+  /* STEP 1：問題文も横スクロールの1枚目に置き（Ver. 0.6.2）、見出しの行だけを上に残す */
+  .rank-q--head-only { padding-top: 4px; padding-bottom: 4px; }
+  .rank-options--with-question > .rank-qslide {
+    flex: 0 0 86%; scroll-snap-align: center; min-height: 0; overflow-y: auto; overscroll-behavior-y: contain;
+    display: flex; flex-direction: column; gap: 8px; padding: 10px 12px;
+    border-radius: var(--radius); background: #fff; border: 2px solid #DDD6FE;
+  }
+  .rank-qslide .rank-q__text { font-size: 1.05rem; }
+  .rank-qslide__next { margin: auto 0 0; padding-top: 4px; font-size: 0.8rem; font-weight: 700; color: var(--rank-dark); text-align: right; }
 }
 /* とても幅の狭いスマホ縦（幅360px未満）：問題カードの見出しを1行に収める */
 @media (orientation: portrait) and (max-width: 359px) {
@@ -314,6 +324,8 @@
   .rank-q__step-no { padding: 1px 6px; font-size: 0.72rem; }
   .rank-pass { min-height: 36px; padding: 0 8px; font-size: 0.8rem; }
   .rank-options-nav__btn { min-width: 40px; }
+  .rank-options-nav__hint { font-size: 0.68rem; }
+  .rank-options-nav__btn--question { min-width: 48px; }
 }
 /* スマホ横（高さが低い）：ヘッダーと問題文を詰め、図の高さを確保する */
 @media (orientation: landscape) and (max-height: 500px) {
