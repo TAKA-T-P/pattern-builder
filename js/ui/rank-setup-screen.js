@@ -1,10 +1,10 @@
 /**
- * 段位認定：認定コースの選択画面。最高認定段位・最高正解数・挑戦回数・次の段位まで・段位一覧・遊び方の概要。
- * 各段位を個別に選ぶ試験ではない（すべてのプレイは正解数0問・LEVEL 1 から始まる）。
+ * 段位認定：認定コースの選択画面。最高認定段位・最高得点・挑戦回数・次の段位まで・段位一覧・遊び方の概要。
+ * 各段位を個別に選ぶ試験ではない（すべてのプレイは0点・LEVEL 1 から始まる）。
  */
 import { h, clearElement } from '../utils/helpers.js';
 import {
-  RANKS, RANK_GROUP_LABELS, RANK_TIMING, nextRank, rankById, requiredScore,
+  RANKS, RANK_GROUP_LABELS, RANK_TIMING, STEP_POINTS, nextRank, rankById, requiredScore, wrongPenaltyFor,
 } from '../rank/rank-config.js';
 import { averageScore, readRankRecord } from '../rank/rank-records.js';
 import { renderRankBadge } from './rank-badge.js';
@@ -12,22 +12,22 @@ import { renderRankBadge } from './rank-badge.js';
 /** 遊び方の概要（設定画面・あそびかたで共通） */
 export function rankRulesSummary() {
   return h('section', { class: 'rank-rules', 'aria-label': '遊び方' },
-    h('p', { class: 'rank-rules__lead' }, '2分間で何問正解できるかな？'),
+    h('p', { class: 'rank-rules__lead' }, '2分間で何点取れるかな？'),
     h('ol', { class: 'rank-rules__steps' },
-      h('li', {}, h('strong', {}, 'STEP 1　'), '正しい樹形図・表を3つの中から選ぼう！'),
-      h('li', {}, h('strong', {}, 'STEP 2　'), '場合の数や確率を求めよう！')),
-    h('p', { class: 'rank-rules__note' }, '正解するほど問題が難しくなるよ。たくさん正解して、最高段位「皆伝」を目指そう！'),
+      h('li', {}, h('strong', {}, 'STEP 1　'), `正しい樹形図・表を3つの中から選ぼう！（正解で +${STEP_POINTS}点）`),
+      h('li', {}, h('strong', {}, 'STEP 2　'), `場合の数や確率を求めよう！（正解で +${STEP_POINTS}点）`)),
+    h('p', { class: 'rank-rules__note' }, '5点ごとに段位が上がるよ。80点で最高段位「皆伝」！ 正解するほど問題が難しくなるよ。'),
     h('details', { class: 'rank-rules__details' },
       h('summary', {}, '詳しいルール'),
       h('ul', {},
         h('li', {}, `制限時間は${RANK_TIMING.normalMs / 1000}秒。3・2・1・START! のあと、問題が出てから時間が進むよ。`),
-        h('li', {}, 'STEP 1 と STEP 2 の両方を正解すると、1問正解。'),
-        h('li', {}, `まちがえると残り時間が${RANK_TIMING.wrongPenaltyMs / 1000}秒へるよ。同じ問題にもう一度チャレンジできるよ。`),
-        h('li', {}, `「パス」で次の問題へ（残り時間が${RANK_TIMING.passPenaltyMs / 1000}秒へる）。`),
+        h('li', {}, `STEP 1「みきわめる！」の正解で +${STEP_POINTS}点、STEP 2「もとめる！」の正解で +${STEP_POINTS}点（1問で${STEP_POINTS * 2}点）。`),
+        h('li', {}, `まちがえると残り時間がへるよ。1回目は${wrongPenaltyFor(1) / 1000}秒、2回目は${wrongPenaltyFor(2) / 1000}秒、3回目は${wrongPenaltyFor(3) / 1000}秒…と、まちがえるたびに大きくなるよ。同じ問題にもう一度チャレンジできるよ。`),
+        h('li', {}, `「パス」で次の問題へ（残り時間が${RANK_TIMING.passPenaltyMs / 1000}秒へる。STEP 1 の得点はそのまま）。`),
         h('li', {}, '約分が足りないときは時間はへらないよ。「約分する」で直そう。'),
         h('li', {}, `時間切れのときに解いている問題は、最大${RANK_TIMING.overtimeMs / 1000}秒のロスタイムで最後までチャレンジできるよ。`),
         h('li', {}, 'ヒント・「正解を見る」は使えないよ。解説は終わったあとに見られるよ。'),
-        h('li', {}, '正解数 3・6・9・12・15 問で問題のレベルが上がるよ（下がらない）。'),
+        h('li', {}, '3問正解するごと（30・60・90・120・150点）に問題のレベルが上がるよ（下がらない）。'),
         h('li', {}, '最高認定段位は下がらないよ。皆伝になっても、時間まで記録を伸ばせるよ。'))));
 }
 
@@ -42,7 +42,7 @@ export function renderRankList(bestRankId, courseId) {
     },
     renderRankBadge(r, { size: 'sm' }),
     h('span', { class: 'rank-list__name' }, r.label),
-    h('span', { class: 'rank-list__req' }, `${requiredScore(r.id, courseId)}問${r.id === 'master' ? '以上' : ''}`),
+    h('span', { class: 'rank-list__req' }, `${requiredScore(r.id, courseId)}点${r.id === 'master' ? '以上' : ''}`),
     got ? h('span', { class: 'rank-list__got' }, '獲得済み') : null);
   }));
 }
@@ -100,11 +100,11 @@ export function renderRankSetup(container, o) {
           renderRankBadge(best, { size: 'lg' }),
           h('dl', { class: 'rank-status__list' },
             h('div', {}, h('dt', {}, '最高認定段位'), h('dd', { dataset: { bestRank: best.id } }, best.label)),
-            h('div', {}, h('dt', {}, '最高正解数'), h('dd', { dataset: { bestScore: String(record.bestScore) } }, `${record.bestScore}問`)),
+            h('div', {}, h('dt', {}, '最高得点'), h('dd', { dataset: { bestScore: String(record.bestScore) } }, `${record.bestScore}点`)),
             h('div', {}, h('dt', {}, '挑戦回数'), h('dd', {}, `${record.attempts}回`)),
-            h('div', {}, h('dt', {}, '平均正解数'), h('dd', {}, avg === null ? '―' : `${avg}問`)),
+            h('div', {}, h('dt', {}, '平均得点'), h('dd', {}, avg === null ? '―' : `${avg}点`)),
             h('div', { class: 'rank-status__next' }, h('dt', {}, '次の段位まで'), h('dd', {}, next
-              ? `${next.rank.label}まで あと${next.remaining}問`
+              ? `${next.rank.label}まで あと${next.remaining}点`
               : '最高段位「皆伝」を獲得！ 自己ベスト更新を目指そう！')))),
         rankRulesSummary(),
         h('section', { class: 'setup__group', 'aria-labelledby': 'rank-list-head' },

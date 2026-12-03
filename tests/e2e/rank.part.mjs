@@ -123,7 +123,7 @@ export function rankScenarios(h) {
       const card = page.locator('[data-action="rank"]');
       assert(await card.isVisible(), '段位認定のボタンがない');
       const text = await card.textContent();
-      assert(text.includes('段位認定') && text.includes('RANK CHALLENGE') && text.includes('2分間で何問解けるか挑戦'), `ボタンの文言: ${text}`);
+      assert(text.includes('段位認定') && text.includes('RANK CHALLENGE') && text.includes('2分間で何点取れるか挑戦'), `ボタンの文言: ${text}`);
       assert(text.includes('場合の数：未認定'), `未認定の表示: ${text}`);
       assert(!text.includes('確率：'), '小6コースに確率検定が表示されている');
       assert(await page.locator('.title__main-menu .menu-card').count() === 4, '主要ボタンが4つでない');
@@ -134,7 +134,7 @@ export function rankScenarios(h) {
       assert(await page.locator('[data-rank-course]').count() === 1, 'コースの数');
       assert(await page.locator('[data-rank-item]').count() === 16, '段位一覧が16段階でない');
       const body = await page.locator('.rank-setup').textContent();
-      for (const t of ['最高認定段位', '最高正解数', '挑戦回数', '次の段位まで', 'STEP 1', 'STEP 2', '詳しいルール', '5級まで あと1問']) assert(body.includes(t), `「${t}」がない`);
+      for (const t of ['最高認定段位', '最高得点', '挑戦回数', '次の段位まで', 'STEP 1', 'STEP 2', '詳しいルール', '5級まで あと5点', '80点以上']) assert(body.includes(t), `「${t}」がない`);
       await page.screenshot({ path: path.join(shotDir, 'rank-setup-1024x768.png') });
       await page.locator('[data-action="back"]').click();
       await page.waitForSelector('.title');
@@ -158,20 +158,24 @@ export function rankScenarios(h) {
       assert(st.step === 'choose-diagram' && st.wrongChoices === 0, '拡大表示で判定された');
       await page.screenshot({ path: path.join(shotDir, 'rank-step1-1024x768.png') });
     });
-    await check('段位認定：STEP 1 の不正解（−3秒・同じ並びで選び直し）', async () => {
+    await check('段位認定：STEP 1 の不正解（1回目の誤答は −3秒・同じ並びで選び直し）', async () => {
       const st = await rankState(page);
       await page.locator(`[data-action="rank-choose"][data-option="${st.wrong[0]}"]`).click();
       await page.waitForSelector('[data-toast="penalty"]');
       const after = await rankState(page);
       assert(after.wrongChoices === 1 && after.penaltyMs === 3000, `ペナルティ: ${JSON.stringify(after)}`);
+      assert((await page.locator('[data-toast="penalty"]').last().textContent()).includes('−3秒'), '−3秒の表示');
       assert(JSON.stringify(after.optionOrder) === JSON.stringify(st.optionOrder) && after.questionId === st.questionId, '選択肢の並びが変わった');
       // 入力の停止中は選べない（約0.5秒）
       await page.waitForFunction(() => !document.querySelector('[data-action="rank-choose"]').disabled, null, { timeout: 3000 });
     });
-    await check('段位認定：STEP 2（メモ・空欄は答え合わせできない・不正解は入力を残す・正解で次の問題）', async () => {
+    await check('段位認定：STEP 2（みきわめるで +5点・メモ・空欄は答え合わせできない・2回目の誤答は −6秒で入力を残す・正解で +5点して次の問題）', async () => {
       const st = await rankState(page);
       await page.locator(`[data-action="rank-choose"][data-option="${st.correct}"]`).click();
       await waitStep(page, 'solve');
+      assert((await rankState(page)).score === 5, 'みきわめるの正解で5点');
+      assert((await page.locator('[data-rank-score]').textContent()) === '5', '得点の表示');
+      assert((await page.locator('[data-rank-current]').getAttribute('data-rank-current')) === 'kyu-5', '5点で5級');
       assert(await page.locator('[data-action="rank-check"]').isDisabled(), '未入力で答え合わせできる');
       // メモ（樹形図の経路・表のマス）。正誤には使わない
       const memo = page.locator('.rank-solve__viewport .tree-node.is-leaf, .rank-solve__viewport button.tcell').first();
@@ -182,16 +186,17 @@ export function rankScenarios(h) {
       await typeDigits(page, wrongValue);
       await page.locator('[data-action="rank-check"]').click();
       const s3 = await rankState(page);
-      assert(s3.wrongAnswers === 1 && s3.penaltyMs === 6000, `答えの不正解: ${JSON.stringify(s3)}`);
+      assert(s3.wrongAnswers === 1 && s3.penaltyMs === 3000 + 6000, `答えの不正解（このプレイで2回目の誤答は −6秒）: ${JSON.stringify(s3)}`);
+      assert((await page.locator('[data-toast="penalty"]').last().textContent()).includes('−6秒'), '−6秒の表示');
       assert((await page.locator('.numpad__value').textContent()) === String(wrongValue), '入力が消えた');
       await clearInput(page);
       await enterAnswer(page, s2.answer);
       await page.locator('[data-action="rank-check"]').click();
       await waitStep(page, 'choose-diagram');
       const s4 = await rankState(page);
-      assert(s4.score === 1 && s4.questionId !== st.questionId, `正解数: ${JSON.stringify(s4)}`);
-      assert((await page.locator('[data-rank-score]').textContent()) === '1', '正解数の表示');
-      assert((await page.locator('[data-rank-current]').getAttribute('data-rank-current')) === 'kyu-5', '5級の表示');
+      assert(s4.score === 10 && s4.questionId !== st.questionId, `得点: ${JSON.stringify(s4)}`);
+      assert((await page.locator('[data-rank-score]').textContent()) === '10', '得点の表示');
+      assert((await page.locator('[data-rank-current]').getAttribute('data-rank-current')) === 'kyu-4', '10点で4級');
     });
     await check('段位認定：パス −5秒（STEP 1・STEP 2）', async () => {
       const st = await rankState(page);
@@ -204,13 +209,13 @@ export function rankScenarios(h) {
       await page.locator('[data-action="rank-pass"]').click();
       await waitStep(page, 'choose-diagram');
       const b = await rankState(page);
-      assert(b.passes === 2 && b.score === 1, `STEP 2 のパス: ${JSON.stringify(b)}`);
+      assert(b.passes === 2 && b.score === 15, `STEP 2 のパス（みきわめるの5点は残る）: ${JSON.stringify(b)}`);
     });
     await check('段位認定：途中終了（確認 → 中断に数える・認定しない）', async () => {
       await page.locator('[data-action="rank-back"]').click();
       await page.waitForSelector('.modal--confirm');
       const msg = await page.locator('.modal--confirm').textContent();
-      assert(msg.includes('段位認定を途中で終了しますか？') && msg.includes('今回の正解数は認定記録に反映されません。'), `確認の文言: ${msg}`);
+      assert(msg.includes('段位認定を途中で終了しますか？') && msg.includes('今回の得点は認定記録に反映されません。'), `確認の文言: ${msg}`);
       await page.locator('.modal--confirm [data-action="cancel"]').click();
       assert((await rankState(page)).status === 'playing', '「続ける」で終わった');
       await page.locator('[data-action="rank-back"]').click();
@@ -242,23 +247,24 @@ export function rankScenarios(h) {
       await page.waitForSelector('[data-finish]');
       await page.waitForSelector('.rank-result', { timeout: 5000 });
       const text = await page.locator('.rank-result').textContent();
-      assert(text.includes('ロスタイムで正解！') && text.includes('NEW RECORD!') && text.includes('5級認定おめでとう！'), `結果: ${text.slice(0, 300)}`);
-      assert((await page.locator('[data-result-rank]').getAttribute('data-result-rank')) === 'kyu-5', '今回の段位');
+      assert(text.includes('ロスタイムで正解！') && text.includes('NEW RECORD!') && text.includes('4級認定おめでとう！') && text.includes('+10点'), `結果: ${text.slice(0, 300)}`);
+      assert((await page.locator('[data-result-rank]').getAttribute('data-result-rank')) === 'kyu-4', '今回の段位');
+      assert((await page.locator('[data-result-score]').textContent()) === '10', '得点');
       const r = await rankRecord(page, 'counting');
-      assert(r.attempts === 1 && r.completedAttempts === 1 && r.bestScore === 1 && r.bestRank === 'kyu-5', `記録: ${JSON.stringify(r)}`);
+      assert(r.attempts === 1 && r.completedAttempts === 1 && r.bestScore === 10 && r.bestRank === 'kyu-4' && r.totalCorrect === 1, `記録: ${JSON.stringify(r)}`);
       await page.screenshot({ path: path.join(shotDir, 'rank-result-1366x768.png') });
     });
     await check('段位認定：記録画面の段位認定・タイトルの最高段位', async () => {
       await page.locator('[data-action="rank-title"]').click();
       await page.waitForSelector('.title');
       const t = await page.locator('[data-action="rank"]').textContent();
-      assert(t.includes('場合の数：5級'), `タイトル: ${t}`);
+      assert(t.includes('場合の数：4級'), `タイトル: ${t}`);
       await page.evaluate(() => window.__patternBuilder.showRecords('rank'));
       await page.waitForSelector('[data-rec-rank]');
       const body = await page.locator('.records').textContent();
-      assert(body.includes('段位認定') && body.includes('5級'), '記録画面に段位認定がない');
+      assert(body.includes('段位認定') && body.includes('4級') && body.includes('10点'), '記録画面に段位認定がない');
       const hist = await page.evaluate(() => window.__patternBuilder.store.data.recentSessions[0]);
-      assert(hist.playMode === 'rank' && hist.score === 1, `学習履歴: ${JSON.stringify(hist)}`);
+      assert(hist.playMode === 'rank' && hist.score === 10, `学習履歴: ${JSON.stringify(hist)}`);
     });
     await page.context().close();
   }
@@ -273,7 +279,7 @@ export function rankScenarios(h) {
       await waitPlaying(page);
       await page.waitForSelector('.rank-result', { timeout: 12000 });
       const text = await page.locator('.rank-result').textContent();
-      assert(text.includes('未認定') && text.includes('まずは1問正解して5級を目指そう！') && text.includes('ロスタイム：時間切れ'), `結果: ${text.slice(0, 300)}`);
+      assert(text.includes('未認定') && text.includes('まずは図を1つ見きわめて5級（5点）を目指そう！') && text.includes('ロスタイム：時間切れ'), `結果: ${text.slice(0, 300)}`);
       assert(await page.locator('[data-result-status="timeout"]').count() === 1, '△時間切れの問題がない');
       await page.locator('[data-action="rank-review"]').click();
       await page.waitForSelector('.modal--rank-review');
@@ -322,7 +328,7 @@ export function rankScenarios(h) {
       await page.locator('[data-action="fraction-reduce"]').click();
       await page.locator('[data-action="rank-check"]').click();
       await waitStep(page, 'choose-diagram');
-      assert((await rankState(page)).score === before.score + 1, '約分して正解にならない');
+      assert((await rankState(page)).score === before.score + 5, '約分して正解にならない');
       await page.screenshot({ path: path.join(shotDir, 'rank-probability-1024x768.png') });
     });
     await page.context().close();
@@ -357,6 +363,34 @@ export function rankScenarios(h) {
         const wide = vp.width >= 760 || vp.height <= 500;
         if (wide) {
           for (const id of ['A', 'B', 'C']) await assertInViewport(page, `[data-action="rank-choose"][data-option="${id}"]`, `${tag} 選ぶ ${id}`);
+          assert(!(await page.locator('.rank-options-nav').isVisible()), `${tag} 縦向き以外で A・B・C の切り替えが出ている`);
+        } else {
+          // スマホ縦向き：3つの図を横に並べて左右にスクロール。A・B・C の切り替えでその図まで移る（選んだことにはならない）
+          const lay = await page.locator('.rank-options').evaluate((el) => {
+            const cards = [...el.children].map((c) => c.getBoundingClientRect());
+            return {
+              scrollable: el.scrollWidth > el.clientWidth + 10,
+              sameRow: cards.every((r) => Math.abs(r.top - cards[0].top) < 2),
+              ordered: cards.every((r, i) => i === 0 || r.left > cards[i - 1].left),
+            };
+          });
+          assert(lay.scrollable && lay.sameRow && lay.ordered, `${tag} 横並びでない ${JSON.stringify(lay)}`);
+          assert(await page.locator('.rank-options-nav').isVisible(), `${tag} A・B・C の切り替えがない`);
+          await assertInViewport(page, '[data-action="rank-choose"][data-option="A"]', `${tag} 選ぶ A`);
+          await page.locator('[data-rank-option-nav="C"]').click();
+          await page.waitForFunction(() => {
+            const el = document.querySelector('.rank-options');
+            const c = el.querySelector('[data-rank-option="C"]').getBoundingClientRect();
+            const box = el.getBoundingClientRect();
+            return c.left >= box.left - 2 && c.right <= box.right + 2;
+          }, null, { timeout: 3000 });
+          await assertInViewport(page, '[data-action="rank-choose"][data-option="C"]', `${tag} 切り替え後の選ぶ C`);
+          await page.waitForFunction(() => document.querySelector('[data-rank-option-nav="C"]').classList.contains('is-current'), null, { timeout: 3000 });
+          assert((await rankState(page)).wrongChoices === 0 && (await rankState(page)).step === 'choose-diagram', `${tag} 切り替えで判定された`);
+          await page.locator('[data-rank-option-nav="A"]').click();
+          await page.waitForFunction(() => document.querySelector('[data-rank-option-nav="A"]').classList.contains('is-current')
+            && document.querySelector('.rank-options').scrollLeft < 4, null, { timeout: 3000 });
+          await page.waitForTimeout(150);
         }
         // 図が小さくなりすぎていない
         const vpBox = await page.locator('.rank-option__viewport').first().boundingBox();
@@ -412,14 +446,14 @@ export function rankScenarios(h) {
       await page.locator('[data-action="rank-check"]').click();
       await page.locator('.modal [data-action="ok"]').click();
       await page.waitForSelector('[data-dev-tab="rank"]');
-      // タイムアタック確認（残り5秒・開始正解数8）
+      // タイムアタック確認（残り5秒・開始得点40）
       await page.locator('[data-dev-tab="rank"]').click();
-      await page.locator('[data-dev-field="rank-attack-score"]').selectOption('8');
+      await page.locator('[data-dev-field="rank-attack-score"]').selectOption('40');
       await page.locator('[data-dev-field="rank-attack-time"]').selectOption('5');
       await page.locator('[data-action="dev-rank-attack"]').click();
       await page.waitForSelector('[data-countdown]');
       await page.waitForFunction(() => window.__patternBuilder.developer.rankPlay?.session.status === 'playing', null, { timeout: 8000 });
-      assert((await page.locator('[data-rank-score]').textContent()) === '8', '開始正解数');
+      assert((await page.locator('[data-rank-score]').textContent()) === '40', '開始得点');
       await page.waitForSelector('.rank-result', { timeout: 30000 });
       assert((await page.locator('.rank-result').textContent()).includes('開発者確認'), '開発者確認の表示');
       const data = await page.evaluate(() => window.__patternBuilder.store.data);

@@ -28,8 +28,7 @@
  */
 import { APP_INFO, DEFAULT_SETTINGS, SAVE_LIMITS } from '../config.js';
 import { DEFAULT_SOUND_SETTINGS, normalizeSoundSettings } from '../audio/sound-settings.js';
-import { validateRankRecords } from '../rank/rank-records.js';
-import { rankForScore } from '../rank/rank-config.js';
+import { validateRankRecords, migrateRankRecords } from '../rank/rank-records.js';
 
 export const APP_ID = 'pattern-builder';
 export const SCHEMA_VERSION = 1;
@@ -92,12 +91,8 @@ export function migrateSaveData(data) {
   // ほかの記録はそのまま。形式の互換を保てるので schemaVersion は 1 のまま
   if (out.rankRecords === undefined || out.rankRecords === null) out.rankRecords = {};
   if (out.activeRank === undefined) out.activeRank = null;
-  // 最高段位は最高正解数から求め直す（2つの値が食い違わないように）
-  if (out.rankRecords && typeof out.rankRecords === 'object' && !Array.isArray(out.rankRecords)) {
-    for (const [course, r] of Object.entries(out.rankRecords)) {
-      if (r && typeof r === 'object' && Number.isInteger(r.bestScore) && r.bestScore >= 0) r.bestRank = rankForScore(r.bestScore, course).id;
-    }
-  }
+  // Ver. 0.6.1：正解数制から得点制へ（正解数 × 10点）。最高段位は最高得点から求め直す（2つの値が食い違わないように）
+  migrateRankRecords(out);
   return out;
 }
 

@@ -2,17 +2,21 @@
  * 段位認定の記録（保存データ draft への記録と、表示用の集計）。DOM・localStorage には依存しない。
  *
  * 保存データ：rankRecords: { counting | probability: {
- *   attempts, completedAttempts, abandonedAttempts, bestScore, bestRank, totalCorrect, totalPlayTime（秒）,
+ *   scoreVersion（2 = 得点制。Ver. 0.6.1）, attempts, completedAttempts, abandonedAttempts,
+ *   bestScore（最高得点）, bestRank, totalScore（累計得点）, totalCorrect（両方のステップを正解した問題の累計）, totalPlayTime（秒）,
  *   totalWrongChoices, totalWrongAnswers, totalPasses, totalSoftErrors, totalTimeouts,
  *   errorKinds: { order, reuse, both, count, probability, soft, pass, timeout }（誤答の分類。原因を断定するものではない）,
  *   firstPlayedAt, lastPlayedAt, bestRecordAt, rankAchievedAt: { [段位ID]: 日時 } } }
  *   activeRank: null | { attemptId, course, startedAt, tabId, heartbeatAt }（プレイ中。再読み込みで中断として1回だけ処理）
  *
- * 場合の数検定は小6・中2で同じ記録（コースIDだけで管理する）。最高段位は最高正解数から求めるので食い違わない。
+ * 場合の数検定は小6・中2で同じ記録（コースIDだけで管理する）。最高段位は最高得点から求めるので食い違わない。
+ * Ver. 0.6.0 の記録（正解数制）は、migrateRankRecords で得点制に直す（正解数 × 10点）。
  * 段位認定の正解率は、通常のトレーニング・パーフェクトチャレンジの初回正解率やカテゴリ別の成績には入れない
  * （学習量：プレイ回数・解答数・プレイ時間・学習した日には含める）。
  */
-import { RANKS, rankById, rankForScore } from './rank-config.js';
+import {
+  RANKS, STEP_POINTS, rankById, rankForScore,
+} from './rank-config.js';
 import { localDateKey, pushProcessed } from '../records/statistics.js';
 import { SAVE_LIMITS } from '../config.js';
 
@@ -31,18 +35,23 @@ export const RANK_ERROR_LABELS = Object.freeze({
   timeout: '時間切れ',
 });
 
+/** 得点制の記録の版（Ver. 0.6.0 の正解数制の記録にはない） */
+export const RANK_SCORE_VERSION = 2;
+
 export const RANK_COUNTER_FIELDS = Object.freeze([
-  'attempts', 'completedAttempts', 'abandonedAttempts', 'bestScore', 'totalCorrect', 'totalPlayTime',
+  'attempts', 'completedAttempts', 'abandonedAttempts', 'bestScore', 'totalScore', 'totalCorrect', 'totalPlayTime',
   'totalWrongChoices', 'totalWrongAnswers', 'totalPasses', 'totalSoftErrors', 'totalTimeouts', 'totalQuestions',
 ]);
 
 export function emptyRankRecord() {
   return {
+    scoreVersion: RANK_SCORE_VERSION,
     attempts: 0,
     completedAttempts: 0,
     abandonedAttempts: 0,
     bestScore: 0,
     bestRank: 'unranked',
+    totalScore: 0,
     totalCorrect: 0,
     totalPlayTime: 0,
     totalWrongChoices: 0,
@@ -83,7 +92,7 @@ export function recordRankStart(draft, attempt) {
 
 /**
  * 途中終了（戻る・再読み込み・タブを閉じた）。同じ挑戦を2回数えない。
- * 今回の正解数は認定しない（最高記録・段位は変えない）。
+ * 今回の得点は認定しない（最高記録・段位は変えない）。
  */
 export function recordRankAbandon(draft, attemptId, course, now = new Date()) {
   if (draft.activeRank?.attemptId === attemptId) draft.activeRank = null;
@@ -127,7 +136,8 @@ export function recordRankResult(draft, p) {
   const previousBest = r.bestScore;
   const previousRank = r.bestRank;
   r.completedAttempts += 1;
-  r.totalCorrect += s.score;
+  r.totalScore += s.score;
+  r.totalCorrect += s.correct ?? s.answered ?? 0;
   r.totalPlayTime += Math.max(0, Math.round((s.playMs ?? 0) / 1000));
   r.totalWrongChoices += s.wrongChoices;
   r.totalWrongAnswers += s.wrongAnswers;
@@ -184,6 +194,8 @@ export function recordRankResult(draft, p) {
     grade: p.grade,
     rankCourse: p.course,
     score: s.score,
+    scoreVersion: RANK_SCORE_VERSION,
+    correct: s.correct ?? s.answered ?? 0,
     rankId: rankForScore(s.score, p.course).id,
     questionCount: questions,
     firstTryCount: 0,
@@ -203,9 +215,52 @@ export function recordRankResult(draft, p) {
   };
 }
 
-/** 平均正解数（完了した挑戦の累計正解数 ÷ 完了回数） */
+/** 平均得点（完了した挑戦の累計得点 ÷ 完了回数。小数第1位まで） */
 export function averageScore(record) {
-  return record.completedAttempts > 0 ? Math.round((record.totalCorrect / record.completedAttempts) * 10) / 10 : null;
+  return record.completedAttempts > 0 ? Math.round(((record.totalScore ?? 0) / record.completedAttempts) * 10) / 10 : null;
+}
+
+/**
+ * Ver. 0.6.0（正解数制）の記録を得点制に直す。1問の正解は「みきわめる」「もとめる」の両方の正解なので 10点。
+ * 最高段位は新しい基準で求め直し、届いた段位の認定日時は最高記録の日時で補う。学習履歴の段位認定の行も直す。
+ * すでに得点制の記録（scoreVersion: 2）は変えない（何度呼んでも同じ）。
+ */
+export function migrateRankRecords(data) {
+  const factor = 2 * STEP_POINTS;
+  const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+  if (isObject(data.rankRecords)) {
+    for (const [course, r] of Object.entries(data.rankRecords)) {
+      if (!isObject(r)) continue;
+      if (r.scoreVersion !== RANK_SCORE_VERSION) {
+        if (Number.isInteger(r.bestScore) && r.bestScore >= 0) r.bestScore *= factor;
+        if (Number.isInteger(r.totalCorrect) && r.totalCorrect >= 0 && r.totalScore === undefined) r.totalScore = r.totalCorrect * factor;
+        r.scoreVersion = RANK_SCORE_VERSION;
+        if (Number.isInteger(r.bestScore) && r.bestScore > 0) {
+          const best = rankForScore(r.bestScore, course);
+          const at = r.bestRecordAt ?? r.lastPlayedAt ?? null;
+          if (at && isObject(r.rankAchievedAt)) {
+            for (const rank of RANKS) {
+              if (rank.id !== 'unranked' && rank.min <= best.min && !r.rankAchievedAt[rank.id]) r.rankAchievedAt[rank.id] = at;
+            }
+          }
+        }
+      }
+      if (r.totalScore === undefined) r.totalScore = 0;
+      if (Number.isInteger(r.bestScore) && r.bestScore >= 0) r.bestRank = rankForScore(r.bestScore, course).id;
+    }
+  }
+  if (Array.isArray(data.recentSessions)) {
+    for (const x of data.recentSessions) {
+      if (!isObject(x) || x.playMode !== RANK_PLAY_MODE || x.scoreVersion === RANK_SCORE_VERSION) continue;
+      if (Number.isInteger(x.score)) {
+        x.correct = x.score;
+        x.score *= factor;
+        if (x.rankCourse) x.rankId = rankForScore(x.score, x.rankCourse).id;
+      }
+      x.scoreVersion = RANK_SCORE_VERSION;
+    }
+  }
+  return data;
 }
 
 /** 保存データの段位認定の記録の検証（引継ぎコードの読み込みでも使う） */
@@ -226,8 +281,8 @@ export function validateRankRecords(rankRecords, errors) {
       if (r[f] !== undefined && !isCount(r[f])) errors.push(`段位認定の記録 ${course}.${f} が0以上の整数ではありません`);
     }
     if ((r.completedAttempts ?? 0) + (r.abandonedAttempts ?? 0) > (r.attempts ?? 0)) errors.push(`段位認定の記録 ${course} の回数が合いません`);
-    if ((r.bestScore ?? 0) > (r.totalCorrect ?? 0)) errors.push(`段位認定の記録 ${course} の最高正解数が累計より多くなっています`);
-    if (r.bestRank !== undefined && r.bestRank !== rankForScore(r.bestScore ?? 0, course).id) errors.push(`段位認定の記録 ${course} の最高段位が最高正解数と合いません`);
+    if ((r.bestScore ?? 0) > (r.totalScore ?? 0)) errors.push(`段位認定の記録 ${course} の最高得点が累計より多くなっています`);
+    if (r.bestRank !== undefined && r.bestRank !== rankForScore(r.bestScore ?? 0, course).id) errors.push(`段位認定の記録 ${course} の最高段位が最高得点と合いません`);
     if (r.rankAchievedAt !== undefined) {
       if (!r.rankAchievedAt || typeof r.rankAchievedAt !== 'object' || Array.isArray(r.rankAchievedAt)) errors.push(`段位認定の記録 ${course} の段位の日時が不正です`);
       else {

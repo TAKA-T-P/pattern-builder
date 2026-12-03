@@ -106,7 +106,7 @@ export function renderTitleScreen(container, {
             action: 'rank',
             icon: '🥋',
             title: h('span', {}, '段位認定 ', h('span', { class: 'menu-card__en' }, 'RANK CHALLENGE')),
-            desc: '2分間で何問解けるか挑戦！',
+            desc: '2分間で何点取れるか挑戦！',
             cls: `menu-card--rank${rankBest.some((r) => r.rankId === 'master') ? ' is-master' : ''}`,
             onClick: onRank,
             extra: rankLine,

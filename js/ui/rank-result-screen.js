@@ -55,7 +55,7 @@ export function renderRankResult(container, o) {
   const next = nextRank(record ? record.bestScore : summary.score, summary.course);
 
   const messages = [];
-  if (summary.score === 0) messages.push(h('p', { class: 'rank-result__msg' }, 'まずは1問正解して5級を目指そう！'));
+  if (summary.score === 0) messages.push(h('p', { class: 'rank-result__msg' }, 'まずは図を1つ見きわめて5級（5点）を目指そう！'));
   if (outcome?.newRecord) messages.push(h('p', { class: 'rank-result__new', dataset: { newRecord: '' } }, 'NEW RECORD!'));
   if (outcome?.rankUp) {
     const prev = rankById(outcome.previousRank);
@@ -75,6 +75,7 @@ export function renderRankResult(container, o) {
   h('span', { class: 'rank-qlist__no' }, `第${r.index + 1}問`),
   h('span', { class: 'rank-qlist__meta' }, `${levelInfo(r.level).label}・${FORMAT_LABELS[r.question.format]}`),
   h('span', { class: 'rank-qlist__label' }, RANK_RESULT_LABELS[r.status]),
+  h('span', { class: 'rank-qlist__points', dataset: { resultPoints: String(r.points ?? 0) } }, `+${r.points ?? 0}点`),
   r.wrongChoices + r.wrongAnswers > 0 ? h('span', { class: 'rank-qlist__err' }, `図の選びまちがい${r.wrongChoices}・答えのまちがい${r.wrongAnswers}`) : null)));
 
   const stat = (label, value, data) => h('div', { class: 'rank-result__stat' }, h('dt', {}, label), h('dd', data ? { dataset: data } : {}, value));
@@ -88,18 +89,19 @@ export function renderRankResult(container, o) {
         h('div', { class: 'rank-result__hero-text' },
           h('p', { class: 'rank-result__label' }, '今回の段位'),
           h('p', { class: 'rank-result__rank', dataset: { resultRank: rank.id } }, rank.label),
-          h('p', { class: 'rank-result__score' }, '正解数 ', h('strong', { dataset: { resultScore: String(summary.score) } }, String(summary.score)), ' 問'),
+          h('p', { class: 'rank-result__score' }, '得点 ', h('strong', { dataset: { resultScore: String(summary.score) } }, String(summary.score)), ' 点'),
+          h('p', { class: 'rank-result__sub' }, `正解した問題 ${summary.correct ?? summary.answered}問`),
           ...messages)),
       h('dl', { class: 'rank-result__stats' },
-        record ? stat('これまでの最高', `${outcome.previousBest}問`) : null,
+        record ? stat('これまでの最高', `${outcome.previousBest}点`) : null,
         record ? stat('最高認定段位', bestRank.label, { bestRank: bestRank.id }) : null,
-        record ? stat('最高正解数', `${record.bestScore}問`) : null,
+        record ? stat('最高得点', `${record.bestScore}点`) : null,
         stat('図の選びまちがい', `${summary.wrongChoices}回`),
         stat('答えのまちがい', `${summary.wrongAnswers}回`),
         stat('パス', `${summary.passes}回`),
         stat('約分の注意', `${summary.softErrors}回`),
         stat('ロスタイム', summary.overtimeUsed ? (OVERTIME_TEXT[summary.overtimeResult] ?? 'あり') : 'なし'),
-        stat('次の段位まで', next ? `${next.rank.label}まで あと${next.remaining}問` : '最高段位「皆伝」獲得済み！')),
+        stat('次の段位まで', next ? `${next.rank.label}まで あと${next.remaining}点` : '最高段位「皆伝」獲得済み！')),
       h('section', { class: 'rank-result__list' },
         h('h2', { class: 'setup__label' }, '問題ごとの結果'),
         h('p', { class: 'setup__note' }, '◎ 誤答なしで正解 ／ ○ 誤答後に正解 ／ ― パス ／ △ 時間切れ'),

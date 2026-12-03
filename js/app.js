@@ -801,7 +801,7 @@ async function confirmRankQuit(session, screen, attempt) {
   // 確認している間も時間は止めない
   const ok = await app.screens.confirm({
     title: '段位認定',
-    message: '段位認定を途中で終了しますか？ 今回の正解数は認定記録に反映されません。',
+    message: '段位認定を途中で終了しますか？ 今回の得点は認定記録に反映されません。',
     okLabel: '終了する',
     cancelLabel: '続ける',
     danger: true,
@@ -874,7 +874,7 @@ function startRankReplay(question, onDone, o = {}) {
       title: o.title ?? '時間制限なしで確認',
       onBack: onDone,
       onFinish: (s) => {
-        const cleared = s.score > 0;
+        const cleared = s.correct > 0;
         if (cleared) sfx('questionCorrect');
         app.screens.openModal({
           title: cleared ? '正解！' : 'おしまい',

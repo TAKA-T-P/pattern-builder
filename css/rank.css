@@ -278,6 +278,43 @@
   .rank-toasts { top: 110px; }
   .rank-status { grid-template-columns: 1fr; justify-items: center; }
 }
+/* 3つの図の切り替え（スマホ縦向きだけ表示） */
+.rank-options-nav { display: none; }
+/* スマホ縦：3つの図を横に並べ、左右にスクロールして見くらべる（Ver. 0.6.1） */
+@media (orientation: portrait) and (max-width: 759px) {
+  .rank-options, .rank-review__options {
+    display: flex; gap: 10px; overflow-x: auto; overflow-y: hidden;
+    scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scroll-padding: 0 6%;
+    padding: 2px 2px 6px; -webkit-overflow-scrolling: touch;
+  }
+  .rank-options > .rank-option, .rank-review__options > .rank-option { flex: 0 0 86%; scroll-snap-align: center; }
+  .rank-option__viewport { height: clamp(150px, calc(100dvh - 400px), 55vh); min-height: 150px; }
+  .rank-review__options .rank-option__viewport { height: 220px; }
+  /* STEP 1 は画面の高さに収め、残りの高さを図に使う（選ぶボタンまで1画面に入れる） */
+  .rank-play[data-rank-step="choose-diagram"] { height: 100dvh; min-height: 0; }
+  .rank-stage[data-rank-step="choose-diagram"] { overflow: auto; padding-top: 6px; padding-bottom: calc(6px + var(--safe-bottom)); }
+  .rank-stage[data-rank-step="choose-diagram"] .rank-choose { flex: 1 1 auto; min-height: 0; gap: 6px; }
+  .rank-stage[data-rank-step="choose-diagram"] .rank-options { flex: 1 1 0; min-height: 0; }
+  .rank-stage[data-rank-step="choose-diagram"] .rank-option { min-height: 0; padding: 6px; gap: 4px; }
+  .rank-stage[data-rank-step="choose-diagram"] .rank-option__viewport { flex: 1 1 0; height: auto; min-height: 120px; }
+  .rank-stage[data-rank-step="choose-diagram"] .rank-option__select { min-height: 44px; }
+  .rank-options, .rank-review__options { scrollbar-width: thin; }
+  .rank-q__step, .rank-q__no, .rank-pass { white-space: nowrap; }
+  .rank-options-nav { display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
+  .rank-options-nav__hint { margin-right: auto; font-size: 0.75rem; font-weight: 700; color: var(--color-muted); }
+  .rank-options-nav__btn {
+    min-width: 44px; min-height: 36px; border-radius: 18px; border: 2px solid var(--rank); background: #fff;
+    color: var(--rank-dark); font-weight: 900; font-size: 0.95rem;
+  }
+  .rank-options-nav__btn.is-current { background: var(--rank); color: #fff; }
+}
+/* とても幅の狭いスマホ縦（幅360px未満）：問題カードの見出しを1行に収める */
+@media (orientation: portrait) and (max-width: 359px) {
+  .rank-q__step { font-size: 0.92rem; gap: 4px; }
+  .rank-q__step-no { padding: 1px 6px; font-size: 0.72rem; }
+  .rank-pass { min-height: 36px; padding: 0 8px; font-size: 0.8rem; }
+  .rank-options-nav__btn { min-width: 40px; }
+}
 /* スマホ横（高さが低い）：ヘッダーと問題文を詰め、図の高さを確保する */
 @media (orientation: landscape) and (max-height: 500px) {
   .rank-hud { padding-top: 2px; padding-bottom: 2px; }
@@ -365,6 +402,7 @@
 .rank-result__label { margin: 0; font-size: 0.8rem; color: var(--color-muted); font-weight: 700; }
 .rank-result__rank { margin: 0; font-size: 2rem; font-weight: 900; color: var(--rank-dark); }
 .rank-result__score { margin: 0; font-size: 1.1rem; font-weight: 700; }
+.rank-result__sub { margin: 0; font-size: 0.85rem; color: var(--color-muted); }
 .rank-result__score strong { font-family: var(--font-number); font-size: 1.8rem; color: var(--rank-dark); }
 .rank-result__new { margin: 0; font-weight: 900; color: #B45309; letter-spacing: 0.06em; }
 .rank-result__up { margin: 0; font-weight: 800; color: var(--rank-dark); }
@@ -381,6 +419,7 @@
 .rank-qlist__no { font-weight: 800; }
 .rank-qlist__meta, .rank-qlist__err { font-size: 0.8rem; color: var(--color-muted); }
 .rank-qlist__label { font-size: 0.85rem; font-weight: 700; }
+.rank-qlist__points { font-family: var(--font-number); font-size: 0.85rem; font-weight: 700; color: var(--rank-dark); }
 .rank-result__actions {
   position: sticky; bottom: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; padding: 10px 16px calc(10px + var(--safe-bottom));
   background: rgba(255, 255, 255, 0.96); border-top: 1px solid var(--color-border);

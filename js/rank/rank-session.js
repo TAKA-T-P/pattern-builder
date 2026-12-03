@@ -3,13 +3,17 @@
  *
  * 状態（status）：preparing（問題の準備）→ countdown（3・2・1・START!）→ playing（通常時間）→ overtime（ロスタイム）
  *                → finished（終了）／ abandoned（途中終了）
- * 1問 = STEP 1「みきわめる！」（3択） → STEP 2「もとめる！」（数・確率の入力）。両方を正解して正解数 +1。
+ * 1問 = STEP 1「みきわめる！」（3択） → STEP 2「もとめる！」（数・確率の入力）。
+ * 得点はステップごと：みきわめるの正解で +5点、もとめるの正解で +5点（Ver. 0.6.1）。
+ * 誤答の減点は、1回のプレイで n 回目の誤答（図と答えを合わせて数える）が 3秒 × n。
  *
  * 通常時間・ロスタイムの切り替えと終了は updateClock() の1か所で行う。操作はすべて、操作を受け付けた時刻で
  * 時間を判定してから処理する（時間切れと答え合わせがほぼ同時なら、操作を受け付けた時刻が基準）。
  * 終了したセッションに対する操作は何もしない（正解数の二重加算・二重の終了処理・終了後の出題を防ぐ）。
  */
-import { RANK_TIMING, levelForScore, rankForScore, MAX_RANK_LEVEL } from './rank-config.js';
+import {
+  RANK_TIMING, levelForScore, rankForScore, MAX_RANK_LEVEL, STEP_POINTS, wrongPenaltyFor,
+} from './rank-config.js';
 import { RankClock } from './rank-timer.js';
 import { judgeProbability } from '../utils/probability.js';
 import { deriveSeed } from './rank-question-generator.js';
@@ -62,9 +66,12 @@ export function createRankSession({
     seed,
     status: RANK_STATUS.PREPARING,
     phase: 'normal',
+    // 得点（みきわめる・もとめるの正解でそれぞれ STEP_POINTS 点）
     score: startScore,
     startScore,
-    // 開発者確認：開始レベルを指定できる（正解数から決まるレベルより低くはしない）
+    // 両方のステップを正解した問題の数
+    correct: 0,
+    // 開発者確認：開始レベルを指定できる（得点から決まるレベルより低くはしない）
     level: Math.min(MAX_RANK_LEVEL, Math.max(levelForScore(startScore), Number(developer?.startLevel ?? 1) || 1)),
     timing,
     clock: new RankClock({ normalMs, overtimeMs: timing.overtimeMs }),
@@ -129,7 +136,8 @@ function obtainQuestion(session, level) {
  */
 export function prefetchNext(session) {
   if (!ACTIVE.has(session.status) && session.status !== RANK_STATUS.COUNTDOWN && session.status !== RANK_STATUS.PREPARING) return;
-  const levels = new Set([session.level, levelForScore(session.score + 1)]);
+  const levels = new Set([session.level, levelForScore(session.score + STEP_POINTS), levelForScore(session.score + 2 * STEP_POINTS)]
+    .map((l) => Math.min(MAX_RANK_LEVEL, Math.max(session.level, l))));
   const exclude = new Set(session.usedSignatures);
   for (const level of levels) {
     if (session.prefetched[level]) continue;
@@ -198,6 +206,8 @@ function closeCurrent(session, status, now) {
     softErrors: c.softErrors,
     wrongOptionIds: c.wrongOptionIds.slice(),
     wrongInputs: c.wrongInputs.slice(),
+    // この問題で得た得点（みきわめる・もとめる）
+    points: (c.choosePoints ?? 0) + (c.solvePoints ?? 0),
     overtime: c.overtime || session.phase === 'overtime',
     timeMs: Math.max(0, session.clock.elapsed(now) - session.clock.elapsed(c.shownAt)),
   };
@@ -260,6 +270,26 @@ function penalize(session, ms, now) {
   return updateClock(session, now);
 }
 
+/** 誤答の減点：このプレイで何回目の誤答か（図・答えを合わせて数える）で決める */
+function wrongPenalty(session) {
+  return wrongPenaltyFor(session.wrongChoices + session.wrongAnswers, session.timing);
+}
+
+/** ステップの正解の得点を加える。段位・レベルが上がったかを返す（レベルは下がらない） */
+function addPoints(session) {
+  const beforeRank = rankForScore(session.score, session.course);
+  const beforeLevel = session.level;
+  session.score += STEP_POINTS;
+  session.level = Math.min(MAX_RANK_LEVEL, Math.max(session.level, levelForScore(session.score)));
+  const afterRank = rankForScore(session.score, session.course);
+  return {
+    points: STEP_POINTS,
+    rankUp: afterRank.id !== beforeRank.id ? afterRank : null,
+    levelUp: session.level !== beforeLevel ? session.level : null,
+    master: afterRank.id === 'master' && beforeRank.id !== 'master',
+  };
+}
+
 /** 正解したあと：次の問題へ（ロスタイム中なら終了） */
 function advance(session, now, events) {
   if (session.status === RANK_STATUS.OVERTIME) {
@@ -292,16 +322,20 @@ export function chooseOption(session, optionId, now) {
   if (!option) return { accepted: false, events };
   if (option.isCorrect) {
     c.step = RANK_STEPS.SOLVE;
+    c.choosePoints = STEP_POINTS;
     session.lockUntil = 0;
-    return { accepted: true, correct: true, events: [...events, 'choice-correct'] };
+    return {
+      accepted: true, correct: true, ...addPoints(session), events: [...events, 'choice-correct'],
+    };
   }
   c.wrongChoices += 1;
   c.wrongOptionIds.push(option.id);
   session.wrongChoices += 1;
   session.lockUntil = now + session.timing.wrongLockMs;
-  const more = penalize(session, session.timing.wrongPenaltyMs, now);
+  const penaltyMs = wrongPenalty(session);
+  const more = penalize(session, penaltyMs, now);
   return {
-    accepted: true, correct: false, option, events: [...events, 'choice-wrong', ...more],
+    accepted: true, correct: false, option, penaltyMs, events: [...events, 'choice-wrong', ...more],
   };
 }
 
@@ -331,7 +365,7 @@ export function submitAnswer(session, input, now) {
     const judged = judgeProbability(input, q.answer);
     if (judged.isInvalid) return { accepted: false, invalid: true, events };
     if (judged.isSoft) {
-      // 約分不足：時間は減らさず、正解数もまだ加えない（誤答に数えない）
+      // 約分不足：時間は減らさず、得点もまだ加えない（誤答に数えない）
       c.softErrors += 1;
       session.softErrors += 1;
       return { accepted: true, correct: false, soft: true, events: [...events, 'soft'] };
@@ -343,24 +377,20 @@ export function submitAnswer(session, input, now) {
     c.wrongAnswers += 1;
     c.wrongInputs.push({ input: structuredCloneSafe(input), type: errorType });
     session.wrongAnswers += 1;
-    const more = penalize(session, session.timing.wrongPenaltyMs, now);
+    const penaltyMs = wrongPenalty(session);
+    const more = penalize(session, penaltyMs, now);
     return {
-      accepted: true, correct: false, errorType, events: [...events, 'answer-wrong', ...more],
+      accepted: true, correct: false, errorType, penaltyMs, events: [...events, 'answer-wrong', ...more],
     };
   }
-  const beforeRank = rankForScore(session.score, session.course);
-  const beforeLevel = session.level;
-  session.score += 1;
-  // レベルは下がらない
-  session.level = Math.min(MAX_RANK_LEVEL, Math.max(session.level, levelForScore(session.score)));
-  const afterRank = rankForScore(session.score, session.course);
+  const gained = addPoints(session);
+  c.solvePoints = STEP_POINTS;
+  session.correct += 1;
   closeCurrent(session, c.wrongChoices + c.wrongAnswers === 0 ? RANK_RESULT.FIRST_TRY : RANK_RESULT.RETRY, now);
   const out = {
     accepted: true,
     correct: true,
-    rankUp: afterRank.id !== beforeRank.id ? afterRank : null,
-    levelUp: session.level !== beforeLevel ? session.level : null,
-    master: afterRank.id === 'master' && beforeRank.id !== 'master',
+    ...gained,
     events: [...events, 'answer-correct'],
   };
   advance(session, now, out.events);
@@ -372,7 +402,7 @@ function structuredCloneSafe(v) {
 }
 
 /**
- * パス：正解数は増やさず、残り時間を5秒減らして、同じレベルの次の問題へ。
+ * パス：得点は増やさず（みきわめるで得た得点はそのまま）、残り時間を5秒減らして、同じレベルの次の問題へ。
  * ロスタイム中のパス・パスで通常時間が0になったときは、そのまま終了（ロスタイムはなし）。
  */
 export function passQuestion(session, now) {
@@ -435,6 +465,7 @@ export function summarizeRank(session) {
     sessionId: session.sessionId,
     course: session.course,
     score: session.score,
+    correct: session.correct,
     rank: finalRank,
     wrongChoices: session.wrongChoices,
     wrongAnswers: session.wrongAnswers,

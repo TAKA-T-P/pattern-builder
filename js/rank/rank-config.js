@@ -1,12 +1,15 @@
 /**
  * 段位認定（RANK CHALLENGE・第6-A段階）の定数：認定コース・16段階の段位・出題レベル・時間。
- * 段位の必要正解数はコースごとに上書きできる（RANK_COURSES[].thresholds。初期は両コース共通）。
+ * 得点：STEP 1「みきわめる！」の正解で +5点、STEP 2「もとめる！」の正解で +5点（1問で10点）。
+ * 段位は5点ごとに1つ上がり、80点で皆伝（Ver. 0.6.1）。
+ * 段位の必要得点はコースごとに上書きできる（RANK_COURSES[].thresholds。初期は両コース共通）。
  */
 
 /** 時間とペナルティ（ミリ秒） */
 export const RANK_TIMING = Object.freeze({
   normalMs: 120000,
   overtimeMs: 15000,
+  // 誤答（図の選びまちがい・答えのまちがい）の減点の単位。1回のプレイで n 回目の誤答は wrongPenaltyMs × n
   wrongPenaltyMs: 3000,
   passPenaltyMs: 5000,
   countdownSteps: Object.freeze(['3', '2', '1', 'START!']),
@@ -21,6 +24,17 @@ export const RANK_TIMING = Object.freeze({
   warnSec: 30,
   dangerSec: 10,
 });
+
+/** 1つのステップ（みきわめる・もとめる）の正解の得点。1問で 2 × STEP_POINTS 点 */
+export const STEP_POINTS = 5;
+
+/** 段位が1つ上がるのに必要な得点 */
+export const RANK_POINT_STEP = 5;
+
+/** 1回のプレイで n 回目の誤答の減点（ミリ秒）。n = 1 で 3秒、2 で 6秒、3 で 9秒… */
+export function wrongPenaltyFor(n, timing = RANK_TIMING) {
+  return timing.wrongPenaltyMs * Math.max(1, n);
+}
 
 /** 認定コース（場合の数検定は小6・中2で記録を共有する） */
 export const RANK_COURSES = Object.freeze([
@@ -51,12 +65,12 @@ const KANJI = ['', '初', '二', '三', '四', '五', '六', '七', '八', '九'
 export const RANKS = Object.freeze([
   Object.freeze({ id: 'unranked', label: '未認定', min: 0, group: 'none', mark: '―', stars: 0 }),
   ...[5, 4, 3, 2, 1].map((n, i) => Object.freeze({
-    id: `kyu-${n}`, label: `${n}級`, min: i + 1, group: 'kyu', mark: `${n}`, stars: i + 1,
+    id: `kyu-${n}`, label: `${n}級`, min: (i + 1) * RANK_POINT_STEP, group: 'kyu', mark: `${n}`, stars: i + 1,
   })),
   ...[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => Object.freeze({
-    id: `dan-${n}`, label: `${KANJI[n]}段`, min: n + 5, group: n <= 5 ? 'dan-low' : 'dan-high', mark: KANJI[n], stars: n <= 5 ? n : n - 5,
+    id: `dan-${n}`, label: `${KANJI[n]}段`, min: (n + 5) * RANK_POINT_STEP, group: n <= 5 ? 'dan-low' : 'dan-high', mark: KANJI[n], stars: n <= 5 ? n : n - 5,
   })),
-  Object.freeze({ id: 'master', label: '皆伝', min: 16, group: 'master', mark: '皆伝', stars: 5 }),
+  Object.freeze({ id: 'master', label: '皆伝', min: 16 * RANK_POINT_STEP, group: 'master', mark: '皆伝', stars: 5 }),
 ]);
 
 /** 段位の数（未認定は含めない） */
@@ -70,7 +84,7 @@ export function rankById(id) {
   return RANKS.find((r) => r.id === id) ?? RANKS[0];
 }
 
-/** コースの必要正解数（指定がなければ共通の基準） */
+/** コースの必要得点（指定がなければ共通の基準） */
 function thresholdsFor(courseId) {
   const course = rankCourse(courseId);
   return course?.thresholds ?? null;
@@ -80,7 +94,7 @@ function minOf(rank, courseId) {
   return thresholdsFor(courseId)?.[rank.id] ?? rank.min;
 }
 
-/** 正解数から段位（飛び級あり。皆伝より上の正解数も皆伝） */
+/** 得点から段位（飛び級あり。80点より上も皆伝） */
 export function rankForScore(score, courseId) {
   let result = RANKS[0];
   for (const r of RANKS) if (score >= minOf(r, courseId)) result = r;
@@ -91,7 +105,7 @@ export function requiredScore(rankId, courseId) {
   return minOf(rankById(rankId), courseId);
 }
 
-/** 次の段位と、あと何問か（皆伝なら null） */
+/** 次の段位と、あと何点か（皆伝なら null） */
 export function nextRank(score, courseId) {
   const current = rankForScore(score, courseId);
   const index = RANKS.indexOf(current);
@@ -105,14 +119,14 @@ export function rankIndex(rankId) {
   return Math.max(0, RANKS.findIndex((r) => r.id === rankId));
 }
 
-/** 出題レベル（正解数 3・6・9・12・15 問でレベルアップ。下がらない） */
+/** 出題レベル（得点 30・60・90・120・150 点でレベルアップ＝3問正解ごと。下がらない） */
 export const RANK_LEVELS = Object.freeze([
   Object.freeze({ level: 1, label: 'LEVEL 1', short: '1', min: 0 }),
-  Object.freeze({ level: 2, label: 'LEVEL 2', short: '2', min: 3 }),
-  Object.freeze({ level: 3, label: 'LEVEL 3', short: '3', min: 6 }),
-  Object.freeze({ level: 4, label: 'LEVEL 4', short: '4', min: 9 }),
-  Object.freeze({ level: 5, label: 'LEVEL 5', short: '5', min: 12 }),
-  Object.freeze({ level: 6, label: 'LEVEL MAX', short: 'MAX', min: 15 }),
+  Object.freeze({ level: 2, label: 'LEVEL 2', short: '2', min: 30 }),
+  Object.freeze({ level: 3, label: 'LEVEL 3', short: '3', min: 60 }),
+  Object.freeze({ level: 4, label: 'LEVEL 4', short: '4', min: 90 }),
+  Object.freeze({ level: 5, label: 'LEVEL 5', short: '5', min: 120 }),
+  Object.freeze({ level: 6, label: 'LEVEL MAX', short: 'MAX', min: 150 }),
 ]);
 
 export const MAX_RANK_LEVEL = 6;

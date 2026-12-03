@@ -318,12 +318,12 @@ export function renderRecordsScreen(container, o) {
           h('h3', {}, `${c.icon} ${c.name}`),
           r.attempts ? h('dl', {},
             h('div', {}, h('dt', {}, '最高認定段位'), h('dd', { dataset: { bestRank: best.id } }, best.label)),
-            h('div', {}, h('dt', {}, '最高正解数'), h('dd', {}, `${r.bestScore}問`)),
+            h('div', {}, h('dt', {}, '最高得点'), h('dd', {}, `${r.bestScore}点`)),
             h('div', {}, h('dt', {}, '挑戦回数'), h('dd', {}, `${r.attempts}回（完了${r.completedAttempts}・途中終了${r.abandonedAttempts}）`)),
-            h('div', {}, h('dt', {}, '平均正解数'), h('dd', {}, avg === null ? '―' : `${avg}問`)),
-            h('div', {}, h('dt', {}, '累計正解数'), h('dd', {}, `${r.totalCorrect}問`)),
+            h('div', {}, h('dt', {}, '平均得点'), h('dd', {}, avg === null ? '―' : `${avg}点`)),
+            h('div', {}, h('dt', {}, '累計正解数'), h('dd', {}, `${r.totalCorrect}問（${r.totalScore ?? 0}点）`)),
             h('div', {}, h('dt', {}, 'プレイ時間'), h('dd', {}, formatDuration(r.totalPlayTime * 1000))),
-            h('div', {}, h('dt', {}, '次の段位まで'), h('dd', {}, next ? `${next.rank.label}まで あと${next.remaining}問` : '皆伝 獲得済み！')))
+            h('div', {}, h('dt', {}, '次の段位まで'), h('dd', {}, next ? `${next.rank.label}まで あと${next.remaining}点` : '皆伝 獲得済み！')))
             : h('p', { class: 'rec-ch__nums is-empty' }, 'まだ挑戦していないよ（未認定）'),
           errors.length ? h('div', {},
             h('p', { class: 'rec-note' }, 'まちがいの内訳（選んだ図・入力から分かる目安です）'),
@@ -390,11 +390,11 @@ export function renderRecordsScreen(container, o) {
   return { render, state };
 }
 
-/** 段位認定の履歴の1行（例：🥋 段位認定・確率検定 正解数：8問 ／ 今回の段位：三段 NEW RECORD!） */
+/** 段位認定の履歴の1行（例：🥋 段位認定・確率検定 得点：40点 ／ 今回の段位：三段 NEW RECORD!） */
 export function rankHistoryText(x) {
   const course = RANK_COURSES.find((c) => c.id === x.rankCourse);
   const notes = (x.notes ?? []).filter((n) => n === 'NEW RECORD!');
-  return `🥋 段位認定・${course?.name ?? ''} 正解数：${x.score ?? 0}問 ／ 今回の段位：${rankById(x.rankId).label}${notes.length ? ` ${notes.join(' ')}` : ''}`;
+  return `🥋 段位認定・${course?.name ?? ''} 得点：${x.score ?? 0}点 ／ 今回の段位：${rankById(x.rankId).label}${notes.length ? ` ${notes.join(' ')}` : ''}`;
 }
 
 export { ANALYSIS_MODES };

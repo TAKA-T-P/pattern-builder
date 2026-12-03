@@ -3,7 +3,7 @@
  * - 対応テンプレート一覧（コース・レベル・出題形式・既存の難易度）
  * - 条件を指定した3択問題の生成（コース・レベル・テンプレート・形式・シード・生成数）と詳細
  *   （3つの図・正しい整理方法・誤答の整理方法と理由・場合の数・場合の一覧・答え・解説・署名・シード・JSON）
- * - 時間制限なしの1問確認・タイムアタック確認（開始レベル・開始正解数・残り時間を指定）
+ * - 時間制限なしの1問確認・タイムアタック確認（開始レベル・開始得点・残り時間を指定）
  * - 一括検証（エラーの条件・シードを表示）
  * どの確認も学習記録・段位認定の記録には保存しない（SaveStore を使わない）。
  */
@@ -185,7 +185,7 @@ export function startRankUntimedTrial(m, q) {
       onBack: () => m.showHome(),
       onFinish: (s) => {
         m.screens.openModal({
-          title: s.score > 0 ? '正解（DEV MODE）' : '終了（DEV MODE）',
+          title: s.correct > 0 ? '正解（DEV MODE）' : '終了（DEV MODE）',
           body: h('p', { class: 'modal__message' }, `図の選びまちがい ${s.wrongChoices}回・答えのまちがい ${s.wrongAnswers}回・約分の注意 ${s.softErrors}回。記録には保存しません。`),
           dismissible: false,
           actions: [{
@@ -199,7 +199,7 @@ export function startRankUntimedTrial(m, q) {
   });
 }
 
-/** タイムアタック確認（開始レベル・開始正解数・残り時間を指定。記録しない） */
+/** タイムアタック確認（開始レベル・開始得点・残り時間を指定。記録しない） */
 export function startRankTimeAttack(m, a) {
   const pools = m.data.pools;
   const session = createRankSession({
@@ -318,7 +318,7 @@ export function renderRankTab(panel, m) {
       h('div', { class: 'dev-filters__grid' },
         selectField('コース', a.course, courseOptions, (x) => { a.course = x; }, 'rank-attack-course'),
         selectField('開始レベル', a.startLevel, levelOptions, (x) => { a.startLevel = Number(x); }, 'rank-attack-level'),
-        selectField('開始正解数', a.startScore, Array.from({ length: 21 }, (_, i) => [i, `${i}問`]), (x) => { a.startScore = Number(x); }, 'rank-attack-score'),
+        selectField('開始得点', a.startScore, Array.from({ length: 21 }, (_, i) => [i * 5, `${i * 5}点`]), (x) => { a.startScore = Number(x); }, 'rank-attack-score'),
         selectField('残り時間', a.remainingSec, [[120, '120秒'], [60, '60秒'], [30, '30秒'], [10, '10秒'], [5, '5秒']], (x) => { a.remainingSec = Number(x); }, 'rank-attack-time')),
       h('p', { class: 'dev-note' }, `ロスタイム（${RANK_TIMING.overtimeMs / 1000}秒）・ペナルティは本番と同じです。終了後の結果画面は「開発者確認」と表示し、記録しません。`),
       h('div', { class: 'dev-actions' }, btn('タイムアタックを始める', 'dev-rank-attack', () => startRankTimeAttack(m, a), 'primary'))),

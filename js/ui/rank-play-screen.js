@@ -107,7 +107,7 @@ export class RankPlayScreen {
       this.backBtn,
       this.timerEl,
       h('div', { class: 'rank-hud__stats' },
-        h('span', { class: 'rank-hud__score' }, h('span', { class: 'rank-hud__score-label' }, '正解'), this.scoreEl, h('span', { class: 'rank-hud__score-unit' }, '問')),
+        h('span', { class: 'rank-hud__score' }, h('span', { class: 'rank-hud__score-label' }, '得点'), this.scoreEl, h('span', { class: 'rank-hud__score-unit' }, '点')),
         this.rankEl,
         this.levelEl),
       renderSoundToggle('rank-hud__sound'));
@@ -413,9 +413,50 @@ export class RankPlayScreen {
       return card;
     });
     this.optionsEl = h('div', { class: 'rank-options', dataset: { count: String(cards.length) } }, cards);
-    this.stage.append(h('div', { class: 'rank-choose' }, this.questionCard(q, RANK_STEPS.CHOOSE), this.optionsEl));
+    this.stage.append(h('div', { class: 'rank-choose' }, this.questionCard(q, RANK_STEPS.CHOOSE), this.optionsNav(q), this.optionsEl));
     // 図は要素がページに入ってから描く。3つとも同じ倍率（いちばん小さい「全体」の倍率）にそろえる
     this.disposers.push(renderUniform(this.figures, this.optionsEl));
+  }
+
+  /**
+   * スマホ縦向き：3つの図を横に並べて左右にスクロールする（CSS）。そのときだけ表示する A・B・C の切り替え
+   * （押すとその図までスクロールするだけで、選んだことにはならない）。いま見ている図を強調する。
+   */
+  optionsNav(q) {
+    const buttons = q.options.map((opt, i) => h('button', {
+      type: 'button',
+      class: ['rank-options-nav__btn', i === 0 ? 'is-current' : ''].join(' '),
+      'aria-label': `${opt.id} の図を表示`,
+      dataset: { rankOptionNav: opt.id, sfx: 'none' },
+      onClick: () => {
+        const card = this.optionsEl?.querySelector(`[data-rank-option="${opt.id}"]`);
+        card?.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'nearest', inline: 'center' });
+      },
+    }, opt.id));
+    const nav = h('div', { class: 'rank-options-nav', role: 'group', 'aria-label': '図の切り替え（左右にスクロールしても見られます）' },
+      h('span', { class: 'rank-options-nav__hint', 'aria-hidden': 'true' }, '◀ 左右にスクロール ▶'),
+      ...buttons);
+    const update = () => {
+      const el = this.optionsEl;
+      if (!el) return;
+      const center = el.scrollLeft + el.clientWidth / 2;
+      let best = 0;
+      let bestDist = Infinity;
+      [...el.children].forEach((card, i) => {
+        const d = Math.abs(card.offsetLeft + card.offsetWidth / 2 - center);
+        if (d < bestDist) { bestDist = d; best = i; }
+      });
+      buttons.forEach((b, i) => b.classList.toggle('is-current', i === best));
+    };
+    // optionsEl はこのあと作られるので、描画のあとに監視を付ける
+    this.later(() => {
+      const el = this.optionsEl;
+      if (!el) return;
+      el.addEventListener('scroll', update, { passive: true });
+      this.disposers.push(() => el.removeEventListener('scroll', update));
+      update();
+    }, 0);
+    return nav;
   }
 
   renderSolve(c) {
@@ -580,7 +621,7 @@ export class RankPlayScreen {
     if (res.correct) {
       this.busy = true;
       this.flash = { optionId, kind: 'correct' };
-      sfx('stepCorrect');
+      this.celebrate(res, 'stepCorrect');
       this.markOption(optionId, 'is-correct');
       this.handleEvents(res.events);
       this.later(() => {
@@ -593,7 +634,7 @@ export class RankPlayScreen {
     }
     // 不正解：同じ3つで選び直す（並び順は変えない）。少しの間だけ入力を止める
     sfx('incorrect');
-    if (!this.untimed) this.toast(`−${RANK_TIMING.wrongPenaltyMs / 1000}秒`, 'penalty');
+    if (!this.untimed && res.penaltyMs) this.toast(`−${res.penaltyMs / 1000}秒`, 'penalty');
     this.flash = { optionId, kind: 'wrong' };
     this.markOption(optionId, 'is-wrong');
     this.setOptionButtonsDisabled(true);
@@ -611,6 +652,24 @@ export class RankPlayScreen {
       }
       this.setOptionButtonsDisabled(false);
     }, wait);
+  }
+
+  /**
+   * ステップの正解（+5点）の演出。段位とレベルが同時に上がったら1つにまとめる。音は1つだけ（優先度の高いもの：
+   * 皆伝 ＞ 昇級・昇段 ＞ レベルアップ ＞ そのステップの正解の音）
+   */
+  celebrate(res, baseSound) {
+    const timed = !this.untimed;
+    const parts = [];
+    if (res.rankUp && timed) parts.push(res.master ? '皆伝到達！' : `RANK UP! ${res.rankUp.label}`);
+    if (res.levelUp && timed) parts.push(`LEVEL UP! ${levelInfo(res.levelUp).label}`);
+    if (res.master && timed) sfx('master');
+    else if (res.rankUp && timed) sfx('rankUp');
+    else if (res.levelUp && timed) sfx('levelUp');
+    else sfx(baseSound);
+    const gain = timed && res.points ? `+${res.points}点` : '正解！';
+    this.toast(parts.length ? `${gain} ${parts.join(' ／ ')}` : gain, res.master ? 'master' : parts.length ? 'up' : 'correct', parts.length ? 1400 : 700);
+    this.updateHud();
   }
 
   markOption(optionId, cls) {
@@ -666,7 +725,7 @@ export class RankPlayScreen {
     }
     if (!res.correct) {
       sfx('incorrect');
-      if (!this.untimed) this.toast(`−${RANK_TIMING.wrongPenaltyMs / 1000}秒`, 'penalty');
+      if (!this.untimed && res.penaltyMs) this.toast(`−${res.penaltyMs / 1000}秒`, 'penalty');
       this.inputBox?.classList.remove('is-shake');
       void this.inputBox?.offsetWidth;
       this.inputBox?.classList.add('is-shake');
@@ -674,15 +733,7 @@ export class RankPlayScreen {
       this.updateHud();
       return;
     }
-    // 正解：効果は短く。段位とレベルが同時に上がったら1つにまとめる。音は1つだけ（優先度の高いもの）
-    const parts = [];
-    if (res.rankUp && !this.untimed) parts.push(res.master ? '皆伝到達！' : `RANK UP! ${res.rankUp.label}`);
-    if (res.levelUp && !this.untimed) parts.push(`LEVEL UP! ${levelInfo(res.levelUp).label}`);
-    if (res.master && !this.untimed) sfx('master');
-    else if (res.rankUp && !this.untimed) sfx('rankUp');
-    else if (res.levelUp && !this.untimed) sfx('levelUp');
-    else sfx('questionCorrect');
-    this.toast(parts.length ? parts.join(' ／ ') : '正解！', res.master ? 'master' : parts.length ? 'up' : 'correct', parts.length ? 1400 : 700);
+    this.celebrate(res, 'questionCorrect');
     this.updateHud();
     this.handleEvents(res.events);
     if (!this.ended) this.showNext();
