@@ -979,6 +979,7 @@ function showRecords(initialTab = 'summary') {
       titles: app.titles,
       courses: app.challengeData.courses,
       questCatalog: app.questCatalog,
+      onQuestCollection: app.quest ? () => app.quest.showCollection({ onBack: () => showRecords('quest') }) : null,
       saveMessage: saveWarning(),
       recommend: (grade) => recommendReview({
         data: app.store.data,

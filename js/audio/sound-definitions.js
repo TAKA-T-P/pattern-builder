@@ -146,6 +146,48 @@ export const SOUNDS = Object.freeze({
     ],
   },
   questFail: { gain: 0.45, priority: 2, level: 3, label: 'クエスト失敗', tones: [tri(0, 0.14, G5), tri(0.16, 0.14, E5), tri(0.32, 0.3, C5)] },
+
+  // ---------------------------------------------------------------- 全ワールド・モンスター図鑑（Ver. 0.7.4）
+  // 達成が重なったときは、結果画面でいちばん大きな達成の音を1つだけ鳴らす（quest-flow.js の resultSound）
+  monsterNew: {
+    gain: 0.55, priority: 2, level: 3, label: '図鑑登録',
+    tones: [tri(0, 0.07, G5), tri(0.08, 0.07, C6), tri(0.16, 0.2, E6), ...sparkle(0.24, [G6, C7], 0.06, 0.14)],
+  },
+  collectionComplete: {
+    gain: 0.85, priority: 1, level: 4, label: '図鑑完成',
+    tones: [
+      tri(0, 0.09, E5), tri(0.09, 0.09, G5), tri(0.18, 0.09, C6), tri(0.27, 0.09, E6), tri(0.36, 0.09, G6),
+      tri(0.5, 0.5, E6, { g: 0.6 }), tone(0.5, 0.5, C6, { g: 0.45 }), tone(0.5, 0.5, G6, { g: 0.3 }),
+      ...sparkle(0.6, [C7, G6, C7], 0.07, 0.12),
+    ],
+  },
+  chapterClear: {
+    gain: 0.95, priority: 1, level: 4, label: 'チャプタークリア',
+    tones: [
+      tri(0, 0.12, C5), tri(0.12, 0.12, E5), tri(0.24, 0.12, G5), tri(0.36, 0.3, C6),
+      tri(0.7, 0.1, A5), tri(0.8, 0.1, C6), tri(0.9, 0.1, E6),
+      tri(1.02, 0.7, G6, { g: 0.6 }), tone(1.02, 0.7, C6, { g: 0.5 }), tone(1.02, 0.7, E6, { g: 0.4 }),
+      ...sparkle(1.12, [C7, G6, C7], 0.08, 0.12),
+    ],
+  },
+  allWorldClear: {
+    gain: 1.0, priority: 1, level: 4, label: '全ワールド攻略',
+    tones: [
+      tri(0, 0.1, G5), tri(0.1, 0.1, C6), tri(0.2, 0.1, E6), tri(0.3, 0.3, G6),
+      tri(0.64, 0.1, E6), tri(0.74, 0.1, G6), tri(0.84, 0.1, C7, { g: 0.6 }),
+      tri(1.0, 0.8, C6, { g: 0.7 }), tone(1.0, 0.8, E6, { g: 0.5 }), tone(1.0, 0.8, G6, { g: 0.4 }), tone(1.0, 0.8, C5, { g: 0.4 }),
+      ...sparkle(1.1, [C7, G6, C7, G6, C7], 0.08, 0.12),
+    ],
+  },
+  perfectQuest: {
+    gain: 1.0, priority: 1, level: 4, label: '全ステージ完全攻略',
+    tones: [
+      tri(0, 0.09, C5), tri(0.09, 0.09, E5), tri(0.18, 0.09, G5), tri(0.27, 0.09, C6), tri(0.36, 0.09, E6), tri(0.45, 0.24, G6),
+      tri(0.74, 0.12, E6), tri(0.86, 0.12, G6), tri(0.98, 0.16, C7, { g: 0.6 }),
+      tri(1.18, 1.0, C6, { g: 0.7 }), tone(1.18, 1.0, E6, { g: 0.5 }), tone(1.18, 1.0, G6, { g: 0.45 }), tone(1.18, 1.0, C5, { g: 0.4 }),
+      ...sparkle(1.25, [C7, G6, C7, G6, C7, G6], 0.09, 0.12),
+    ],
+  },
 });
 
 export const SOUND_IDS = Object.freeze(Object.keys(SOUNDS));

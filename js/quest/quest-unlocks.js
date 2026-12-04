@@ -111,7 +111,9 @@ export function questProgress(catalog, records, grade) {
     clearedWorlds: playableWorlds.filter((w) => isWorldCleared(catalog, records, w.id)).length,
     completeWorlds: playableWorlds.filter((w) => isWorldComplete(catalog, records, w.id)).length,
     playableWorlds: playableWorlds.length,
-    defeatedEnemies: [...enemyIds].filter((id) => records?.enemies?.[id]?.defeated).length,
+    // 撃破数：敵の撃破記録、またはその敵のステージを★1以上でクリアした記録（Ver. 0.7.0 の記録も数える）
+    defeatedEnemies: [...enemyIds].filter((id) => records?.enemies?.[id]?.defeated || stages.some((s) => s.enemyId === id && isStageCleared(records, s.id))).length,
+    perfectEnemies: [...enemyIds].filter((id) => stages.some((s) => s.enemyId === id && bestStarsOf(records, s.id) >= STAR_RULES.max)).length,
     totalEnemies: enemyIds.size,
     currentWorld: current,
     currentWorldStatus: current ? worldStatus(catalog, records, current.id) : null,

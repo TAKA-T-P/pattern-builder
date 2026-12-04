@@ -258,13 +258,14 @@ function candidateEntries(course, level, format) {
 
 /**
  * 段位認定の問題を1つ作る。
- * @param {object} o { course, level, seed, pools, exclude(Set<signature>), preferFormat, avoidCategory, templateId, format }
+ * @param {object} o { course, level, seed, pools, exclude(Set<signature>), preferFormat, avoidCategory, templateId, format, difficulty }
+ *   difficulty を指定すると、登録されている既存の難易度のうちその難易度だけで作る（パターン・クエスト）
  *   format・templateId を指定すると、その形式・テンプレートだけで作る（開発者確認画面）
  *   preferFormat・avoidCategory は出題のバランス（作れないときは無視する）
  * @returns {{ question, attempts, failures } | { question: null, attempts, failures }}
  */
 export function generateRankQuestion({
-  course, level = 1, seed = 1, pools, exclude, preferFormat = null, avoidCategory = null, templateId = null, format = null,
+  course, level = 1, seed = 1, pools, exclude, preferFormat = null, avoidCategory = null, templateId = null, format = null, difficulty: onlyDifficulty = null,
 }) {
   const rng = createRng(seed);
   const info = rankCourse(course);
@@ -299,7 +300,8 @@ export function generateRankQuestion({
     for (let i = 0; i < tries; i += 1) {
       attempts += 1;
       const type = (format ?? (preferFormat && types.includes(preferFormat) && rng() < 0.8 ? preferFormat : types[randInt(rng, 0, types.length - 1)]));
-      const diffs = entry.types[type] ?? [];
+      // 難易度の指定（パターン・クエスト）：登録されている難易度のうち、指定したものだけを使う
+      const diffs = (entry.types[type] ?? []).filter((d) => onlyDifficulty === null || d === onlyDifficulty);
       if (diffs.length === 0) break;
       const difficulty = diffs[randInt(rng, 0, diffs.length - 1)];
       const subSeed = Math.floor(rng() * 0xffffffff) >>> 0;

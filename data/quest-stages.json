@@ -1,43 +1,352 @@
 {
   "stages": [
     {
-      "id": "01-1", "worldId": "world-01", "number": 1, "name": "はじめの一歩", "enemyId": "enemy-001", "isBoss": false,
-      "implemented": true, "playerHp": 3, "difficultyLabel": "★", "prerequisiteStageIds": [],
+      "id": "01-1", "worldId": "world-01", "number": 1, "name": "はじめの一歩", "enemyId": "enemy-001", "isBoss": false, "implemented": true, "playerHp": 3, "difficultyLabel": "★", "prerequisiteStageIds": [],
       "questions": [
-        { "mission": "build", "learningContent": "counting", "categoryGroup": "menu", "templateId": "menu-two-groups", "format": "tree", "difficulty": 1, "depth": 2 },
-        { "mission": "build", "learningContent": "counting", "categoryGroup": "menu", "templateId": "menu-two-groups", "format": "table", "difficulty": 1, "depth": 2 }
+        {"mission": "build", "learningContent": "counting", "categoryGroup": "menu", "templateId": "menu-two-groups", "format": "tree", "difficulty": 1, "depth": 2},
+        {"mission": "build", "learningContent": "counting", "categoryGroup": "menu", "templateId": "menu-two-groups", "format": "table", "difficulty": 1, "depth": 2}
       ]
     },
     {
-      "id": "01-2", "worldId": "world-01", "number": 2, "name": "おしゃれの小道", "enemyId": "enemy-002", "isBoss": false,
-      "implemented": true, "playerHp": 3, "difficultyLabel": "★", "prerequisiteStageIds": ["01-1"],
+      "id": "01-2", "worldId": "world-01", "number": 2, "name": "おしゃれの小道", "enemyId": "enemy-002", "isBoss": false, "implemented": true, "playerHp": 3, "difficultyLabel": "★", "prerequisiteStageIds": ["01-1"],
       "questions": [
-        { "mission": "answer", "learningContent": "counting", "categoryGroup": "menu", "templateId": "menu-two-groups", "format": "tree", "difficulty": 1, "depth": 2, "params": { "themeIds": ["clothes"] } },
-        { "mission": "answer", "learningContent": "counting", "categoryGroup": "menu", "templateId": "menu-two-groups", "format": "table", "difficulty": 1, "depth": 2, "params": { "themeIds": ["clothes", "stationery"] } }
+        {"mission": "answer", "learningContent": "counting", "categoryGroup": "menu", "templateId": "menu-two-groups", "format": "tree", "difficulty": 1, "depth": 2, "params": {"themeIds": ["clothes"]}},
+        {"mission": "answer", "learningContent": "counting", "categoryGroup": "menu", "templateId": "menu-two-groups", "format": "table", "difficulty": 1, "depth": 2, "params": {"themeIds": ["clothes", "stationery"]}}
       ]
     },
     {
-      "id": "01-3", "worldId": "world-01", "number": 3, "name": "ふしぎなレストラン", "enemyId": "enemy-003", "isBoss": false,
-      "implemented": true, "playerHp": 3, "difficultyLabel": "★～★★", "prerequisiteStageIds": ["01-2"],
+      "id": "01-3", "worldId": "world-01", "number": 3, "name": "ふしぎなレストラン", "enemyId": "enemy-003", "isBoss": false, "implemented": true, "playerHp": 3, "difficultyLabel": "★★", "prerequisiteStageIds": ["01-2"],
       "questions": [
-        { "mission": "search", "learningContent": "counting", "categoryGroup": "menu", "templateId": "menu-condition", "format": "tree", "difficulty": 2, "depth": 2, "params": { "themeIds": ["meal", "snack", "bento", "icecream"], "conditionKinds": ["chosen"] } },
-        { "mission": "search", "learningContent": "counting", "categoryGroup": "menu", "templateId": "menu-condition", "format": "table", "difficulty": 2, "depth": 2, "params": { "themeIds": ["meal", "snack", "bento", "icecream"], "conditionKinds": ["notChosen", "exclude"] } }
+        {"mission": "search", "learningContent": "counting", "categoryGroup": "menu", "templateId": "menu-condition", "format": "tree", "difficulty": 2, "depth": 2, "params": {"themeIds": ["meal", "snack", "bento", "icecream"], "conditionKinds": ["chosen"]}},
+        {"mission": "search", "learningContent": "counting", "categoryGroup": "menu", "templateId": "menu-condition", "format": "table", "difficulty": 2, "depth": 2, "params": {"themeIds": ["meal", "snack", "bento", "icecream"], "conditionKinds": ["notChosen", "exclude"]}}
       ]
     },
     {
-      "id": "01-4", "worldId": "world-01", "number": 4, "name": "三つの選択の森", "enemyId": "enemy-004", "isBoss": false,
-      "implemented": true, "playerHp": 3, "difficultyLabel": "★★", "prerequisiteStageIds": ["01-3"],
+      "id": "01-4", "worldId": "world-01", "number": 4, "name": "三つの選択の森", "enemyId": "enemy-004", "isBoss": false, "implemented": true, "playerHp": 3, "difficultyLabel": "★★", "prerequisiteStageIds": ["01-3"],
       "questions": [
-        { "mission": "full-build", "learningContent": "counting", "categoryGroup": "menu", "templateId": "menu-three-groups", "format": "tree", "difficulty": 2, "depth": 3 }
+        {"mission": "full-build", "learningContent": "counting", "categoryGroup": "menu", "templateId": "menu-three-groups", "format": "tree", "difficulty": 2, "depth": 3}
       ]
     },
     {
-      "id": "01-boss", "worldId": "world-01", "number": 5, "name": "村の守り神", "enemyId": "enemy-005", "isBoss": true,
-      "implemented": true, "playerHp": 3, "difficultyLabel": "★～★★", "prerequisiteStageIds": ["01-1", "01-2", "01-3", "01-4"],
+      "id": "01-boss", "worldId": "world-01", "number": 5, "name": "村の守り神", "enemyId": "enemy-005", "isBoss": true, "implemented": true, "playerHp": 3, "difficultyLabel": "★★", "prerequisiteStageIds": ["01-1", "01-2", "01-3", "01-4"],
       "questions": [
-        { "mission": "build", "learningContent": "counting", "categoryGroup": "menu", "templateId": "menu-two-groups", "format": "tree", "difficulty": 2, "depth": 2 },
-        { "mission": "search", "learningContent": "counting", "categoryGroup": "menu", "templateId": "menu-condition", "format": "table", "difficulty": 2, "depth": 2, "params": { "conditionKinds": ["chosen", "notChosen", "exclude"] } },
-        { "mission": "answer", "learningContent": "counting", "categoryGroup": "menu", "templateId": "menu-three-groups", "format": "tree", "difficulty": 2, "depth": 3 }
+        {"mission": "build", "learningContent": "counting", "categoryGroup": "menu", "templateId": "menu-two-groups", "format": "tree", "difficulty": 2, "depth": 2},
+        {"mission": "search", "learningContent": "counting", "categoryGroup": "menu", "templateId": "menu-condition", "format": "table", "difficulty": 2, "depth": 2, "params": {"conditionKinds": ["chosen", "notChosen", "exclude"]}},
+        {"mission": "answer", "learningContent": "counting", "categoryGroup": "menu", "templateId": "menu-three-groups", "format": "tree", "difficulty": 2, "depth": 3}
+      ]
+    },
+    {
+      "id": "02-1", "worldId": "world-02", "number": 1, "name": "カードの入口", "enemyId": "enemy-006", "isBoss": false, "implemented": true, "playerHp": 3, "difficultyLabel": "★", "prerequisiteStageIds": [],
+      "questions": [
+        {"mission": "build", "learningContent": "counting", "categoryGroup": "permutation", "templateId": "permutation-partial", "format": "tree", "difficulty": 1, "depth": 2},
+        {"mission": "build", "learningContent": "counting", "categoryGroup": "permutation", "templateId": "permutation-partial", "format": "table", "difficulty": 1}
+      ]
+    },
+    {
+      "id": "02-2", "worldId": "world-02", "number": 2, "name": "数字の小道", "enemyId": "enemy-007", "isBoss": false, "implemented": true, "playerHp": 3, "difficultyLabel": "★～★★", "prerequisiteStageIds": ["02-1"],
+      "questions": [
+        {"mission": "answer", "learningContent": "counting", "categoryGroup": "number", "templateId": "number-two-digit", "format": "tree", "difficulty": 1, "depth": 2},
+        {"mission": "answer", "learningContent": "counting", "categoryGroup": "number", "templateId": "number-two-digit", "format": "table", "difficulty": 2}
+      ]
+    },
+    {
+      "id": "02-3", "worldId": "world-02", "number": 3, "name": "偶数の番人", "enemyId": "enemy-008", "isBoss": false, "implemented": true, "playerHp": 3, "difficultyLabel": "★★", "prerequisiteStageIds": ["02-2"],
+      "questions": [
+        {"mission": "search", "learningContent": "counting", "categoryGroup": "number", "templateId": "number-even", "format": "tree", "difficulty": 2, "depth": 2},
+        {"mission": "search", "learningContent": "counting", "categoryGroup": "number", "templateId": "number-odd", "format": "table", "difficulty": 2}
+      ]
+    },
+    {
+      "id": "02-4", "worldId": "world-02", "number": 4, "name": "迷いの樹形図", "enemyId": "enemy-009", "isBoss": false, "implemented": true, "playerHp": 3, "difficultyLabel": "★～★★", "prerequisiteStageIds": ["02-3"],
+      "questions": [
+        {"mission": "judge", "learningContent": "counting", "level": 1, "templateIds": ["permutation-partial", "number-two-digit"], "format": "tree", "difficulty": 1},
+        {"mission": "judge", "learningContent": "counting", "level": 2, "templateIds": ["permutation-partial", "permutation-condition"], "format": "table", "difficulty": 2}
+      ]
+    },
+    {
+      "id": "02-boss", "worldId": "world-02", "number": 5, "name": "森の巨人", "enemyId": "enemy-010", "isBoss": true, "implemented": true, "playerHp": 3, "difficultyLabel": "★★", "prerequisiteStageIds": ["02-1", "02-2", "02-3", "02-4"],
+      "questions": [
+        {"mission": "judge-answer", "learningContent": "counting", "level": 2, "templateIds": ["permutation-partial", "permutation-condition"], "format": "tree", "difficulty": 2},
+        {"mission": "search", "learningContent": "counting", "categoryGroup": "number", "templateIds": ["number-even", "number-odd", "number-magnitude"], "format": "table", "difficulty": 2},
+        {"mission": "answer", "learningContent": "counting", "categoryGroup": "number", "templateId": "number-three-digit", "format": "tree", "difficulty": 2, "depth": 3}
+      ]
+    },
+    {
+      "id": "03-1", "worldId": "world-03", "number": 1, "name": "行列の広場", "enemyId": "enemy-011", "isBoss": false, "implemented": true, "playerHp": 3, "difficultyLabel": "★", "prerequisiteStageIds": [],
+      "questions": [
+        {"mission": "build", "learningContent": "counting", "categoryGroup": "people", "templateId": "people-relay", "format": "tree", "difficulty": 1, "depth": 3},
+        {"mission": "build", "learningContent": "counting", "categoryGroup": "people", "templateId": "people-roles", "format": "table", "difficulty": 1}
+      ]
+    },
+    {
+      "id": "03-2", "worldId": "world-03", "number": 2, "name": "役割のギルド", "enemyId": "enemy-012", "isBoss": false, "implemented": true, "playerHp": 3, "difficultyLabel": "★～★★", "prerequisiteStageIds": ["03-1"],
+      "questions": [
+        {"mission": "judge-answer", "learningContent": "counting", "level": 1, "templateIds": ["people-roles"], "format": "tree", "difficulty": 1},
+        {"mission": "judge-answer", "learningContent": "counting", "level": 2, "templateIds": ["people-roles"], "format": "table", "difficulty": 2}
+      ]
+    },
+    {
+      "id": "03-3", "worldId": "world-03", "number": 3, "name": "ペアの市場", "enemyId": "enemy-013", "isBoss": false, "implemented": true, "playerHp": 3, "difficultyLabel": "★★", "prerequisiteStageIds": ["03-2"],
+      "questions": [
+        {"mission": "comparison", "learningContent": "counting", "format": "table", "difficulty": 2, "orderedGroups": ["people"]}
+      ]
+    },
+    {
+      "id": "03-4", "worldId": "world-03", "number": 4, "name": "総当たりアリーナ", "enemyId": "enemy-014", "isBoss": false, "implemented": true, "playerHp": 3, "difficultyLabel": "★★", "prerequisiteStageIds": ["03-3"],
+      "questions": [
+        {"mission": "answer", "learningContent": "counting", "categoryGroup": "match", "templateId": "match-round-robin", "format": "table", "difficulty": 2},
+        {"mission": "answer", "learningContent": "counting", "categoryGroup": "combination", "templateId": "combination-choose-two", "format": "table", "difficulty": 2}
+      ]
+    },
+    {
+      "id": "03-boss", "worldId": "world-03", "number": 5, "name": "街の騎士団長", "enemyId": "enemy-015", "isBoss": true, "implemented": true, "playerHp": 3, "difficultyLabel": "★★～★★★", "prerequisiteStageIds": ["03-1", "03-2", "03-3", "03-4"],
+      "questions": [
+        {"mission": "comparison", "learningContent": "counting", "format": "tree", "difficulty": 2, "orderedGroups": ["people", "permutation"]},
+        {"mission": "search", "learningContent": "counting", "categoryGroup": "match", "templateIds": ["match-include", "match-exclude"], "format": "table", "difficulty": 3}
+      ]
+    },
+    {
+      "id": "04-1", "worldId": "world-04", "number": 1, "name": "城門の試練", "enemyId": "enemy-016", "isBoss": false, "implemented": true, "playerHp": 3, "difficultyLabel": "★★", "prerequisiteStageIds": [],
+      "questions": [
+        {"mission": "build", "learningContent": "counting", "templateIds": ["permutation-partial", "people-roles", "menu-two-groups"], "format": "tree", "difficulty": 2, "depth": 2},
+        {"mission": "build", "learningContent": "counting", "templateIds": ["combination-choose-two", "people-roles"], "format": "table", "difficulty": 2}
+      ]
+    },
+    {
+      "id": "04-2", "worldId": "world-04", "number": 2, "name": "選択の回廊", "enemyId": "enemy-017", "isBoss": false, "implemented": true, "playerHp": 3, "difficultyLabel": "★★", "prerequisiteStageIds": ["04-1"],
+      "questions": [
+        {"mission": "search", "learningContent": "counting", "categoryGroup": "number", "templateIds": ["number-even", "number-multiple", "number-digit-position"], "format": "tree", "difficulty": 2, "depth": 2},
+        {"mission": "search", "learningContent": "counting", "categoryGroup": "combination", "templateIds": ["combination-include", "combination-exclude"], "format": "table", "difficulty": 2}
+      ]
+    },
+    {
+      "id": "04-3", "worldId": "world-04", "number": 3, "name": "鏡の間", "enemyId": "enemy-018", "isBoss": false, "implemented": true, "playerHp": 3, "difficultyLabel": "★★", "prerequisiteStageIds": ["04-2"],
+      "questions": [
+        {"mission": "judge-answer", "learningContent": "counting", "level": 2, "templateIds": ["people-condition", "permutation-condition"], "format": "tree", "difficulty": 2},
+        {"mission": "judge-answer", "learningContent": "counting", "level": 3, "templateIds": ["combination-choose-two", "combination-include", "combination-exclude", "number-even"], "format": "table", "difficulty": 2}
+      ]
+    },
+    {
+      "id": "04-4", "worldId": "world-04", "number": 4, "name": "三重の迷宮", "enemyId": "enemy-019", "isBoss": false, "implemented": true, "playerHp": 3, "difficultyLabel": "★★★", "prerequisiteStageIds": ["04-3"],
+      "questions": [
+        {"mission": "full-build", "learningContent": "counting", "templateIds": ["menu-three-groups", "number-three-digit"], "format": "tree", "difficulty": 3, "depth": 3}
+      ]
+    },
+    {
+      "id": "04-boss", "worldId": "world-04", "number": 5, "name": "場合の数の王者", "enemyId": "enemy-020", "isBoss": true, "implemented": true, "playerHp": 3, "difficultyLabel": "★★～★★★", "prerequisiteStageIds": ["04-1", "04-2", "04-3", "04-4"],
+      "questions": [
+        {"mission": "judge-answer", "learningContent": "counting", "level": 2, "templateIds": ["people-roles", "people-condition", "permutation-condition"], "format": "table", "difficulty": 2},
+        {"mission": "search", "learningContent": "counting", "categoryGroup": "number", "templateIds": ["number-multiple", "number-digit-position", "number-compound"], "format": "tree", "difficulty": 3},
+        {"mission": "full-build", "learningContent": "counting", "categoryGroup": "combination", "templateId": "combination-choose-three", "format": "tree", "difficulty": 3, "depth": 3}
+      ]
+    },
+    {
+      "id": "05-1", "worldId": "world-05", "number": 1, "name": "表と裏の浜辺", "enemyId": "enemy-021", "isBoss": false, "implemented": true, "playerHp": 3, "difficultyLabel": "★", "prerequisiteStageIds": [],
+      "questions": [
+        {"mission": "answer", "learningContent": "probability", "categoryGroup": "coin", "templateId": "coin-single", "format": "tree", "difficulty": 1, "depth": 1},
+        {"mission": "answer", "learningContent": "probability", "categoryGroup": "coin", "templateIds": ["coin-exact-count", "coin-position"], "format": "tree", "difficulty": 1, "depth": 2}
+      ]
+    },
+    {
+      "id": "05-2", "worldId": "world-05", "number": 2, "name": "二枚の入り江", "enemyId": "enemy-022", "isBoss": false, "implemented": true, "playerHp": 3, "difficultyLabel": "★～★★", "prerequisiteStageIds": ["05-1"],
+      "questions": [
+        {"mission": "build", "learningContent": "probability", "categoryGroup": "coin", "templateId": "coin-exact-count", "format": "tree", "difficulty": 1, "depth": 2},
+        {"mission": "build", "learningContent": "probability", "categoryGroup": "coin", "templateIds": ["coin-exact-count", "coin-position", "coin-all-same"], "format": "table", "difficulty": 2}
+      ]
+    },
+    {
+      "id": "05-3", "worldId": "world-05", "number": 3, "name": "表を探す海岸", "enemyId": "enemy-023", "isBoss": false, "implemented": true, "playerHp": 3, "difficultyLabel": "★～★★", "prerequisiteStageIds": ["05-2"],
+      "questions": [
+        {"mission": "search", "learningContent": "probability", "categoryGroup": "coin", "templateId": "coin-exact-count", "format": "tree", "difficulty": 1, "depth": 2},
+        {"mission": "search", "learningContent": "probability", "categoryGroup": "coin", "templateId": "coin-position", "format": "table", "difficulty": 2}
+      ]
+    },
+    {
+      "id": "05-4", "worldId": "world-05", "number": 4, "name": "三回の波", "enemyId": "enemy-024", "isBoss": false, "implemented": true, "playerHp": 3, "difficultyLabel": "★★", "prerequisiteStageIds": ["05-3"],
+      "questions": [
+        {"mission": "full-build", "learningContent": "probability", "categoryGroup": "coin", "templateIds": ["coin-exact-count", "coin-all-same", "coin-at-least"], "format": "tree", "difficulty": 2, "depth": 3}
+      ]
+    },
+    {
+      "id": "05-boss", "worldId": "world-05", "number": 5, "name": "宝島の亡霊", "enemyId": "enemy-025", "isBoss": true, "implemented": true, "playerHp": 3, "difficultyLabel": "★★", "prerequisiteStageIds": ["05-1", "05-2", "05-3", "05-4"],
+      "questions": [
+        {"mission": "search", "learningContent": "probability", "categoryGroup": "coin", "templateIds": ["coin-exact-count", "coin-position"], "format": "table", "difficulty": 2},
+        {"mission": "answer", "learningContent": "probability", "categoryGroup": "coin", "templateIds": ["coin-exact-count", "coin-at-least"], "format": "tree", "difficulty": 2, "depth": 3},
+        {"mission": "answer", "learningContent": "probability", "categoryGroup": "coin", "templateIds": ["coin-position", "coin-all-same"], "format": "tree", "difficulty": 2, "depth": 3}
+      ]
+    },
+    {
+      "id": "06-1", "worldId": "world-06", "number": 1, "name": "六つの目", "enemyId": "enemy-026", "isBoss": false, "implemented": true, "playerHp": 3, "difficultyLabel": "★", "prerequisiteStageIds": [],
+      "questions": [
+        {"mission": "answer", "learningContent": "probability", "categoryGroup": "dice", "templateId": "dice-single", "format": "tree", "difficulty": 1, "depth": 1},
+        {"mission": "answer", "learningContent": "probability", "categoryGroup": "dice", "templateId": "dice-single", "format": "tree", "difficulty": 1, "depth": 1}
+      ]
+    },
+    {
+      "id": "06-2", "worldId": "world-06", "number": 2, "name": "二つのサイコロ", "enemyId": "enemy-027", "isBoss": false, "implemented": true, "playerHp": 3, "difficultyLabel": "★", "prerequisiteStageIds": ["06-1"],
+      "questions": [
+        {"mission": "search", "learningContent": "probability", "categoryGroup": "dice", "templateId": "dice-same", "format": "table", "difficulty": 1},
+        {"mission": "search", "learningContent": "probability", "categoryGroup": "dice", "templateId": "dice-sum", "format": "table", "difficulty": 1}
+      ]
+    },
+    {
+      "id": "06-3", "worldId": "world-06", "number": 3, "name": "和と差の迷宮", "enemyId": "enemy-028", "isBoss": false, "implemented": true, "playerHp": 3, "difficultyLabel": "★★", "prerequisiteStageIds": ["06-2"],
+      "questions": [
+        {"mission": "judge-answer", "learningContent": "probability", "level": 3, "templateIds": ["dice-sum"], "format": "table", "difficulty": 2},
+        {"mission": "judge-answer", "learningContent": "probability", "level": 3, "templateIds": ["dice-difference"], "format": "table", "difficulty": 2}
+      ]
+    },
+    {
+      "id": "06-4", "worldId": "world-06", "number": 4, "name": "積のトラップ", "enemyId": "enemy-029", "isBoss": false, "implemented": true, "playerHp": 3, "difficultyLabel": "★★", "prerequisiteStageIds": ["06-3"],
+      "questions": [
+        {"mission": "full-build", "learningContent": "probability", "categoryGroup": "dice", "templateId": "dice-product", "format": "table", "difficulty": 2}
+      ]
+    },
+    {
+      "id": "06-boss", "worldId": "world-06", "number": 5, "name": "洞窟の王", "enemyId": "enemy-030", "isBoss": true, "implemented": true, "playerHp": 3, "difficultyLabel": "★★", "prerequisiteStageIds": ["06-1", "06-2", "06-3", "06-4"],
+      "questions": [
+        {"mission": "search", "learningContent": "probability", "categoryGroup": "dice", "templateIds": ["dice-sum", "dice-difference"], "format": "table", "difficulty": 2},
+        {"mission": "answer", "learningContent": "probability", "categoryGroup": "dice", "templateIds": ["dice-product", "dice-max-min"], "format": "table", "difficulty": 2},
+        {"mission": "answer", "learningContent": "probability", "categoryGroup": "dice", "templateId": "dice-compound", "format": "table", "difficulty": 2}
+      ]
+    },
+    {
+      "id": "07-1", "worldId": "world-07", "number": 1, "name": "宝石の袋", "enemyId": "enemy-031", "isBoss": false, "implemented": true, "playerHp": 3, "difficultyLabel": "★", "prerequisiteStageIds": [],
+      "questions": [
+        {"mission": "answer", "learningContent": "probability", "categoryGroup": "ball", "templateId": "ball-single", "format": "tree", "difficulty": 1, "depth": 1},
+        {"mission": "answer", "learningContent": "probability", "categoryGroup": "ball", "templateId": "ball-single", "format": "tree", "difficulty": 1, "depth": 1}
+      ]
+    },
+    {
+      "id": "07-2", "worldId": "world-07", "number": 2, "name": "幸運のくじ", "enemyId": "enemy-032", "isBoss": false, "implemented": true, "playerHp": 3, "difficultyLabel": "★～★★", "prerequisiteStageIds": ["07-1"],
+      "questions": [
+        {"mission": "search", "learningContent": "probability", "categoryGroup": "lottery", "templateId": "lottery-multiple", "format": "tree", "difficulty": 1, "depth": 2},
+        {"mission": "search", "learningContent": "probability", "categoryGroup": "lottery", "templateIds": ["lottery-exact-count", "lottery-at-least"], "format": "tree", "difficulty": 2, "depth": 2}
+      ]
+    },
+    {
+      "id": "07-3", "worldId": "world-07", "number": 3, "name": "戻す？ 戻さない？", "enemyId": "enemy-033", "isBoss": false, "implemented": true, "playerHp": 3, "difficultyLabel": "★★", "prerequisiteStageIds": ["07-2"],
+      "questions": [
+        {"mission": "judge-answer", "learningContent": "probability", "level": 2, "templateIds": ["ball-with-replacement"], "format": "tree", "difficulty": 2},
+        {"mission": "judge-answer", "learningContent": "probability", "level": 2, "templateIds": ["ball-without-replacement"], "format": "table", "difficulty": 2}
+      ]
+    },
+    {
+      "id": "07-4", "worldId": "world-07", "number": 4, "name": "同時に取り出せ！", "enemyId": "enemy-034", "isBoss": false, "implemented": true, "playerHp": 3, "difficultyLabel": "★★", "prerequisiteStageIds": ["07-3"],
+      "questions": [
+        {"mission": "full-build", "learningContent": "probability", "categoryGroup": "ball", "templateId": "ball-simultaneous", "format": "tree", "difficulty": 2, "depth": 2}
+      ]
+    },
+    {
+      "id": "07-boss", "worldId": "world-07", "number": 5, "name": "宝石の守護者", "enemyId": "enemy-035", "isBoss": true, "implemented": true, "playerHp": 3, "difficultyLabel": "★★～★★★", "prerequisiteStageIds": ["07-1", "07-2", "07-3", "07-4"],
+      "questions": [
+        {"mission": "judge-answer", "learningContent": "probability", "level": 3, "templateIds": ["ball-with-replacement", "ball-without-replacement"], "format": "tree", "difficulty": 3},
+        {"mission": "answer", "learningContent": "probability", "categoryGroup": "lottery", "templateIds": ["lottery-exact-count", "lottery-at-least"], "format": "tree", "difficulty": 2, "depth": 2},
+        {"mission": "answer", "learningContent": "probability", "categoryGroup": "ball", "templateIds": ["ball-same-different", "ball-color-count"], "format": "tree", "difficulty": 3}
+      ]
+    },
+    {
+      "id": "08-1", "worldId": "world-08", "number": 1, "name": "はじめての勝負", "enemyId": "enemy-036", "isBoss": false, "implemented": true, "playerHp": 3, "difficultyLabel": "★", "prerequisiteStageIds": [],
+      "questions": [
+        {"mission": "answer", "learningContent": "probability", "categoryGroup": "janken", "templateId": "janken-win-lose", "format": "tree", "difficulty": 1, "depth": 2},
+        {"mission": "answer", "learningContent": "probability", "categoryGroup": "janken", "templateId": "janken-win-lose", "format": "table", "difficulty": 1}
+      ]
+    },
+    {
+      "id": "08-2", "worldId": "world-08", "number": 2, "name": "あいこの広場", "enemyId": "enemy-037", "isBoss": false, "implemented": true, "playerHp": 3, "difficultyLabel": "★", "prerequisiteStageIds": ["08-1"],
+      "questions": [
+        {"mission": "search", "learningContent": "probability", "categoryGroup": "janken", "templateId": "janken-draw", "format": "tree", "difficulty": 1, "depth": 2},
+        {"mission": "search", "learningContent": "probability", "categoryGroup": "janken", "templateId": "janken-condition", "format": "table", "difficulty": 1}
+      ]
+    },
+    {
+      "id": "08-3", "worldId": "world-08", "number": 3, "name": "勝負の見きわめ", "enemyId": "enemy-038", "isBoss": false, "implemented": true, "playerHp": 3, "difficultyLabel": "★★", "prerequisiteStageIds": ["08-2"],
+      "questions": [
+        {"mission": "judge-answer", "learningContent": "probability", "level": 2, "templateIds": ["janken-win-lose", "janken-draw", "janken-condition"], "format": "tree", "difficulty": 2},
+        {"mission": "judge-answer", "learningContent": "probability", "level": 2, "templateIds": ["janken-win-lose", "janken-draw", "janken-condition"], "format": "table", "difficulty": 2}
+      ]
+    },
+    {
+      "id": "08-4", "worldId": "world-08", "number": 4, "name": "三人の決闘", "enemyId": "enemy-039", "isBoss": false, "implemented": true, "playerHp": 3, "difficultyLabel": "★★～★★★", "prerequisiteStageIds": ["08-3"],
+      "questions": [
+        {"mission": "search", "learningContent": "probability", "categoryGroup": "janken", "templateId": "janken-three-draw", "format": "tree", "difficulty": 2, "depth": 3},
+        {"mission": "search", "learningContent": "probability", "categoryGroup": "janken", "templateId": "janken-three-win-lose", "format": "tree", "difficulty": 3, "depth": 3}
+      ]
+    },
+    {
+      "id": "08-boss", "worldId": "world-08", "number": 5, "name": "闘技場の王", "enemyId": "enemy-040", "isBoss": true, "implemented": true, "playerHp": 3, "difficultyLabel": "★★★", "prerequisiteStageIds": ["08-1", "08-2", "08-3", "08-4"],
+      "questions": [
+        {"mission": "answer", "learningContent": "probability", "categoryGroup": "janken", "templateId": "janken-condition", "format": "table", "difficulty": 3},
+        {"mission": "answer", "learningContent": "probability", "categoryGroup": "janken", "templateId": "janken-three-winner-count", "format": "tree", "difficulty": 3, "depth": 3},
+        {"mission": "search", "learningContent": "probability", "categoryGroup": "janken", "templateIds": ["janken-three-specific", "janken-three-compound"], "format": "tree", "difficulty": 3, "depth": 3}
+      ]
+    },
+    {
+      "id": "09-1", "worldId": "world-09", "number": 1, "name": "運命のルーレット", "enemyId": "enemy-041", "isBoss": false, "implemented": true, "playerHp": 3, "difficultyLabel": "★", "prerequisiteStageIds": [],
+      "questions": [
+        {"mission": "answer", "learningContent": "probability", "categoryGroup": "roulette", "templateId": "roulette-single", "format": "tree", "difficulty": 1, "depth": 1},
+        {"mission": "answer", "learningContent": "probability", "categoryGroup": "roulette", "templateId": "roulette-single", "format": "tree", "difficulty": 1, "depth": 1}
+      ]
+    },
+    {
+      "id": "09-2", "worldId": "world-09", "number": 2, "name": "二つの運命", "enemyId": "enemy-042", "isBoss": false, "implemented": true, "playerHp": 3, "difficultyLabel": "★★", "prerequisiteStageIds": ["09-1"],
+      "questions": [
+        {"mission": "search", "learningContent": "probability", "categoryGroup": "roulette", "templateId": "roulette-number-pair", "format": "tree", "difficulty": 2, "depth": 2},
+        {"mission": "search", "learningContent": "probability", "categoryGroup": "roulette", "templateId": "roulette-color-pair", "format": "table", "difficulty": 2}
+      ]
+    },
+    {
+      "id": "09-3", "worldId": "world-09", "number": 3, "name": "少なくとも一つ", "enemyId": "enemy-043", "isBoss": false, "implemented": true, "playerHp": 3, "difficultyLabel": "★★", "prerequisiteStageIds": ["09-2"],
+      "questions": [
+        {"mission": "reverse", "learningContent": "probability", "templateIds": ["complement-coin", "complement-ball", "complement-lottery"], "format": "tree", "difficulty": 2}
+      ]
+    },
+    {
+      "id": "09-4", "worldId": "world-09", "number": 4, "name": "反対の扉", "enemyId": "enemy-044", "isBoss": false, "implemented": true, "playerHp": 3, "difficultyLabel": "★★★", "prerequisiteStageIds": ["09-3"],
+      "questions": [
+        {"mission": "reverse", "learningContent": "probability", "templateIds": ["complement-dice", "complement-roulette"], "format": "table", "difficulty": 3}
+      ]
+    },
+    {
+      "id": "09-boss", "worldId": "world-09", "number": 5, "name": "運命を操る魔法使い", "enemyId": "enemy-045", "isBoss": true, "implemented": true, "playerHp": 3, "difficultyLabel": "★★～★★★", "prerequisiteStageIds": ["09-1", "09-2", "09-3", "09-4"],
+      "questions": [
+        {"mission": "answer", "learningContent": "probability", "categoryGroup": "roulette", "templateIds": ["roulette-number-pair", "roulette-color-pair"], "format": "tree", "difficulty": 3, "depth": 2},
+        {"mission": "reverse", "learningContent": "probability", "templateId": "complement-dice", "format": "table", "difficulty": 2},
+        {"mission": "reverse", "learningContent": "probability", "templateIds": ["complement-roulette", "complement-lottery"], "format": "tree", "difficulty": 3}
+      ]
+    },
+    {
+      "id": "10-1", "worldId": "world-10", "number": 1, "name": "整理の試練", "enemyId": "enemy-046", "isBoss": false, "implemented": true, "playerHp": 3, "difficultyLabel": "★★★", "prerequisiteStageIds": [],
+      "questions": [
+        {"mission": "full-build", "learningContent": "counting", "templateIds": ["number-three-digit", "combination-choose-three", "people-lineup"], "format": "tree", "difficulty": 3, "depth": 3}
+      ]
+    },
+    {
+      "id": "10-2", "worldId": "world-10", "number": 2, "name": "条件の試練", "enemyId": "enemy-047", "isBoss": false, "implemented": true, "playerHp": 3, "difficultyLabel": "★★～★★★", "prerequisiteStageIds": ["10-1"],
+      "questions": [
+        {"mission": "search", "learningContent": "counting", "templateIds": ["number-compound", "people-condition"], "format": "table", "difficulty": 3},
+        {"mission": "search", "learningContent": "probability", "categoryGroup": "dice", "templateIds": ["dice-compound", "dice-prime-square"], "format": "table", "difficulty": 2}
+      ]
+    },
+    {
+      "id": "10-3", "worldId": "world-10", "number": 3, "name": "判断の試練", "enemyId": "enemy-048", "isBoss": false, "implemented": true, "playerHp": 3, "difficultyLabel": "★★～★★★", "prerequisiteStageIds": ["10-2"],
+      "questions": [
+        {"mission": "judge-answer", "learningContent": "counting", "level": 5, "templateIds": ["number-multiple", "number-digit-position", "permutation-condition"], "format": "tree", "difficulty": 3},
+        {"mission": "judge-answer", "learningContent": "probability", "level": 4, "templateIds": ["ball-color-count", "combination-probability", "people-probability"], "format": "tree", "difficulty": 2}
+      ]
+    },
+    {
+      "id": "10-4", "worldId": "world-10", "number": 4, "name": "反転の試練", "enemyId": "enemy-049", "isBoss": false, "implemented": true, "playerHp": 3, "difficultyLabel": "★★★", "prerequisiteStageIds": ["10-3"],
+      "questions": [
+        {"mission": "reverse", "learningContent": "probability", "templateIds": ["complement-ball", "complement-lottery", "complement-coin"], "format": "tree", "difficulty": 3}
+      ]
+    },
+    {
+      "id": "10-boss", "worldId": "world-10", "number": 5, "name": "最終決戦", "enemyId": "enemy-050", "isBoss": true, "implemented": true, "playerHp": 3, "difficultyLabel": "★★★", "prerequisiteStageIds": ["10-1", "10-2", "10-3", "10-4"],
+      "questions": [
+        {"mission": "judge-answer", "learningContent": "counting", "level": 5, "templateIds": ["number-multiple", "number-digit-position", "people-condition", "match-include"], "format": "table", "difficulty": 3},
+        {"mission": "search", "learningContent": "probability", "categoryGroup": "dice", "templateIds": ["dice-compound", "dice-prime-square"], "format": "table", "difficulty": 3},
+        {"mission": "reverse", "learningContent": "probability", "templateIds": ["complement-roulette", "complement-ball"], "format": "tree", "difficulty": 3}
       ]
     }
   ]

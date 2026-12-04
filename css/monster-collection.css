@@ -1,0 +1,116 @@
+/* =========================================================
+   Ver. 0.7.4：モンスター図鑑（MONSTER COLLECTION）
+   列の数：PC 5〜6列・タブレット 4〜5列・スマートフォン縦向き 3列
+   カードの背景・枠はワールドのテーマ色（[data-world-theme]）にして、同じ絵文字のモンスターも見分けられるようにする
+   phone.css より前に読み込む
+   ========================================================= */
+.monster-collection__preview { margin: 8px auto 0; padding: 4px 12px; border-radius: 8px; background: #FEF3C7; color: #92400E; font-size: 0.85rem; font-weight: 700; width: min(1100px, calc(100% - 24px)); }
+.monster-collection__summary {
+  display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px 18px;
+  margin: 12px auto 4px; padding: 8px 14px; width: min(1100px, calc(100% - 24px));
+  border-radius: var(--radius-lg); background: #fff; border: 2px solid var(--quest-light);
+}
+.monster-summary__item { display: flex; flex-direction: column; align-items: center; font: 900 1.05rem var(--font-number); color: var(--quest-dark); }
+.monster-summary__label { font-family: inherit; font-size: 0.7rem; font-weight: 700; color: var(--color-muted); }
+.monster-filter {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px;
+  width: min(1100px, calc(100% - 24px)); margin: 6px auto 0;
+}
+.monster-filter__label { font-size: 0.8rem; font-weight: 800; color: var(--color-muted); }
+.monster-filter__select { min-height: 44px; padding: 4px 10px; border-radius: 10px; border: 2px solid var(--quest-light); background: #fff; font: inherit; font-weight: 700; max-width: 100%; }
+.monster-filter__chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.monster-filter__chip {
+  min-height: 44px; padding: 4px 14px; border-radius: 999px; border: 2px solid var(--quest-light); background: #fff;
+  font: inherit; font-weight: 800; font-size: 0.85rem; color: var(--quest-dark); cursor: pointer;
+}
+.monster-filter__chip.is-active { background: var(--quest); border-color: var(--quest-dark); color: #fff; }
+.monster-filter__chip:focus-visible, .monster-filter__select:focus-visible { outline: 3px solid var(--quest); outline-offset: 2px; }
+.monster-collection__shown { width: min(1100px, calc(100% - 24px)); margin: 6px auto 0; font-size: 0.8rem; color: var(--color-muted); }
+
+.monster-grid {
+  list-style: none; margin: 0 auto; padding: 8px calc(12px + var(--safe-right)) calc(20px + var(--safe-bottom)) calc(12px + var(--safe-left));
+  width: min(1100px, 100%);
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px;
+}
+@media (min-width: 600px) { .monster-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (min-width: 900px) { .monster-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; } }
+@media (min-width: 1200px) { .monster-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+.monster-grid__item { display: flex; min-width: 0; }
+.monster-card {
+  position: relative; width: 100%; min-width: 0; min-height: 132px;
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 2px;
+  padding: 8px 4px 8px; border-radius: 14px; text-align: center; font: inherit; color: var(--color-heading);
+  border: 2px solid var(--quest-light); background: linear-gradient(180deg, var(--quest-soft), #fff 70%);
+}
+button.monster-card { cursor: pointer; box-shadow: 0 3px 0 var(--quest-light); }
+button.monster-card:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--quest-light); }
+button.monster-card:focus-visible { outline: 3px solid var(--quest); outline-offset: 2px; }
+.monster-card__no { font: 900 0.72rem var(--font-number); letter-spacing: 0.06em; color: var(--quest); }
+.monster-card__boss {
+  position: absolute; top: 4px; right: 4px; padding: 0 5px; border-radius: 6px;
+  background: var(--quest-boss); color: #fff; font: 900 0.6rem var(--font-number); letter-spacing: 0.04em;
+}
+.monster-detail__no .monster-card__boss { position: static; margin-left: 6px; vertical-align: middle; }
+.monster-card__figure { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; background: #fff; border: 2px solid var(--quest-light); }
+.monster-card__icon { font-size: 2.3rem; }
+img.monster-card__icon { width: 44px; height: 44px; }
+.is-silhouette .quest-enemy-icon { filter: brightness(0) opacity(0.32); }
+.monster-card__name { font-weight: 900; font-size: 0.8rem; line-height: 1.25; word-break: keep-all; overflow-wrap: anywhere; }
+.monster-card__state { font-size: 0.7rem; font-weight: 700; color: var(--color-muted); }
+.monster-card .quest-stars--sm { font-size: 0.95rem; }
+.monster-card.is-unseen { background: #F1F5F9; border-style: dashed; border-color: #CBD5E1; color: #94A3B8; }
+.monster-card.is-unseen .monster-card__figure { background: #E2E8F0; border-color: #CBD5E1; }
+.monster-card.is-unseen .monster-card__no { color: #94A3B8; }
+.monster-card.is-seen { border-style: dashed; }
+.monster-card.is-perfect {
+  border-color: #F59E0B; border-width: 3px;
+  background: linear-gradient(180deg, #FFFBEB, #fff 70%);
+  box-shadow: 0 3px 0 #FCD34D, 0 0 0 3px rgba(251, 191, 36, 0.25);
+}
+.monster-card.is-perfect .monster-card__figure { border-color: #FBBF24; background: #FFFBEB; }
+
+/* 詳細 */
+.modal--monster-detail .modal__title { color: var(--quest-dark); }
+.monster-detail { display: flex; flex-direction: column; gap: 10px; }
+.monster-detail__head { display: flex; align-items: center; gap: 14px; padding: 10px; border-radius: var(--radius-lg); background: var(--quest-soft); border: 2px solid var(--quest-light); }
+.monster-detail.is-perfect .monster-detail__head { border-color: #F59E0B; background: linear-gradient(135deg, #FFFBEB, #fff); }
+.monster-detail__figure { display: grid; place-items: center; flex: none; width: 96px; height: 96px; border-radius: 50%; background: #fff; border: 3px solid var(--quest-light); }
+.monster-detail.is-perfect .monster-detail__figure { border-color: #FBBF24; }
+.monster-detail__icon { font-size: 3.6rem; }
+img.monster-detail__icon { width: 72px; height: 72px; }
+.monster-detail__title { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.monster-detail__no { margin: 0; font: 900 0.8rem var(--font-number); color: var(--quest); letter-spacing: 0.06em; }
+.monster-detail__name { margin: 0; font-size: 1.3rem; font-weight: 900; overflow-wrap: anywhere; }
+.monster-detail__perfect { margin: 0; font-weight: 900; color: #B45309; font-size: 0.85rem; }
+.monster-detail__desc { margin: 0; line-height: 1.7; }
+.monster-detail__desc.is-locked { color: var(--color-muted); font-size: 0.9rem; }
+.monster-detail__list { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0; font-size: 0.9rem; }
+.monster-detail__list dt { font-weight: 800; color: var(--quest-dark); white-space: nowrap; }
+.monster-detail__list dd { margin: 0; overflow-wrap: anywhere; }
+.monster-detail__note { margin: 0; padding: 4px 10px; border-radius: 8px; background: #F1F5F9; color: #475569; font-size: 0.85rem; }
+@media (max-width: 420px) {
+  .monster-card { min-height: 120px; padding: 6px 2px; }
+  .monster-card__figure { width: 52px; height: 52px; }
+  .monster-card__icon { font-size: 1.9rem; }
+  .monster-card__name { font-size: 0.72rem; }
+  .monster-detail__figure { width: 76px; height: 76px; }
+  .monster-detail__icon { font-size: 2.8rem; }
+  .monster-detail__list { grid-template-columns: 1fr; gap: 0; }
+  .monster-detail__list dd { margin-bottom: 4px; }
+}
+
+/* あそびかたの図（ワールド・図鑑のカード） */
+.help-quest { display: flex; flex-direction: column; gap: 4px; width: min(360px, 100%); margin: 0 auto; text-align: left; }
+.help-quest__chapter { margin: 2px 0 0; font: 900 0.72rem var(--font-number); letter-spacing: 0.06em; color: var(--quest); }
+.help-quest__chapter.is-2 { color: #0284C7; }
+.help-quest-world { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 8px; padding: 4px 10px; border-radius: 10px; border: 2px solid var(--quest-light); background: #fff; }
+.help-quest-world.is-complete { border-color: #F59E0B; background: #FFFBEB; }
+.help-quest-world.is-locked { border-style: dashed; color: #94A3B8; }
+.help-quest-world__icon { font-size: 1.4rem; }
+.help-quest-world__name { display: flex; flex-direction: column; font-weight: 800; font-size: 0.85rem; line-height: 1.2; }
+.help-quest-world__name small { font: 900 0.62rem var(--font-number); color: var(--color-muted); }
+.help-monster-grid { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; width: min(420px, 100%); padding: 0; gap: 6px; }
+.help-monster-grid .monster-card { min-height: 112px; padding: 4px 2px; }
+.help-monster-grid .monster-card__figure { width: 46px; height: 46px; }
+.help-monster-grid .monster-card__icon { font-size: 1.7rem; }
+.help-monster-grid .monster-card__name { font-size: 0.66rem; }

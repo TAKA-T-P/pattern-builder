@@ -104,23 +104,27 @@ export function questScenarios(hp) {
   async function scenarioFlow(browser) {
     const vp = { width: 1024, height: 768 };
     const page = await newPage(browser, vp);
-    await check('クエスト：タイトルに LEARNING・CHALLENGE・ADVENTURE と、クエストのボタン（⭐ 0 / 15）', async () => {
+    await check('クエスト：タイトルに LEARNING・CHALLENGE・ADVENTURE と、クエストのボタン（⭐ 0 / 60）', async () => {
       for (const g of ['learning', 'challenge', 'adventure']) assert(await page.locator(`.title__group--${g}`).count() === 1, g);
       const card = page.locator('[data-action="quest"]');
       const text = await card.textContent();
       assert(text.includes('パターン・クエスト') && text.includes('PATTERN QUEST') && text.includes('モンスターを倒して'), text);
-      assert(text.includes('WORLD 01') && text.includes('⭐ 0 / 15'), `進捗 ${text}`);
+      assert(text.includes('WORLD 01') && text.includes('⭐ 0 / 60'), `進捗 ${text}`);
       for (const a of ['lessons', 'training', 'challenge', 'rank', 'records', 'help', 'settings']) assert(await page.locator(`[data-action="${a}"]`).count() === 1, a);
     });
-    await check('クエスト：ワールド選択（小6は WORLD 01〜04、02〜04 は COMING SOON）', async () => {
+    await check('クエスト：ワールド選択（小6は CHAPTER 1 の WORLD 01〜04、02〜04 は未解放と解放条件・図鑑 0 / 20）', async () => {
       await page.locator('[data-action="quest"]').click();
       await page.waitForSelector('.quest-worlds');
       assert(await page.locator('[data-quest-world]').count() === 4, 'ワールドは4つ');
       assert(await page.locator('[data-quest-world="world-01"]').getAttribute('data-status') === 'open', 'WORLD 01 は解放');
       for (const id of ['world-02', 'world-03', 'world-04']) {
-        assert(await page.locator(`[data-quest-world="${id}"]`).getAttribute('data-status') === 'coming-soon', `${id} は COMING SOON`);
+        assert(await page.locator(`[data-quest-world="${id}"]`).getAttribute('data-status') === 'locked', `${id} は未解放`);
+        assert((await page.locator(`[data-quest-world="${id}"]`).textContent()).includes('攻略すると解放'), `${id} の解放条件`);
       }
-      assert((await page.locator('[data-quest-total-stars]').getAttribute('data-quest-total-stars')) === '0/15', '合計スター');
+      assert((await page.locator('[data-quest-total-stars]').getAttribute('data-quest-total-stars')) === '0/60', '合計スター');
+      assert(await page.locator('[data-quest-chapter]').count() === 1, '小6は CHAPTER 1 だけ');
+      assert((await page.locator('[data-quest-chapter="1"]').textContent()).includes('場合の数編'), 'CHAPTER 1 場合の数編');
+      assert(await page.locator('[data-quest-collection-count]').getAttribute('data-quest-collection-count') === '0/20', '図鑑 0 / 20');
       await page.screenshot({ path: path.join(shotDir, 'quest-worlds-1024x768.png') });
     });
     await check('クエスト：ステージ選択（STAGE 1 だけ解放、ほかは鍵）とステージ情報', async () => {
@@ -160,7 +164,11 @@ export function questScenarios(hp) {
       const text = await page.locator('.quest-result').textContent();
       assert(text.includes('QUEST CLEAR!') && text.includes('FIRST CLEAR!') && text.includes('次のステージが解放された'), text);
       assert(await page.locator('.quest-result__main [data-stars]').getAttribute('data-stars') === '3', '★3');
-      assert(!text.includes('図鑑'), '図鑑の表示はしない');
+      // Ver. 0.7.4：初めての撃破で図鑑に登録（Ver. 0.7.0 では図鑑の表示はしなかった）。★3なので PERFECT DEFEAT! も
+      assert(text.includes('NEW MONSTER!') && text.includes('メニュースライムが図鑑に登録された'), `NEW MONSTER! ${text}`);
+      assert(text.includes('PERFECT DEFEAT!'), 'PERFECT DEFEAT!');
+      assert(await page.locator('[data-action="quest-collection"]').count() === 1, '図鑑へのボタン');
+      assert((await sounds(page)).includes('monsterNew'), '図鑑登録の音');
       const r = await questRecords(page);
       assert(r.stages['01-1'].bestStars === 3 && r.stages['01-1'].clears === 1 && r.stages['01-1'].attempts === 1, JSON.stringify(r.stages['01-1']));
       assert(r.enemies['enemy-001'].defeated === true, '撃破');
@@ -305,7 +313,7 @@ export function questScenarios(hp) {
       }
       await page.waitForSelector('[data-quest-result="clear"]');
       const text = await page.locator('.quest-result').textContent();
-      for (const t of ['BOSS CLEAR!', 'WORLD CLEAR!', 'WORLD COMPLETE!', 'カードの森', '開発予定']) assert(text.includes(t), `${t}：${text}`);
+      for (const t of ['BOSS CLEAR!', 'WORLD CLEAR!', 'WORLD COMPLETE!', 'カードの森', '進めるようになった', 'WORLD COLLECTION COMPLETE!', 'NEW MONSTER!']) assert(text.includes(t), `${t}：${text}`);
       assert(await page.locator('[data-action="quest-next"]').count() === 0, '次のステージはない');
       const log = await sounds(page);
       assert(log.includes('bossDefeat') && log.includes('worldClear'), `ボス撃破・ワールドクリアの音 ${log}`);
@@ -313,9 +321,10 @@ export function questScenarios(hp) {
       await page.locator('[data-action="quest-worlds"]').click();
       await page.waitForSelector('.quest-worlds');
       assert(await page.locator('[data-quest-world="world-01"]').getAttribute('data-status') === 'complete', 'COMPLETE!');
+      assert(await page.locator('[data-quest-world="world-02"]').getAttribute('data-status') === 'open', 'WORLD 02 が解放');
       await page.locator('[data-action="quest-back"]').click();
       const title = await page.locator('[data-action="quest"]').textContent();
-      assert(title.includes('⭐ 15 / 15'), title);
+      assert(title.includes('⭐ 15 / 60'), title);
     });
     await page.context().close();
   }
@@ -341,7 +350,7 @@ export function questScenarios(hp) {
       await page.evaluate(() => window.__patternBuilder.showRecords('quest'));
       await page.waitForSelector('[data-rec-quest]');
       const rec = await page.locator('.records').textContent();
-      assert(rec.includes('⭐ 3 / 15') && rec.includes('メニュースライム') && rec.includes('撃破 1回'), `学習記録のクエスト ${rec.slice(0, 300)}`);
+      assert(rec.includes('⭐ 3 / 60') && rec.includes('倒したモンスター1 / 20') && rec.includes('モンスター図鑑を見る（1 / 20）'), `学習記録のクエスト ${rec.slice(0, 300)}`);
       assert((await page.locator('[data-history="quest"]').first().textContent()).includes('WORLD 01 STAGE 1 ★★★ クリア 正解2問／誤答0回'), '履歴');
       await page.locator('[data-record-tab="summary"]').click();
       assert(await page.locator('[data-stat="sessions"]').textContent().then((t) => t.includes('1回')), 'プレイ回数に含める');
@@ -374,7 +383,7 @@ export function questScenarios(hp) {
     await check('クエスト（開発者）：一覧・データ検証エラーなし', async () => {
       await page.evaluate(() => window.__patternBuilder.openDeveloper());
       await openTab();
-      assert(await page.locator('[data-dev-quest-stages]').getAttribute('data-dev-quest-stages') === '5', 'ステージ5');
+      assert(await page.locator('[data-dev-quest-stages]').getAttribute('data-dev-quest-stages') === '50', 'ステージ50');
       assert(await page.locator('[data-dev-quest-data-errors]').getAttribute('data-dev-quest-data-errors') === '0', 'データエラーなし');
     });
     for (const [missionId, content, label] of [['judge', 'counting', 'ジャッジ'], ['judge-answer', 'probability', 'ジャッジ＆アンサー'], ['comparison', 'counting', 'コンビネーション'], ['reverse', 'probability', 'リバース'], ['search', 'probability', 'サーチ（確率）']]) {

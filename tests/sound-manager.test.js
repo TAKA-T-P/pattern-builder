@@ -108,7 +108,7 @@ function setup(o = {}) {
   };
 }
 
-test('定義：指示書の24種類＋段位認定の7種類＋パターン・クエストの13種類の効果音があり、長さ・優先度・音量が範囲内', () => {
+test('定義：指示書の24種類＋段位認定の7種類＋パターン・クエストの13種類＋全ワールド・図鑑の5種類の効果音があり、長さ・優先度・音量が範囲内', () => {
   const expected = ['tap', 'select', 'deselect', 'confirm', 'cancel', 'input', 'erase', 'undo', 'reset',
     'build', 'reduce', 'hint', 'page', 'stepCorrect', 'questionCorrect', 'incorrect', 'softError',
     'start', 'lessonClear', 'lessonComplete', 'trainingComplete', 'perfect', 'newRecord', 'titleUnlock',
@@ -116,7 +116,10 @@ test('定義：指示書の24種類＋段位認定の7種類＋パターン・�
     'countdown', 'timeTick', 'levelUp', 'rankUp', 'lastChance', 'finish', 'master',
     // Ver. 0.7.0 パターン・クエスト
     'questStart', 'enemyAppear', 'bossAppear', 'questHit', 'questDamage', 'lastHeart', 'enemyDefeat', 'bossDefeat',
-    'questStar', 'questBest', 'stageUnlock', 'worldClear', 'questFail'];
+    'questStar', 'questBest', 'stageUnlock', 'worldClear', 'questFail',
+    // Ver. 0.7.4 全ワールド・モンスター図鑑
+    'monsterNew', 'collectionComplete', 'chapterClear', 'allWorldClear', 'perfectQuest'];
+  assert.equal(SOUND_IDS.length, 49);
   assert.deepEqual([...SOUND_IDS].sort(), [...expected].sort());
   for (const id of SOUND_IDS) {
     const def = SOUNDS[id];

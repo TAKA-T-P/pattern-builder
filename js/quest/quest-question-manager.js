@@ -149,19 +149,23 @@ export function prepareStageQuestions({
     const mission = MISSIONS[def.mission];
     if (!mission) return { ok: false, reason: 'unknown-mission', definitionIndex: d, seed, failures };
     if (mission.kind === 'judge') {
+      // 段位認定の3択に登録されたテンプレート・レベル・形式・難易度だけを使う（作れなくても別のミッションには替えない）
+      const ids = def.templateId ? [def.templateId] : (def.templateIds ?? []);
       let rq = null;
       for (let i = 0; i < QUEST_GENERATION.attemptsPerDefinition && !rq; i += 1) {
+        const templateId = ids.length ? ids[Math.floor(rng() * ids.length)] : null;
         const out = generateRankQuestion({
           course: (def.learningContent ?? 'counting') === 'probability' ? 'probability' : 'counting',
           level: def.level ?? 1,
           seed: Math.floor(rng() * 0xffffffff) >>> 0,
           pools,
           exclude,
-          templateId: def.templateId ?? null,
+          templateId,
           format: def.format ?? null,
+          difficulty: def.difficulty ?? null,
         });
         if (out.question && !exclude.has(out.question.signature)) rq = out.question;
-        else failures.push({ definitionIndex: d, reason: 'judge-generation-failed', templateId: def.templateId ?? null });
+        else failures.push({ definitionIndex: d, reason: 'judge-generation-failed', templateId });
       }
       if (!rq) return { ok: false, reason: 'generation-failed', definitionIndex: d, seed, failures };
       items.push(judgeItem(stage, items.length, def, rq));
@@ -266,15 +270,31 @@ export function verifyItem(item) {
   return errors;
 }
 
+/** 問題の図の大きさ（樹形図：結果の数・階層、表：行×列） */
+function figureSize(q) {
+  if (!q) return { outcomes: 0, depth: 0, rows: 0, columns: 0 };
+  return {
+    outcomes: q.totalCount ?? 0,
+    depth: q.type === 'tree' ? q.treeConfig?.depth ?? 0 : 0,
+    rows: q.type === 'table' ? q.tableConfig?.rows?.length ?? 0 : 0,
+    columns: q.type === 'table' ? q.tableConfig?.columns?.length ?? 0 : 0,
+  };
+}
+
 /**
- * ステージを複数のシードで作って検証する（開発者確認画面のデータ検証・テスト）。
- * @returns {{ runs, ok, failures: [{ seed, reason, definitionIndex }], errors: [{ seed, itemIndex, templateId, signature, message }] }}
+ * ステージを複数のシードで作って検証する（開発者確認画面のデータ検証・一括生成検証・テスト）。
+ * @returns {{ runs, ok, failures: [{ seed, reason, definitionIndex }], errors: [{ seed, itemIndex, templateId, signature, message }],
+ *   stats: { questions, templates: {id:回数}, missions: {id:回数}, maxOutcomes, maxDepth, maxRows, maxColumns, stepsOk, stepsMissing, ms } }}
  */
 export function validateStageGeneration(stage, {
   pools, bank = null, seeds = [1], grade = 'elementary6',
 }) {
   const failures = [];
   const errors = [];
+  const stats = {
+    questions: 0, templates: {}, missions: {}, maxOutcomes: 0, maxDepth: 0, maxRows: 0, maxColumns: 0, stepsOk: 0, stepsMissing: 0, ms: 0,
+  };
+  const started = Date.now();
   let ok = 0;
   for (const seed of seeds) {
     const prepared = prepareStageQuestions({
@@ -288,15 +308,36 @@ export function validateStageGeneration(stage, {
     let good = true;
     for (const item of prepared.items) {
       const def = item.definition;
+      const base = item.kind === 'judge' ? item.question.base : item.base;
+      const templateId = base?.templateId ?? item.question.sourceTemplateId ?? null;
       const push = (message) => {
         good = false;
         errors.push({
-          seed, itemIndex: item.index, mission: item.mission, templateId: item.base?.templateId ?? item.question.sourceTemplateId ?? null, signature: item.signature, message,
+          seed, itemIndex: item.index, mission: item.mission, templateId, signature: item.signature, message,
         });
       };
+      stats.questions += 1;
+      stats.templates[templateId ?? '?'] = (stats.templates[templateId ?? '?'] ?? 0) + 1;
+      stats.missions[item.mission] = (stats.missions[item.mission] ?? 0) + 1;
+      const size = figureSize(base);
+      stats.maxOutcomes = Math.max(stats.maxOutcomes, size.outcomes);
+      stats.maxDepth = Math.max(stats.maxDepth, size.depth);
+      stats.maxRows = Math.max(stats.maxRows, size.rows);
+      stats.maxColumns = Math.max(stats.maxColumns, size.columns);
+      // ミッションに必要な学習ステップがあるか（ジャッジは図を選ぶ・答えるの2ステップ）
+      const hasSteps = item.kind === 'judge' ? item.question.options?.length === 3 : Boolean(missionStepRange(item.base, item.mission));
+      if (hasSteps) stats.stepsOk += 1;
+      else {
+        stats.stepsMissing += 1;
+        push('ミッションに必要な学習ステップがありません');
+      }
       if (sigs.has(item.signature)) push('同じステージに実質的に同じ問題があります');
       sigs.add(item.signature);
       if (item.kind === 'run' && item.mission !== 'comparison' && !matchesDefinition(item.base, def)) push('出題条件と問題が一致しません');
+      if (item.kind === 'judge' && def.difficulty !== undefined && base?.difficulty !== def.difficulty) push('ジャッジの問題の難易度が出題条件と一致しません');
+      if (item.kind === 'judge' && def.format && base?.type !== def.format) push('ジャッジの問題の形式が出題条件と一致しません');
+      const ids = def.templateId ? [def.templateId] : (def.templateIds ?? []);
+      if (item.mission !== 'comparison' && ids.length && !ids.includes(templateId)) push('出題条件にないテンプレートの問題です');
       for (const m of verifyItem(item)) push(m);
     }
     if (prepared.items.length !== stageQuestionCount(stage)) {
@@ -305,7 +346,8 @@ export function validateStageGeneration(stage, {
     }
     if (good) ok += 1;
   }
+  stats.ms = Date.now() - started;
   return {
-    runs: seeds.length, ok, failures, errors,
+    runs: seeds.length, ok, failures, errors, stats,
   };
 }

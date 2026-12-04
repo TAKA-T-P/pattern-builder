@@ -414,3 +414,162 @@ button.quest-stage--boss { box-shadow: 0 5px 0 #C4B5FD; }
 .rec-quest__enemies li.is-unknown { background: #F1F5F9; color: #94A3B8; }
 .rec-quest__enemy-icon { font-size: 1.4rem; }
 .rec-history__item.is-quest { border-left-color: var(--quest); }
+
+/* =========================================================
+   Ver. 0.7.4：ワールドごとのテーマ（[data-world-theme]）
+   - テーマ色は --quest 系の変数を置き換えるだけ（見出し・カード・ボタンの色が変わる）
+   - 装飾（--qw-deco）は CSS と小さな SVG。カード・ステージ選択・敵の出現・結果の背景の端だけに置き、
+     樹形図・表・問題文・入力・ヒント・解説の背景には使わない（バトルでは見出しの色だけが変わる）
+   ========================================================= */
+[data-world-theme] { --qw-accent: #84CC16; --qw-deco: none; }
+[data-world-theme="world-01"] {
+  --qw-accent: #84CC16;
+  --qw-deco: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 80'%3E%3Cpath d='M0 80 Q40 38 84 80Z' fill='%2386EFAC'/%3E%3Cpath d='M56 80 Q110 28 160 80Z' fill='%23BBF7D0'/%3E%3Crect x='102' y='50' width='22' height='18' fill='%23FDE68A'/%3E%3Cpath d='M98 52 L113 38 L128 52Z' fill='%23DC2626'/%3E%3Ccircle cx='28' cy='18' r='9' fill='%23FDE047'/%3E%3C/svg%3E");
+}
+[data-world-theme="world-02"] {
+  --quest: #2F5D3A; --quest-dark: #1F3A26; --quest-light: #DDE8CF; --quest-soft: #F4F7EC; --qw-accent: #92400E;
+  --qw-deco: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 80'%3E%3Cpath d='M14 80 L38 26 L62 80Z' fill='%234D7C0F'/%3E%3Cpath d='M58 80 L86 14 L114 80Z' fill='%232F5D3A'/%3E%3Cpath d='M108 80 L132 34 L156 80Z' fill='%2365A30D'/%3E%3Crect x='83' y='66' width='6' height='14' fill='%2392400E'/%3E%3Crect x='35' y='70' width='6' height='10' fill='%2392400E'/%3E%3Cpath d='M120 4 L150 4 L134 40Z' fill='%23FEF3C7' opacity='.7'/%3E%3C/svg%3E");
+}
+[data-world-theme="world-03"] {
+  --quest: #1D4ED8; --quest-dark: #1E3A8A; --quest-light: #DBEAFE; --quest-soft: #EFF6FF; --qw-accent: #F97316;
+  --qw-deco: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 80'%3E%3Crect x='10' y='34' width='26' height='46' fill='%2393C5FD'/%3E%3Crect x='40' y='18' width='30' height='62' fill='%231D4ED8' opacity='.75'/%3E%3Crect x='74' y='40' width='24' height='40' fill='%23FDBA74'/%3E%3Crect x='102' y='26' width='30' height='54' fill='%2360A5FA'/%3E%3Crect x='136' y='44' width='20' height='36' fill='%23F97316' opacity='.8'/%3E%3Cpath d='M55 18 L55 4 L68 8 L55 12' fill='%23F97316' stroke='%231E3A8A'/%3E%3Cg fill='%23fff' opacity='.8'%3E%3Crect x='46' y='26' width='6' height='6'/%3E%3Crect x='58' y='26' width='6' height='6'/%3E%3Crect x='46' y='40' width='6' height='6'/%3E%3Crect x='108' y='34' width='6' height='6'/%3E%3Crect x='120' y='34' width='6' height='6'/%3E%3C/g%3E%3C/svg%3E");
+}
+[data-world-theme="world-04"] {
+  --quest: #6D28D9; --quest-dark: #4C1D95; --quest-light: #EDE9FE; --quest-soft: #F5F3FF; --qw-accent: #D97706;
+  --qw-deco: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 80'%3E%3Cpath d='M20 80 V34 H30 V28 H38 V34 H46 V28 H54 V34 H62 V28 H70 V34 H78 V80Z' fill='%23C4B5FD'/%3E%3Cpath d='M78 80 V22 H88 V14 H96 V22 H104 V14 H112 V22 H120 V14 H128 V22 H138 V80Z' fill='%236D28D9' opacity='.8'/%3E%3Cpath d='M98 80 V60 Q108 48 118 60 V80Z' fill='%234C1D95'/%3E%3Cpath d='M92 8 L98 0 L104 6 L110 0 L116 6 L122 0 L128 8Z' fill='%23F59E0B'/%3E%3C/svg%3E");
+}
+[data-world-theme="world-05"] {
+  --quest: #0284C7; --quest-dark: #075985; --quest-light: #E0F2FE; --quest-soft: #F0F9FF; --qw-accent: #FBBF24;
+  --qw-deco: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 80'%3E%3Cpath d='M0 64 Q20 56 40 64 T80 64 T120 64 T160 64 V80 H0Z' fill='%2338BDF8'/%3E%3Cpath d='M70 66 Q110 46 150 66Z' fill='%23FDE68A'/%3E%3Cpath d='M112 58 Q114 36 110 22' stroke='%2392400E' stroke-width='4' fill='none'/%3E%3Cpath d='M110 22 Q96 14 88 24 M110 22 Q124 12 134 22 M110 22 Q104 8 96 6 M110 22 Q120 6 130 8' stroke='%2316A34A' stroke-width='5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+}
+[data-world-theme="world-06"] {
+  --quest: #334155; --quest-dark: #1E293B; --quest-light: #E2E8F0; --quest-soft: #F8FAFC; --qw-accent: #818CF8;
+  --qw-deco: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 80'%3E%3Cpath d='M0 80 L18 50 L40 60 L60 36 L84 56 L100 80Z' fill='%2394A3B8'/%3E%3Cpath d='M96 80 L112 44 L130 58 L146 40 L160 52 V80Z' fill='%23475569'/%3E%3Cpath d='M70 80 L76 50 L82 80Z M84 80 L92 58 L98 80Z' fill='%23A5B4FC'/%3E%3Crect x='118' y='14' width='22' height='22' rx='4' fill='%23fff' stroke='%23334155' stroke-width='2'/%3E%3Ccircle cx='124' cy='20' r='2.4' fill='%23334155'/%3E%3Ccircle cx='129' cy='25' r='2.4' fill='%23334155'/%3E%3Ccircle cx='134' cy='30' r='2.4' fill='%23334155'/%3E%3C/svg%3E");
+}
+[data-world-theme="world-07"] {
+  --quest: #0F766E; --quest-dark: #134E4A; --quest-light: #CCFBF1; --quest-soft: #F0FDFA; --qw-accent: #9333EA;
+  --qw-deco: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 80'%3E%3Cpath d='M0 80 L30 52 L64 64 L96 46 L130 60 L160 50 V80Z' fill='%2399F6E4'/%3E%3Cpath d='M40 40 L50 28 L60 40 L50 56Z' fill='%23A855F7'/%3E%3Cpath d='M86 30 L98 16 L110 30 L98 48Z' fill='%2314B8A6'/%3E%3Cpath d='M126 36 L134 26 L142 36 L134 48Z' fill='%23F472B6'/%3E%3Ccircle cx='72' cy='20' r='3' fill='%23fff'/%3E%3Ccircle cx='120' cy='12' r='2' fill='%23fff'/%3E%3C/svg%3E");
+}
+[data-world-theme="world-08"] {
+  --quest: #B91C1C; --quest-dark: #7F1D1D; --quest-light: #FEE2E2; --quest-soft: #FEF2F2; --qw-accent: #F97316;
+  --qw-deco: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 80'%3E%3Cpath d='M0 80 Q80 40 160 80Z' fill='%23FED7AA'/%3E%3Cpath d='M0 10 L160 10' stroke='%237F1D1D' stroke-width='2'/%3E%3Cg fill='%23F97316'%3E%3Cpath d='M10 10 L22 10 L16 24Z'/%3E%3Cpath d='M50 10 L62 10 L56 24Z'/%3E%3Cpath d='M90 10 L102 10 L96 24Z'/%3E%3Cpath d='M130 10 L142 10 L136 24Z'/%3E%3C/g%3E%3Cg fill='%23DC2626'%3E%3Cpath d='M30 10 L42 10 L36 24Z'/%3E%3Cpath d='M70 10 L82 10 L76 24Z'/%3E%3Cpath d='M110 10 L122 10 L116 24Z'/%3E%3C/g%3E%3Cpath d='M70 44 H94 V58 Q82 72 70 58Z' fill='%23B91C1C'/%3E%3C/svg%3E");
+}
+[data-world-theme="world-09"] {
+  --quest: #5B21B6; --quest-dark: #312E81; --quest-light: #EDE9FE; --quest-soft: #F5F3FF; --qw-accent: #FCD34D;
+  --qw-deco: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 80'%3E%3Crect x='98' y='26' width='26' height='54' fill='%235B21B6' opacity='.8'/%3E%3Cpath d='M94 28 L111 6 L128 28Z' fill='%23312E81'/%3E%3Crect x='107' y='40' width='8' height='10' rx='4' fill='%23FCD34D'/%3E%3Ccircle cx='40' cy='20' r='11' fill='%23FCD34D'/%3E%3Ccircle cx='45' cy='16' r='10' fill='%23F5F3FF'/%3E%3Cg fill='%23A78BFA'%3E%3Cpath d='M70 14 l2 5 5 1-5 2-2 5-2-5-5-2 5-1z'/%3E%3Cpath d='M146 40 l2 4 4 1-4 2-2 4-2-4-4-2 4-1z'/%3E%3C/g%3E%3Ccircle cx='60' cy='60' r='16' fill='none' stroke='%23C4B5FD' stroke-width='2'/%3E%3Cpath d='M60 44 L74 68 H46Z' fill='none' stroke='%23C4B5FD' stroke-width='2'/%3E%3C/svg%3E");
+}
+[data-world-theme="world-10"] {
+  --quest: #1E3A8A; --quest-dark: #172554; --quest-light: #FEF3C7; --quest-soft: #FFFBEB; --qw-accent: #D97706;
+  --qw-deco: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 80'%3E%3Cpath d='M30 30 L95 10 L160 30Z' fill='%23D97706'/%3E%3Crect x='34' y='30' width='122' height='6' fill='%23FBBF24'/%3E%3Cg fill='%23FDE68A' stroke='%23B45309'%3E%3Crect x='42' y='38' width='12' height='38'/%3E%3Crect x='70' y='38' width='12' height='38'/%3E%3Crect x='98' y='38' width='12' height='38'/%3E%3Crect x='126' y='38' width='12' height='38'/%3E%3C/g%3E%3Crect x='30' y='76' width='130' height='4' fill='%231E3A8A'/%3E%3Cpath d='M0 0 L28 28 M10 0 L30 20' stroke='%23FBBF24' stroke-width='2' opacity='.6'/%3E%3C/svg%3E");
+}
+
+/* ワールドのカード：右端に小さな装飾。画像（world.image）があれば背景に使い、文字が読めるように白く重ねる */
+.quest-world[data-world-theme] { position: relative; overflow: hidden; border-color: var(--quest-light); }
+.quest-world[data-world-theme] > * { position: relative; z-index: 1; }
+.quest-world[data-world-theme]::before {
+  content: ''; position: absolute; right: 0; bottom: 0; width: min(46%, 220px); height: 100%; z-index: 0; pointer-events: none;
+  background: var(--qw-deco) right bottom / contain no-repeat; opacity: 0.32;
+}
+.quest-world.has-image { background-size: cover; background-position: center; box-shadow: inset 0 0 0 999px rgba(255, 255, 255, 0.8); }
+.quest-world.has-image::before { display: none; }
+.quest-world.is-locked[data-world-theme]::before, .quest-world.is-coming-soon[data-world-theme]::before { filter: grayscale(1); opacity: 0.18; }
+button.quest-world[data-world-theme] { box-shadow: 0 4px 0 var(--quest-light); }
+button.quest-world[data-world-theme]:hover { border-color: var(--quest); }
+.quest-world.is-in-progress[data-world-theme], .quest-world.is-open[data-world-theme] { border-color: var(--quest); }
+.quest-world.is-cleared[data-world-theme] { border-color: var(--quest); background-color: var(--quest-soft); }
+.quest-world.is-complete[data-world-theme] { border-color: #F59E0B; }
+.quest-world[data-world-theme] .quest-world__code { color: var(--quest); }
+.quest-world[data-world-theme] .quest-world__stars { color: var(--quest-dark); }
+.quest-world.is-locked .quest-world__code, .quest-world.is-coming-soon .quest-world__code { color: inherit; }
+
+/* ステージ選択・敵の出現・結果：背景の端に装飾（中央の内容には重ねない） */
+.quest-stages[data-world-theme] {
+  background: var(--qw-deco) right calc(12px + var(--safe-right)) bottom 8px / min(38vw, 260px) auto no-repeat,
+    linear-gradient(180deg, var(--quest-soft), #fff 60%);
+}
+.quest-intro[data-world-theme] {
+  background: var(--qw-deco) center bottom / min(90vw, 520px) auto no-repeat,
+    radial-gradient(circle at 50% 45%, #fff 0, var(--quest-light) 50%, var(--quest-soft) 100%);
+}
+.quest-intro.is-boss[data-world-theme] {
+  background: var(--qw-deco) center bottom / min(90vw, 520px) auto no-repeat,
+    radial-gradient(circle at 50% 45%, #fff 0, #EDE9FE 45%, #A78BFA 100%);
+}
+.quest-hud[data-world-theme]:not(.is-boss) { background: linear-gradient(135deg, var(--quest-dark), var(--quest)); }
+.quest-hud[data-world-theme]::after {
+  content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--qw-accent); pointer-events: none;
+}
+.quest-result[data-world-theme] .quest-result__head { background: linear-gradient(135deg, var(--quest-dark), var(--quest)); }
+.quest-result.is-boss[data-world-theme] .quest-result__head { background: linear-gradient(135deg, #3B0764, var(--quest-boss)); }
+.quest-result.is-fail[data-world-theme] .quest-result__head { background: linear-gradient(135deg, #334155, #64748B); }
+.quest-result__head { position: relative; overflow: hidden; }
+.quest-result[data-world-theme] .quest-result__head::before {
+  content: ''; position: absolute; right: 0; bottom: 0; width: min(40%, 240px); height: 100%; pointer-events: none;
+  background: var(--qw-deco) right bottom / contain no-repeat; opacity: 0.28;
+}
+.quest-info[data-world-theme] .quest-info__enemy { background: var(--quest-soft); border: 2px solid var(--quest-light); }
+
+/* ---------- ワールドマップ：チャプター・図鑑への入口 ---------- */
+.quest-collection-link {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  margin: 6px auto 0; min-height: 44px; padding: 6px 18px; border-radius: 999px; font-weight: 900;
+}
+.quest-collection-link__count { margin-left: 6px; padding: 0 8px; border-radius: 999px; background: var(--quest-light); color: var(--quest-dark); font-family: var(--font-number); }
+.quest-chapter { width: min(1100px, 100%); margin: 10px auto 0; }
+.quest-chapter__title {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 0; padding: 6px calc(14px + var(--safe-right)) 0 calc(14px + var(--safe-left));
+  font-size: 1.05rem;
+}
+.quest-chapter__code { font: 900 0.78rem var(--font-number); letter-spacing: 0.14em; color: #fff; background: var(--quest); padding: 2px 10px; border-radius: 999px; }
+.quest-chapter--2 .quest-chapter__code { background: #0284C7; }
+.quest-chapter__name { font-weight: 900; color: var(--color-heading); }
+.quest-chapter__meta { font-size: 0.8rem; font-weight: 700; color: var(--color-muted); }
+@media (min-width: 1200px) {
+  .quest-chapter .quest-world-list { grid-template-columns: repeat(3, 1fr); }
+}
+
+/* ---------- 結果：達成のまとめ ---------- */
+.quest-result__achievements { display: flex; flex-direction: column; gap: 8px; width: min(560px, 100%); margin-top: 4px; }
+.quest-achieve {
+  padding: 8px 14px; border-radius: var(--radius-lg); border: 2px solid var(--quest-light); background: #fff; text-align: center;
+  animation: quest-fade-up 0.4s 0.4s both;
+}
+.quest-achieve__title { margin: 0; font: 900 1rem var(--font-number); letter-spacing: 0.06em; color: var(--quest-dark); }
+.quest-achieve__lead { margin: 2px 0 0; font-weight: 800; font-size: 0.9rem; }
+.quest-achieve__guide { margin: 4px 0 0; font-size: 0.85rem; color: var(--color-muted); }
+.quest-achieve__monster { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 4px 0 0; }
+.quest-achieve__icon { font-size: 2.2rem; }
+.quest-achieve__no { font: 900 0.8rem var(--font-number); color: var(--color-muted); }
+.quest-achieve__name { font-weight: 900; font-size: 1.05rem; }
+.quest-achieve__stats { display: grid; grid-template-columns: repeat(2, auto 1fr); gap: 2px 10px; margin: 6px 0 0; text-align: left; font-size: 0.85rem; }
+.quest-achieve__stats dt { color: var(--color-muted); font-weight: 700; }
+.quest-achieve__stats dd { margin: 0; font-weight: 900; }
+.quest-achieve.is-top { border-width: 3px; padding: 12px 16px; }
+.quest-achieve.is-top .quest-achieve__title { font-size: clamp(1.25rem, 5vw, 1.7rem); }
+.quest-achieve--new-monster { border-color: #FDE68A; background: #FFFBEB; }
+.quest-achieve--perfect-defeat { border-color: #F59E0B; background: linear-gradient(135deg, #FFFBEB, #fff); }
+.quest-achieve--perfect-defeat .quest-achieve__title { color: #B45309; }
+.quest-achieve--world-collection, .quest-achieve--collection { border-color: #93C5FD; background: #EFF6FF; }
+.quest-achieve--collection .quest-achieve__title, .quest-achieve--world-collection .quest-achieve__title { color: #1E40AF; }
+.quest-achieve--chapter { border-color: var(--quest); background: var(--quest-soft); }
+.quest-achieve--all-world { border-color: #7C3AED; background: linear-gradient(135deg, #F5F3FF, #FFFBEB); }
+.quest-achieve--all-world .quest-achieve__title { color: #5B21B6; }
+.quest-achieve--perfect-quest {
+  border-color: #D97706; color: #78350F;
+  background: linear-gradient(135deg, #FEF3C7, #FDE68A 45%, #FFFBEB 55%, #FCD34D);
+  background-size: 220% 220%; animation: quest-fade-up 0.4s 0.4s both, quest-gold 2.4s ease-in-out 0.8s infinite alternate;
+  box-shadow: 0 0 0 4px rgba(251, 191, 36, 0.3), 0 8px 24px rgba(217, 119, 6, 0.25);
+}
+.quest-achieve--perfect-quest .quest-achieve__title { color: #92400E; }
+.quest-result.has-perfect-quest .quest-result__head { background: linear-gradient(135deg, #92400E, #D97706 45%, #FBBF24); }
+@keyframes quest-gold { from { background-position: 0% 50%; } to { background-position: 100% 50%; } }
+@media (prefers-reduced-motion: reduce) {
+  .quest-achieve, .quest-achieve--perfect-quest { animation: none; }
+}
+
+/* ---------- 学習記録：チャプター・ワールド（開いてステージを見る） ---------- */
+.rec-quest__collection { margin-top: 10px; min-height: 44px; }
+.rec-quest__world { margin-top: 8px; border-radius: 10px; border: 1px solid var(--quest-light); background: #fff; }
+.rec-quest__world > summary { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 10px; padding: 8px 10px; cursor: pointer; font-weight: 800; min-height: 44px; align-items: center; }
+.rec-quest__world > .rec-quest__stages { padding: 0 8px 8px; }
+.rec-quest__world-stars { white-space: nowrap; color: var(--quest-dark); }

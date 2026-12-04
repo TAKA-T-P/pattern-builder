@@ -26,6 +26,10 @@ import {
   bestStarsOf, canPlayStage, isWorldCleared, isWorldComplete, nextStageOf, questProgress,
 } from '../quest/quest-unlocks.js';
 import { recordQuestAbandon, recordQuestResult, recordQuestStart } from '../quest/quest-records.js';
+import {
+  chapterProgress, previewQuestRecords, questAchievements, questSnapshot,
+} from '../quest/monster-collection.js';
+import { openMonsterCollection } from './monster-collection-screen.js';
 
 export const QUEST_BUSY_MESSAGE = '別のタブでパターン・ビルダーのチャレンジ・段位認定・クエストが使用されています。1つのタブでプレイしてください。';
 const LAST_HEART_MESSAGE = 'あと1つ！ 落ち着いて考えよう。';
@@ -73,7 +77,7 @@ export function createQuestFlow(ctx) {
   const catalog = () => ctx.catalog;
 
   // ------------------------------------------------------------------ ワールド・ステージ
-  function showWorlds() {
+  function showWorlds(opt = {}) {
     ctx.applyCourseTheme();
     const cat = catalog();
     ctx.screens.show('quest-worlds', (el) => renderQuestWorldMap(el, {
@@ -84,6 +88,35 @@ export function createQuestFlow(ctx) {
       onWorld: (id) => showStages(id),
       onBack: ctx.showTitle,
       onHelp: ctx.openQuestHelp,
+      onCollection: () => showCollection({ onBack: showWorlds }),
+      focusWorldId: opt.focusWorldId ?? null,
+    }));
+  }
+
+  /**
+   * モンスター図鑑。records を渡すと、その記録で表示する（開発者確認画面のプレビュー。保存データは変えない）。
+   * @param {object} [o] { onBack, records, preview }
+   */
+  function showCollection(o = {}) {
+    ctx.applyCourseTheme();
+    const cat = catalog();
+    const preview = Boolean(o.records);
+    ctx.screens.show('quest-collection', (el) => openMonsterCollection(el, {
+      screens: ctx.screens,
+      catalog: cat,
+      records: o.records ?? records(),
+      grade: ctx.grade(),
+      preview,
+      onBack: o.onBack ?? showWorlds,
+      // 「もう一度戦う」：ステージ情報を開く（通常の解放条件・学習コースの範囲を守る。プレビューでは開かない）
+      canFight: (stageId) => !preview && canPlayStage(cat, records(), stageId)
+        && cat.worldsForGrade(ctx.grade()).some((w) => w.id === cat.stage(stageId)?.worldId),
+      onFight: (stageId) => {
+        const stage = cat.stage(stageId);
+        if (!stage || preview || !canPlayStage(cat, records(), stageId)) return;
+        showStages(stage.worldId, stageId);
+        openStage(stageId);
+      },
     }));
   }
 
@@ -169,6 +202,7 @@ export function createQuestFlow(ctx) {
       playable: new Set(cat.stages.filter((x) => canPlayStage(cat, records(), x.id)).map((x) => x.id)),
       worldCleared: isWorldCleared(cat, records(), stage.worldId),
       worldComplete: isWorldComplete(cat, records(), stage.worldId),
+      snapshot: questSnapshot(cat, records(), ctx.grade()),
     };
     if (session.persistResults) {
       state.attempt = {
@@ -423,8 +457,22 @@ export function createQuestFlow(ctx) {
     const worldComplete = session.persistResults && summary.cleared && !state.before.worldComplete && isWorldComplete(cat, recs, session.worldId);
     const next = cat.stage(session.stageId) ? nextStageOf(cat, session.stageId) : null;
     const nextWorld = cat.worlds.find((w) => w.number === (session.world?.number ?? 0) + 1) ?? null;
+    // 図鑑・チャプター・全攻略の達成（挑戦の前後の記録から求める。保存はしない）
+    const achievements = session.persistResults && summary.cleared && state.before.snapshot
+      ? questAchievements(state.before.snapshot, questSnapshot(cat, recs, ctx.grade()), { enemyId: session.enemyId, worldId: session.worldId })
+      : null;
+    // 学習コースで表示しないチャプター（小6の確率編）のクリアは出さない
+    if (achievements?.chapterClear && !cat.worldsForGrade(ctx.grade()).some((w) => (w.chapter ?? 1) === achievements.chapterClear)) achievements.chapterClear = null;
+    if (achievements && ctx.grade() !== 'junior2') {
+      achievements.allWorldClear = false;
+      achievements.allMonsters = false;
+      achievements.chapterCollection = achievements.chapterCollection.filter((c) => c === 1);
+    }
+    const chapter = achievements?.chapterClear ? chapterProgress(cat, recs, achievements.chapterClear, ctx.grade()) : null;
+    // 次のワールドの案内（同じチャプターで、学習コースで遊べるワールドだけ。チャプターの最後は CHAPTER CLEAR! で案内する）
     let nextWorldMessage = null;
-    if (worldCleared && nextWorld) {
+    if (worldCleared && nextWorld && (nextWorld.chapter ?? 1) === (session.world?.chapter ?? 1)
+      && cat.worldsForGrade(ctx.grade()).some((w) => w.id === nextWorld.id)) {
       nextWorldMessage = cat.isPlayableWorld(nextWorld.id)
         ? `次の冒険の舞台「${nextWorld.name}」へ進めるようになった！`
         : `次の冒険の舞台「${nextWorld.name}」は開発予定です。`;
@@ -437,14 +485,26 @@ export function createQuestFlow(ctx) {
       worldCleared,
       worldComplete,
       nextWorldMessage,
+      achievements,
+      chapter,
+      progress: achievements?.perfectQuest ? questProgress(cat, recs, ctx.grade()) : null,
+      grade: ctx.grade(),
       nextStage: next && (session.isDeveloperMode ? cat.isPlayableStage(next.id) : canPlayStage(cat, recs, next.id)) ? next : null,
     };
     showResult(false);
   }
 
+  /** 結果画面の音（達成が重なっても、いちばん大きな達成の音を1つだけ鳴らす） */
   function resultSound(r) {
     if (!r.summary.cleared) return;
-    if (r.worldCleared || r.worldComplete) sfx('worldClear');
+    const a = r.achievements ?? {};
+    if (a.perfectQuest) sfx('perfectQuest');
+    else if (a.allWorldClear) sfx('allWorldClear');
+    else if (a.chapterClear) sfx('chapterClear');
+    else if (a.allMonsters || a.chapterCollection?.length) sfx('collectionComplete');
+    else if (r.worldCleared || r.worldComplete) sfx('worldClear');
+    // 初めての撃破は図鑑登録の音（PERFECT DEFEAT! は金色の枠とスターの表示で知らせ、音は重ねない）
+    else if (a.newMonster) sfx('monsterNew');
     else if (r.outcome?.newBest && !r.outcome.firstClear) sfx('questBest');
     else if (r.unlocked.length) sfx('stageUnlock');
     else sfx('questStar');
@@ -466,8 +526,14 @@ export function createQuestFlow(ctx) {
       worldCleared: r.worldCleared,
       worldComplete: r.worldComplete,
       nextWorldMessage: r.nextWorldMessage,
+      achievements: r.achievements,
+      chapter: r.chapter,
+      progress: r.progress,
+      grade: r.grade ?? ctx.grade(),
       nextStage: r.nextStage,
       isDeveloperMode: session.isDeveloperMode,
+      onCollection: r.preview ? null : () => showCollection({ onBack: () => showResult(true) }),
+      onChapter2: () => (r.preview ? state.opts.onExit?.() : showWorlds({ focusWorldId: 'world-05' })),
       lesson: lessons[0] ?? null,
       onNext: () => {
         if (session.isDeveloperMode) {
@@ -544,12 +610,19 @@ export function createQuestFlow(ctx) {
   }
 
   /**
-   * 開発者確認：結果画面の演出を確かめる（記録しない）。
+   * 開発者確認：結果画面の演出を確かめる（記録しない。一時的な記録だけを使う）。
    * @param {string} kind 'star1' | 'star2' | 'star3' | 'fail' | 'unlock' | 'world-clear' | 'world-complete' | 'boss'
+   *   | 'world-unlock' | 'new-monster' | 'perfect-defeat' | 'chapter1-clear' | 'chapter2-clear' | 'all-world-clear'
+   *   | 'collection-complete' | 'all-monsters' | 'perfect-quest'
    */
   function previewResult(kind, opt = {}) {
     const cat = catalog();
-    const stage = cat.stage(kind === 'boss' || kind.startsWith('world') ? '01-boss' : '01-1');
+    const stageId = {
+      boss: '01-boss', 'world-clear': '01-boss', 'world-complete': '01-boss', 'world-unlock': '01-boss',
+      'chapter1-clear': '04-boss', 'collection-complete': '04-boss',
+      'chapter2-clear': '10-boss', 'all-world-clear': '10-boss', 'all-monsters': '10-boss', 'perfect-quest': '10-boss',
+    }[kind] ?? '01-1';
+    const stage = cat.stage(stageId) ?? cat.stage('01-1');
     const items = stage.questions.map((def, i) => ({ id: `preview-${i}`, index: i, mission: def.mission, kind: 'run', question: { question: '（演出の確認）' } }));
     const session = createQuestSession({
       stage, world: cat.world(stage.worldId), enemy: cat.enemy(stage.enemyId), items, playerHp: cat.playerHpOf(stage), developer: {},
@@ -567,27 +640,56 @@ export function createQuestFlow(ctx) {
     });
     if (!cleared) session.questionResults[0] = { status: QUEST_RESULT.INCOMPLETE, incorrectCount: 3, hintCount: 0 };
     const summary = { ...summarizeQuest(session), stars };
+    const none = {
+      newMonster: false, perfectDefeat: false, worldCollection: false, chapterCollection: [], allMonsters: false, chapterClear: null, allWorldClear: false, perfectQuest: false,
+    };
+    const bossKinds = ['world-clear', 'world-complete', 'world-unlock', 'chapter1-clear', 'chapter2-clear', 'all-world-clear', 'collection-complete', 'all-monsters', 'perfect-quest'];
+    const achievements = cleared ? {
+      ...none,
+      newMonster: ['unlock', 'new-monster', 'world-unlock', 'chapter1-clear', 'chapter2-clear', 'collection-complete', 'all-monsters'].includes(kind),
+      perfectDefeat: ['perfect-defeat', 'world-complete', 'perfect-quest'].includes(kind),
+      worldCollection: ['world-unlock', 'chapter1-clear', 'chapter2-clear', 'collection-complete', 'all-monsters'].includes(kind),
+      chapterCollection: { 'collection-complete': [1], 'chapter1-clear': [1], 'chapter2-clear': [2], 'all-monsters': [2] }[kind] ?? [],
+      allMonsters: kind === 'all-monsters',
+      chapterClear: { 'chapter1-clear': 1, 'collection-complete': 1, 'chapter2-clear': 2, 'all-world-clear': 2, 'all-monsters': 2 }[kind] ?? null,
+      allWorldClear: ['all-world-clear', 'all-monsters'].includes(kind),
+      perfectQuest: kind === 'perfect-quest',
+    } : null;
+    const previewRecs = previewQuestRecords(cat, kind === 'perfect-quest' ? 'perfect' : (kind === 'chapter2-clear' ? 'chapter2' : 'all'));
+    const grade = opt.grade ?? ctx.grade();
     state.session = session;
     state.opts = { onExit: opt.onExit };
+    const nextWorld = cat.worlds.find((w) => w.number === (session.world?.number ?? 0) + 1);
     state.lastResult = {
       session,
       summary,
       preview: true,
+      grade,
       outcome: cleared ? {
-        firstClear: kind === 'unlock', firstDefeat: kind === 'unlock', newBest: kind === 'star2', previousBest: 1, bestStars: stars,
+        firstClear: achievements.newMonster, firstDefeat: achievements.newMonster, newBest: kind === 'star2', previousBest: 1, bestStars: stars,
       } : null,
       unlocked: kind === 'unlock' ? [cat.stage('01-2')] : [],
-      worldCleared: kind === 'world-clear' || kind === 'world-complete',
-      worldComplete: kind === 'world-complete',
-      nextWorldMessage: kind.startsWith('world') ? `次の冒険の舞台「${cat.worlds[1]?.name ?? ''}」は開発予定です。` : null,
+      worldCleared: bossKinds.includes(kind),
+      worldComplete: ['world-complete', 'perfect-quest'].includes(kind),
+      nextWorldMessage: ['world-clear', 'world-complete', 'world-unlock'].includes(kind) && nextWorld ? `次の冒険の舞台「${nextWorld.name}」へ進めるようになった！` : null,
+      achievements,
+      chapter: achievements?.chapterClear ? chapterProgress(cat, previewRecs, achievements.chapterClear, achievements.chapterClear === 2 ? 'junior2' : grade) : null,
+      progress: achievements?.perfectQuest ? questProgress(cat, previewRecs, 'junior2') : null,
       nextStage: null,
     };
     showResult(false);
   }
 
+  /** 開発者確認：図鑑のプレビュー（一時的な記録。kind は previewQuestRecords の種類） */
+  function previewCollection(kind, opt = {}) {
+    showCollection({ records: previewQuestRecords(catalog(), kind), onBack: opt.onExit ?? showWorlds });
+  }
+
   return {
     state,
     previewResult,
+    previewCollection,
+    showCollection,
     showWorlds,
     showStages,
     openStage,

@@ -6,6 +6,43 @@
  */
 import { MISSIONS, QUEST_DEFAULTS } from './quest-config.js';
 import { getTemplate, templateContents } from '../generators/template-registry.js';
+import { rankEntries } from '../rank/rank-templates.js';
+
+/** ジャッジの出題定義の認定コース（学習内容で決まる） */
+export const judgeCourse = (def) => ((def?.learningContent ?? 'counting') === 'probability' ? 'probability' : 'counting');
+
+/**
+ * 段位認定の3択に登録されている、テンプレートの形式・難易度（ジャッジの出題定義で使える範囲）。
+ * @returns {{ [format]: number[] } | null} 登録がなければ null
+ */
+export function registeredJudgeTypes(course, level, templateId) {
+  const entry = rankEntries(course, level).find((e) => e.templateId === templateId);
+  return entry ? entry.types : null;
+}
+
+/** 出題定義で実際に出題されうる既存の難易度（難易度の表示と生成条件の一致の確認に使う） */
+export function definitionDifficulties(def) {
+  const mission = MISSIONS[def?.mission];
+  if (!mission) return [];
+  if (mission.kind !== 'judge') return def.difficulty !== undefined ? [def.difficulty] : [];
+  if (def.difficulty !== undefined) return [def.difficulty];
+  const ids = def.templateId ? [def.templateId] : (def.templateIds ?? []);
+  const set = new Set();
+  for (const id of ids) {
+    const types = registeredJudgeTypes(judgeCourse(def), def.level ?? 1, id) ?? {};
+    for (const [format, diffs] of Object.entries(types)) if (!def.format || format === def.format) diffs.forEach((d) => set.add(d));
+  }
+  return [...set].sort();
+}
+
+/** 難易度の表示（★／★～★★）。ステージのすべての出題定義の難易度から作る */
+export function difficultyLabelOf(stage) {
+  const all = (stage?.questions ?? []).flatMap((d) => definitionDifficulties(d));
+  if (!all.length) return '';
+  const lo = Math.min(...all);
+  const hi = Math.max(...all);
+  return lo === hi ? '★'.repeat(lo) : `${'★'.repeat(lo)}～${'★'.repeat(hi)}`;
+}
 
 const GRADES = ['elementary6', 'junior2'];
 const FORMATS = ['tree', 'table'];
@@ -34,6 +71,15 @@ export function validateDefinition(def, where = '') {
   const ids = def.templateId ? [def.templateId] : (def.templateIds ?? []);
   if (mission.kind === 'judge') {
     if (![1, 2, 3, 4, 5, 6].includes(def.level ?? 1)) at(`段位認定の出題レベル「${def.level}」は使えません`);
+    // 段位認定の3択に登録された組み合わせだけを使う（プレイ中に別のミッションへ替えないため、データの段階で確かめる）
+    if (ids.length === 0) at('ジャッジにはテンプレート（templateIds）を指定してください');
+    if (!FORMATS.includes(def.format)) at('ジャッジには出題形式を指定してください');
+    for (const id of ids) {
+      const types = registeredJudgeTypes(judgeCourse(def), def.level ?? 1, id);
+      if (!types) at(`テンプレート「${id}」は段位認定（${judgeCourse(def)}・レベル${def.level ?? 1}）に登録されていません`);
+      else if (!types[def.format]) at(`テンプレート「${id}」は段位認定（レベル${def.level ?? 1}）の ${def.format} に登録されていません`);
+      else if (def.difficulty !== undefined && !types[def.format].includes(def.difficulty)) at(`テンプレート「${id}」は段位認定（レベル${def.level ?? 1}）の ${def.format}・★${def.difficulty} に登録されていません`);
+    }
   } else if (ids.length === 0 && !(def.fixedQuestionIds?.length)) {
     at('テンプレートか固定問題を指定してください');
   }
@@ -126,6 +172,7 @@ export function validateQuestData({ worlds = [], stages = [], enemies = [] }) {
       if (s.implemented) stageError(s, '出題定義がありません');
       continue;
     }
+    if (s.implemented && s.difficultyLabel !== difficultyLabelOf(s)) stageError(s, `難易度の表示「${s.difficultyLabel}」が出題条件（${difficultyLabelOf(s)}）と一致しません`);
     const count = s.questions.reduce((n, d) => n + (MISSIONS[d?.mission]?.pair ? 2 : 1), 0);
     if (count > QUEST_DEFAULTS.maxQuestions) stageError(s, `問題数（${count}）が多すぎます`);
     s.questions.forEach((d, i) => {

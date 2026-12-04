@@ -49,17 +49,18 @@ const recordsWith = (map) => ({
 });
 
 // ---------------------------------------------------------------- データ
-test('データ：10ワールド（WORLD 01 だけ実装）・WORLD 01 の5ステージ・5体の敵、検証エラーなし', () => {
+test('データ：10ワールド・WORLD 01 の5ステージ・検証エラーなし（Ver. 0.7.4 で全ワールド実装。WORLD 01 のIDは変えない）', () => {
   assert.deepEqual(catalog.errors, []);
   assert.equal(catalog.worlds.length, 10);
-  assert.deepEqual(catalog.worlds.filter((w) => w.implemented).map((w) => w.id), ['world-01']);
+  // Ver. 0.7.0 では WORLD 01 だけ実装。第6-C段階で WORLD 02〜10 を実装した（意図した変更）
+  assert.equal(catalog.worlds.filter((w) => w.implemented).length, 10);
   assert.deepEqual(catalog.stagesOfWorld('world-01').map((s) => s.id), W1);
-  assert.equal(catalog.enemies.length, 5);
+  assert.equal(catalog.enemies.length, 50);
   assert.equal(catalog.worldsForGrade('elementary6').length, 4, '小6以上は WORLD 01〜04');
   assert.equal(catalog.worldsForGrade('junior2').length, 10, '中2以上は WORLD 01〜10');
   // 獲得できるスターの最大数は、いまプレイできるステージ × 3
-  assert.equal(catalog.maxStarsForGrade('elementary6'), 15);
-  assert.equal(catalog.maxStarsForGrade('junior2'), 15);
+  assert.equal(catalog.maxStarsForGrade('elementary6'), 60);
+  assert.equal(catalog.maxStarsForGrade('junior2'), 150);
   const expected = {
     '01-1': ['enemy-001', 2, ['build', 'build']], '01-2': ['enemy-002', 2, ['answer', 'answer']], '01-3': ['enemy-003', 2, ['search', 'search']],
     '01-4': ['enemy-004', 1, ['full-build']], '01-boss': ['enemy-005', 3, ['build', 'search', 'answer']],
@@ -308,7 +309,7 @@ test('解放：前のステージを★1でクリアすると次が解放・ボ�
   assert.equal(stageStatus(catalog, recs, '01-1'), 'open');
   assert.equal(stageStatus(catalog, recs, '01-2'), 'locked');
   assert.equal(worldStatus(catalog, recs, 'world-01'), 'open');
-  assert.equal(worldStatus(catalog, recs, 'world-02'), 'coming-soon');
+  assert.equal(worldStatus(catalog, recs, 'world-02'), 'locked', 'WORLD 01 のボスを倒すまで未解放');
   recs = recordsWith({ '01-1': 1 });
   assert.equal(canPlayStage(catalog, recs, '01-2'), true, '★1でも次へ進める');
   assert.equal(worldStatus(catalog, recs, 'world-01'), 'in-progress');
@@ -328,12 +329,18 @@ test('解放：前のステージを★1でクリアすると次が解放・ボ�
   assert.equal(isWorldComplete(catalog, recs, 'world-01'), false);
   assert.equal(worldStatus(catalog, recs, 'world-01'), 'cleared');
   assert.equal(isWorldUnlocked(catalog, recs, 'world-02'), true, '条件は満たした');
-  assert.equal(worldStatus(catalog, recs, 'world-02'), 'coming-soon', '未実装はプレイできない');
+  assert.equal(worldStatus(catalog, recs, 'world-02'), 'open', 'WORLD 02 に挑戦できる');
+  // 未実装のワールドは、条件を満たしてもプレイできない（データで implemented を外したカタログで確かめる）
+  const w2off = structuredClone(worldsJson);
+  w2off.worlds.find((w) => w.id === 'world-02').implemented = false;
+  const partial = createQuestCatalog(w2off, stagesJson, enemiesJson);
+  assert.equal(worldStatus(partial, recs, 'world-02'), 'coming-soon', '未実装はプレイできない');
+  assert.equal(partial.maxStarsForGrade('elementary6'), 45, '未実装のステージはスターの分母に入れない');
   recs = recordsWith(Object.fromEntries(W1.map((id) => [id, 3])));
   assert.equal(worldStatus(catalog, recs, 'world-01'), 'complete');
   const p = questProgress(catalog, recs, 'elementary6');
   assert.equal(p.stars, 15);
-  assert.equal(p.maxStars, 15);
+  assert.equal(p.maxStars, 60);
   assert.equal(p.clearedWorlds, 1);
   assert.equal(p.completeWorlds, 1);
   assert.equal(nextStageOf(catalog, '01-1').id, '01-2');

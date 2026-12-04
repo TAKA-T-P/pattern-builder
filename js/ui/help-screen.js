@@ -3,6 +3,40 @@
  */
 import { h, s } from '../utils/helpers.js';
 import { renderExpression, renderFraction } from './fraction-view.js';
+import { renderStars } from './quest-screens.js';
+import { renderMonsterCard } from './monster-collection-screen.js';
+
+/** あそびかたの図：チャプターとワールド（実際のスターの表示を使う） */
+function questWorldsFigure() {
+  const world = (icon, code, name, stars, status) => h('div', { class: `help-quest-world is-${status}` },
+    h('span', { class: 'help-quest-world__icon' }, icon),
+    h('span', { class: 'help-quest-world__name' }, h('small', {}, code), name),
+    stars === null ? h('span', { class: 'help-quest-world__lock' }, '🔒') : renderStars(stars, { size: 'sm' }));
+  return h('div', { class: 'help-quest', 'aria-hidden': 'true' },
+    h('p', { class: 'help-quest__chapter' }, 'CHAPTER 1 場合の数編（WORLD 01〜04）'),
+    world('🏡', 'WORLD 01', 'はじまりの村', 3, 'complete'),
+    world('🌳', 'WORLD 02', 'カードの森', 1, 'cleared'),
+    h('p', { class: 'help-quest__chapter is-2' }, 'CHAPTER 2 確率編（WORLD 05〜10・中学2年生以上）'),
+    world('🏝️', 'WORLD 05', 'コインの島', 2, 'open'),
+    world('🎲', 'WORLD 06', 'サイコロの洞窟', null, 'locked'));
+}
+
+/** あそびかたの図：図鑑のカード（未遭遇・遭遇済み・撃破済み・★3の金色の枠） */
+function questCollectionFigure() {
+  const card = (number, name, icon, state, bestStars) => renderMonsterCard({
+    enemy: { id: `help-${number}`, number, name, icon, isBoss: false, image: null },
+    world: null,
+    state,
+    defeated: state === 'defeated' || state === 'perfect',
+    perfect: state === 'perfect',
+    bestStars,
+  });
+  return h('ol', { class: 'monster-grid help-monster-grid', 'aria-hidden': 'true' },
+    card(1, 'メニュースライム', '🟢', 'perfect', 3),
+    card(2, 'ファッションラビット', '🐰', 'defeated', 2),
+    card(3, 'グルメゴースト', '👻', 'seen', 0),
+    card(4, 'トリプルゴーレム', '🗿', 'unseen', 0));
+}
 
 function miniTree({ plus = false, blank = false, selected = false }) {
   const svg = s('svg', { class: 'help-figure__svg', viewBox: '0 0 260 150', 'aria-hidden': 'true' });
@@ -276,6 +310,27 @@ const PAGES = [
     text: [
       '★3：まちがいなし・ヒントなしでクリア／★2：まちがい1回・ヒントなしでクリア／★1：それ以外のクリア（ヒントを使うと★1まで）。',
       '★1でも次のステージへ進めます。最高記録のスターは下がらないので、何度でも★3に挑戦しよう！ 約分が足りないだけのときは、まちがいに数えません。',
+    ],
+  },
+  // ---------------------------------------------------------------- 全ワールド・モンスター図鑑（Ver. 0.7.4）
+  {
+    id: 'quest-worlds',
+    title: 'ワールドを攻略しよう！',
+    figure: questWorldsFigure,
+    text: [
+      'ワールドは「場合の数編」（WORLD 01〜04）と「確率編」（WORLD 05〜10。中学2年生以上）に分かれています。中学2年生以上は、確率編の WORLD 05 からも始められます。',
+      '通常のステージ（STAGE 1〜4）をすべてクリアすると、ボスに挑戦できます。ボスを倒すと、次のワールドが解放されます。★1でも次のステージへ進めます。',
+      'ワールドのすべてのステージで★3を取ると、完全攻略（COMPLETE!）です。全部のワールドのボスを倒すと ALL WORLD CLEAR! を目指せます。',
+    ],
+  },
+  {
+    id: 'quest-collection',
+    title: 'モンスター図鑑を完成させよう！',
+    figure: questCollectionFigure,
+    text: [
+      'モンスターを倒すと、モンスター図鑑に登録されます（NEW MONSTER!）。モンスターは全部で50種類。小学6年生以上のコースでは、場合の数編の20体が図鑑の対象です。',
+      '★3で倒すと、図鑑のカードが金色の枠になります。まだ出会っていないモンスターは「？？？」、出会っただけのモンスターは影だけが表示されます。',
+      '図鑑でモンスターを選ぶと、説明や記録を見られます。「もう一度戦う」から、そのステージに再挑戦できます。',
     ],
   },
   {

@@ -1,57 +1,54 @@
 {
   "worlds": [
     {
-      "id": "world-01", "number": 1, "name": "はじまりの村", "icon": "🏡", "image": null,
-      "theme": "メニュー・服装",
+      "id": "world-01", "number": 1, "chapter": 1, "name": "はじまりの村", "icon": "🏡", "image": null, "theme": "メニュー・服装",
       "description": "ここは、パターンの世界の入り口。食べ物や服の組み合わせに隠されたパターンを見つけて、冒険を始めよう！",
-      "grades": ["elementary6", "junior2"], "learningContent": "counting",
-      "implemented": true, "initiallyUnlocked": true, "unlockAfterWorldIds": [],
-      "stageIds": ["01-1", "01-2", "01-3", "01-4", "01-boss"]
+      "grades": ["elementary6", "junior2"], "learningContent": "counting", "implemented": true, "initiallyUnlocked": true, "unlockAfterWorldIds": [], "stageIds": ["01-1", "01-2", "01-3", "01-4", "01-boss"]
     },
     {
-      "id": "world-02", "number": 2, "name": "カードの森", "icon": "🌳", "image": null, "theme": "カード・整数づくり",
-      "description": "", "grades": ["elementary6", "junior2"], "learningContent": "counting",
-      "implemented": false, "initiallyUnlocked": false, "unlockAfterWorldIds": ["world-01"], "stageIds": []
+      "id": "world-02", "number": 2, "chapter": 1, "name": "カードの森", "icon": "🌳", "image": null, "theme": "カード・整数づくり",
+      "description": "カードがいっぱいの不思議な森。並べる順番や数字の条件に注意して、隠されたパターンを見つけよう！",
+      "grades": ["elementary6", "junior2"], "learningContent": "counting", "implemented": true, "initiallyUnlocked": false, "unlockAfterWorldIds": ["world-01"], "stageIds": ["02-1", "02-2", "02-3", "02-4", "02-boss"]
     },
     {
-      "id": "world-03", "number": 3, "name": "組み合わせの街", "icon": "🏙️", "image": null, "theme": "人・組み合わせ・試合",
-      "description": "", "grades": ["elementary6", "junior2"], "learningContent": "counting",
-      "implemented": false, "initiallyUnlocked": false, "unlockAfterWorldIds": ["world-02"], "stageIds": []
+      "id": "world-03", "number": 3, "chapter": 1, "name": "組み合わせの街", "icon": "🏙️", "image": null, "theme": "人・組み合わせ・試合",
+      "description": "たくさんの人が集まる街。順番を考えるときと、考えなくてよいときの違いを見抜こう！",
+      "grades": ["elementary6", "junior2"], "learningContent": "counting", "implemented": true, "initiallyUnlocked": false, "unlockAfterWorldIds": ["world-02"], "stageIds": ["03-1", "03-2", "03-3", "03-4", "03-boss"]
     },
     {
-      "id": "world-04", "number": 4, "name": "パターンの城", "icon": "🏰", "image": null, "theme": "場合の数の総合問題",
-      "description": "", "grades": ["elementary6", "junior2"], "learningContent": "counting",
-      "implemented": false, "initiallyUnlocked": false, "unlockAfterWorldIds": ["world-03"], "stageIds": []
+      "id": "world-04", "number": 4, "chapter": 1, "name": "パターンの城", "icon": "🏰", "image": null, "theme": "場合の数の総合問題",
+      "description": "場合の数の力を試す最後の城。これまでに学んだ整理の方法を使いこなして、城の奥にいるドラゴンに挑もう！",
+      "grades": ["elementary6", "junior2"], "learningContent": "counting", "implemented": true, "initiallyUnlocked": false, "unlockAfterWorldIds": ["world-03"], "stageIds": ["04-1", "04-2", "04-3", "04-4", "04-boss"]
     },
     {
-      "id": "world-05", "number": 5, "name": "コインの島", "icon": "🏝️", "image": null, "theme": "コイン・確率の基本",
-      "description": "", "grades": ["junior2"], "learningContent": "probability",
-      "implemented": false, "initiallyUnlocked": true, "unlockAfterWorldIds": [], "stageIds": []
+      "id": "world-05", "number": 5, "chapter": 2, "name": "コインの島", "icon": "🏝️", "image": null, "theme": "コイン・確率の基本",
+      "description": "コインが眠る宝島。表と裏の出方を整理して、確率の冒険を始めよう！",
+      "grades": ["junior2"], "learningContent": "probability", "implemented": true, "initiallyUnlocked": true, "unlockAfterWorldIds": [], "stageIds": ["05-1", "05-2", "05-3", "05-4", "05-boss"]
     },
     {
-      "id": "world-06", "number": 6, "name": "サイコロの洞窟", "icon": "🎲", "image": null, "theme": "サイコロ1個・2個",
-      "description": "", "grades": ["junior2"], "learningContent": "probability",
-      "implemented": false, "initiallyUnlocked": false, "unlockAfterWorldIds": ["world-05"], "stageIds": []
+      "id": "world-06", "number": 6, "chapter": 2, "name": "サイコロの洞窟", "icon": "🎲", "image": null, "theme": "サイコロ1個・2個",
+      "description": "数字が刻まれた不思議な洞窟。サイコロの目の和や差、積に隠された秘密を見つけよう！",
+      "grades": ["junior2"], "learningContent": "probability", "implemented": true, "initiallyUnlocked": false, "unlockAfterWorldIds": ["world-05"], "stageIds": ["06-1", "06-2", "06-3", "06-4", "06-boss"]
     },
     {
-      "id": "world-07", "number": 7, "name": "宝石の鉱山", "icon": "💎", "image": null, "theme": "玉・くじ引き",
-      "description": "", "grades": ["junior2"], "learningContent": "probability",
-      "implemented": false, "initiallyUnlocked": false, "unlockAfterWorldIds": ["world-06"], "stageIds": []
+      "id": "world-07", "number": 7, "chapter": 2, "name": "宝石の鉱山", "icon": "💎", "image": null, "theme": "玉・くじ引き",
+      "description": "色とりどりの宝石が眠る鉱山。取り出した宝石を戻すか、戻さないかで、確率が変わることに注意しよう！",
+      "grades": ["junior2"], "learningContent": "probability", "implemented": true, "initiallyUnlocked": false, "unlockAfterWorldIds": ["world-06"], "stageIds": ["07-1", "07-2", "07-3", "07-4", "07-boss"]
     },
     {
-      "id": "world-08", "number": 8, "name": "勝負の闘技場", "icon": "⚔️", "image": null, "theme": "2人・3人のじゃんけん",
-      "description": "", "grades": ["junior2"], "learningContent": "probability",
-      "implemented": false, "initiallyUnlocked": false, "unlockAfterWorldIds": ["world-07"], "stageIds": []
+      "id": "world-08", "number": 8, "chapter": 2, "name": "勝負の闘技場", "icon": "⚔️", "image": null, "theme": "2人・3人のじゃんけん",
+      "description": "じゃんけんの達人たちが集まる闘技場。勝ち・負け・あいこのすべての場合を見抜こう！",
+      "grades": ["junior2"], "learningContent": "probability", "implemented": true, "initiallyUnlocked": false, "unlockAfterWorldIds": ["world-07"], "stageIds": ["08-1", "08-2", "08-3", "08-4", "08-boss"]
     },
     {
-      "id": "world-09", "number": 9, "name": "運命の塔", "icon": "🔮", "image": null, "theme": "ルーレット・反対の場合",
-      "description": "", "grades": ["junior2"], "learningContent": "probability",
-      "implemented": false, "initiallyUnlocked": false, "unlockAfterWorldIds": ["world-08"], "stageIds": []
+      "id": "world-09", "number": 9, "chapter": 2, "name": "運命の塔", "icon": "🔮", "image": null, "theme": "ルーレット・反対の場合",
+      "description": "未来を見通す魔法の塔。直接数えるのが難しいときは、反対の場合を考えると道が開けるよ！",
+      "grades": ["junior2"], "learningContent": "probability", "implemented": true, "initiallyUnlocked": false, "unlockAfterWorldIds": ["world-08"], "stageIds": ["09-1", "09-2", "09-3", "09-4", "09-boss"]
     },
     {
-      "id": "world-10", "number": 10, "name": "パターン神殿", "icon": "🏛️", "image": null, "theme": "場合の数・確率の総合",
-      "description": "", "grades": ["junior2"], "learningContent": "probability",
-      "implemented": false, "initiallyUnlocked": false, "unlockAfterWorldIds": ["world-04", "world-09"], "stageIds": []
+      "id": "world-10", "number": 10, "chapter": 2, "name": "パターン神殿", "icon": "🏛️", "image": null, "theme": "場合の数・確率の総合",
+      "description": "すべてのパターンが集まる最後の神殿。これまでの冒険で身につけた力を使い、最強のモンスターに挑もう！",
+      "grades": ["junior2"], "learningContent": "mixed", "implemented": true, "initiallyUnlocked": false, "unlockAfterWorldIds": ["world-09"], "stageIds": ["10-1", "10-2", "10-3", "10-4", "10-boss"]
     }
   ]
 }

@@ -26,6 +26,9 @@ import { renderRankList } from './rank-setup-screen.js';
 import { questTotals } from '../quest/quest-records.js';
 import { bestStarsOf, questProgress, worldStars, worldStatus } from '../quest/quest-unlocks.js';
 import { starText } from '../quest/quest-stars.js';
+import {
+  QUEST_CHAPTERS, chapterOf, chapterProgress, collectionEntries, collectionSummary,
+} from '../quest/monster-collection.js';
 
 export const RECORD_TABS = Object.freeze([
   { id: 'summary', label: 'まとめ' },
@@ -354,8 +357,9 @@ export function renderRecordsScreen(container, o) {
     const t = questTotals(o.data, stageIds);
     const cell = (label, value, key) => h('div', { class: 'rec-stat', dataset: { stat: key } }, h('div', { class: 'rec-stat__label' }, label), h('div', { class: 'rec-stat__value' }, value));
     const worlds = cat.worldsForGrade(grade).filter((w) => cat.isPlayableWorld(w.id));
-    const enemyIds = [...new Set(cat.playableStagesForGrade(grade).map((st) => st.enemyId))];
     const history = o.data.recentSessions.filter((x) => x.playMode === 'quest' && (state.grade === 'all' || x.grade === state.grade)).slice(0, 10);
+    const collection = collectionSummary(collectionEntries(cat, recs, grade));
+    const chapters = QUEST_CHAPTERS.filter((c) => worlds.some((w) => chapterOf(w) === c.id));
     return [
       h('section', { class: 'rec-card', dataset: { recQuest: '' } },
         h('h2', { class: 'rec-card__title' }, '🗺️ パターン・クエスト'),
@@ -364,37 +368,44 @@ export function renderRecordsScreen(container, o) {
           cell('クリアしたステージ', `${progress.clearedStages} / ${progress.totalStages}`, 'quest-stages'),
           cell('攻略したワールド', `${progress.clearedWorlds} / ${progress.playableWorlds}`, 'quest-worlds'),
           cell('完全攻略したワールド', `${progress.completeWorlds}`, 'quest-complete'),
+          cell('倒したモンスター', `${collection.collected} / ${collection.total}`, 'quest-enemies'),
+          cell('★3で倒したモンスター', `${collection.perfect} / ${collection.total}`, 'quest-perfect-enemies'),
           cell('挑戦回数', t.attempts ? `${t.attempts}回` : '―', 'quest-attempts'),
           cell('勝利回数', t.attempts ? `${t.clears}回` : '―', 'quest-wins'),
-          cell('倒したモンスター', `${progress.defeatedEnemies} / ${progress.totalEnemies}`, 'quest-enemies'),
           cell('正解した問題', t.attempts ? `${t.totalCorrect}問` : '―', 'quest-correct'),
           cell('プレイ時間', t.attempts ? formatDuration(t.totalPlayTime * 1000) : '―', 'quest-time')),
-        h('p', { class: 'rec-note' }, 'クエストの記録は、プレイ回数・解答した問題・プレイ時間・学習した日に含めます。初回正解率や得意・苦手の分析、パーフェクト・段位には含めません。スターは学習コースに関係なく共通です。')),
-      ...worlds.map((w) => {
-        const ws = worldStars(cat, recs, w.id);
-        const status = worldStatus(cat, recs, w.id);
-        return h('section', { class: 'rec-card rec-quest__world', dataset: { recQuestWorld: w.id, status } },
-          h('h3', { class: 'rec-card__title' }, `${w.icon} WORLD ${String(w.number).padStart(2, '0')}「${w.name}」 ⭐ ${ws.stars} / ${ws.max}`,
-            status === 'complete' ? ' 👑 COMPLETE!' : status === 'cleared' ? ' 🏅 CLEAR!' : ''),
-          h('ul', { class: 'rec-quest__stages' }, cat.stagesOfWorld(w.id).filter((st) => cat.isPlayableStage(st.id)).map((st) => {
-            const r = recs.stages?.[st.id];
-            return h('li', { dataset: { recQuestStage: st.id } },
-              h('span', { class: 'rec-quest__code' }, st.isBoss ? 'BOSS' : `STAGE ${st.number}`),
-              h('span', { class: 'rec-quest__name' }, st.name),
-              h('span', { class: 'rec-quest__stars' }, starText(bestStarsOf(recs, st.id))),
-              h('span', { class: 'rec-quest__count' }, r?.attempts ? `挑戦${r.attempts}回・クリア${r.clears ?? 0}回` : '未挑戦'));
-          })));
+        o.onQuestCollection ? h('button', {
+          type: 'button', class: 'btn btn--secondary rec-quest__collection', dataset: { action: 'quest-collection' }, onClick: o.onQuestCollection,
+        }, `📖 モンスター図鑑を見る（${collection.collected} / ${collection.total}）`) : null,
+        h('p', { class: 'rec-note' }, 'クエストの記録は、プレイ回数・解答した問題・プレイ時間・学習した日に含めます。初回正解率や得意・苦手の分析、パーフェクト・段位には含めません。WORLD 01〜04 の記録は学習コースに関係なく共通です（小学6年生以上では確率編のスターを数えません）。')),
+      ...chapters.map((c) => {
+        const cp = chapterProgress(cat, recs, c.id, grade);
+        return h('section', { class: 'rec-card rec-quest__chapter', dataset: { recQuestChapter: String(c.id) } },
+          h('h2', { class: 'rec-card__title' }, `${c.code} ${c.name}`, cp.worlds > 0 && cp.clearedWorlds === cp.worlds ? ' 🚩 CHAPTER CLEAR!' : ''),
+          h('div', { class: 'rec-stats' },
+            cell('獲得スター', `⭐ ${cp.stars} / ${cp.maxStars}`, `quest-chapter${c.id}-stars`),
+            cell('攻略したワールド', `${cp.clearedWorlds} / ${cp.worlds}`, `quest-chapter${c.id}-worlds`),
+            cell('クリアしたステージ', `${cp.clearedStages} / ${cp.stages}`, `quest-chapter${c.id}-stages`),
+            cell('倒したモンスター', `${cp.defeatedMonsters} / ${cp.monsters}`, `quest-chapter${c.id}-monsters`)),
+          // ワールド別の攻略状況（ステージごとの記録は開いて確かめる。モンスターの詳細は図鑑で見る）
+          worlds.filter((w) => chapterOf(w) === c.id).map((w) => {
+            const ws = worldStars(cat, recs, w.id);
+            const status = worldStatus(cat, recs, w.id);
+            return h('details', { class: 'rec-quest__world', dataset: { recQuestWorld: w.id, status } },
+              h('summary', { class: 'rec-quest__world-head' },
+                h('span', {}, `${w.icon} WORLD ${String(w.number).padStart(2, '0')}「${w.name}」`),
+                h('span', { class: 'rec-quest__world-stars' }, `⭐ ${ws.stars} / ${ws.max}`,
+                  status === 'complete' ? ' 👑 COMPLETE!' : status === 'cleared' ? ' 🏅 CLEAR!' : status === 'locked' ? ' 🔒' : '')),
+              h('ul', { class: 'rec-quest__stages' }, cat.stagesOfWorld(w.id).filter((st) => cat.isPlayableStage(st.id)).map((st) => {
+                const r = recs.stages?.[st.id];
+                return h('li', { dataset: { recQuestStage: st.id } },
+                  h('span', { class: 'rec-quest__code' }, st.isBoss ? 'BOSS' : `STAGE ${st.number}`),
+                  h('span', { class: 'rec-quest__name' }, st.name),
+                  h('span', { class: 'rec-quest__stars' }, starText(bestStarsOf(recs, st.id))),
+                  h('span', { class: 'rec-quest__count' }, r?.attempts ? `挑戦${r.attempts}回・クリア${r.clears ?? 0}回` : '未挑戦'));
+              })));
+          }));
       }),
-      h('section', { class: 'rec-card' },
-        h('h2', { class: 'rec-card__title' }, 'モンスター'),
-        h('ul', { class: 'rec-quest__enemies' }, enemyIds.map((id) => {
-          const e = cat.enemy(id);
-          const r = recs.enemies?.[id];
-          return h('li', { class: r?.defeated ? 'is-defeated' : r?.encountered ? 'is-met' : 'is-unknown', dataset: { recQuestEnemy: id } },
-            h('span', { class: 'rec-quest__enemy-icon', 'aria-hidden': 'true' }, r?.encountered ? e?.icon : '？'),
-            h('span', {}, r?.encountered ? e?.name : '？？？'),
-            h('span', { class: 'rec-quest__count' }, r?.defeated ? `撃破 ${r.defeats}回` : r?.encountered ? '出会った' : 'まだ出会っていない'));
-        }))),
       h('section', { class: 'rec-card' },
         h('h2', { class: 'rec-card__title' }, 'クエストの履歴'),
         history.length

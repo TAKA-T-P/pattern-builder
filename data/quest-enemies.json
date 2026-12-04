@@ -1,24 +1,204 @@
 {
   "enemies": [
     {
-      "id": "enemy-001", "number": 1, "name": "メニュースライム", "icon": "🟢", "image": null, "worldId": "world-01", "isBoss": false,
+      "id": "enemy-001", "number": 1, "name": "メニュースライム", "icon": "🟢", "image": null, "worldId": "world-01", "isBoss": false, "type": "slime",
       "description": "組み合わせの世界に住む小さなスライム。すべての場合をもれなく整理できれば、きっと倒せるよ！"
     },
     {
-      "id": "enemy-002", "number": 2, "name": "ファッションラビット", "icon": "🐰", "image": null, "worldId": "world-01", "isBoss": false,
+      "id": "enemy-002", "number": 2, "name": "ファッションラビット", "icon": "🐰", "image": null, "worldId": "world-01", "isBoss": false, "type": "animal",
       "description": "おしゃれが大好きなウサギ。服の組み合わせが何通りあるか、素早く数えてみよう！"
     },
     {
-      "id": "enemy-003", "number": 3, "name": "グルメゴースト", "icon": "👻", "image": null, "worldId": "world-01", "isBoss": false,
+      "id": "enemy-003", "number": 3, "name": "グルメゴースト", "icon": "👻", "image": null, "worldId": "world-01", "isBoss": false, "type": "ghost",
       "description": "レストランに住む食いしんぼうのゴースト。注文された条件にぴったり合うメニューを探そう！"
     },
     {
-      "id": "enemy-004", "number": 4, "name": "トリプルゴーレム", "icon": "🗿", "image": null, "worldId": "world-01", "isBoss": false,
+      "id": "enemy-004", "number": 4, "name": "トリプルゴーレム", "icon": "🗿", "image": null, "worldId": "world-01", "isBoss": false, "type": "golem",
       "description": "三つの選択を守る石の巨人。3種類のグループを順番に整理して、すべての組み合わせを見つけよう！"
     },
     {
-      "id": "enemy-005", "number": 5, "name": "メニュードラゴン", "icon": "🐉", "image": null, "worldId": "world-01", "isBoss": true,
+      "id": "enemy-005", "number": 5, "name": "メニュードラゴン", "icon": "🐉", "image": null, "worldId": "world-01", "isBoss": true, "type": "dragon",
       "description": "はじまりの村の守り神。組み合わせをつくる力、さがす力、かぞえる力を使いこなして、冒険の第一歩を踏み出そう！"
+    },
+    {
+      "id": "enemy-006", "number": 6, "name": "カードスライム", "icon": "🟦", "image": null, "worldId": "world-02", "isBoss": false, "type": "slime",
+      "description": "カードの森の入口でぴょんぴょん跳ねる四角いスライム。カードを並べる順番がちがうと、別の並べ方になることを知っているよ。"
+    },
+    {
+      "id": "enemy-007", "number": 7, "name": "ナンバーバット", "icon": "🦇", "image": null, "worldId": "world-02", "isBoss": false, "type": "animal",
+      "description": "数字のカードをくわえて飛び回るコウモリ。2けたの整数がいくつできるか、図を見ながら数えてみよう！"
+    },
+    {
+      "id": "enemy-008", "number": 8, "name": "イーブンウルフ", "icon": "🐺", "image": null, "worldId": "world-02", "isBoss": false, "type": "animal",
+      "description": "偶数が大好きなオオカミ。一の位に注目すれば、偶数と奇数を見分けられるよ。"
+    },
+    {
+      "id": "enemy-009", "number": 9, "name": "ミラーフォックス", "icon": "🦊", "image": null, "worldId": "world-02", "isBoss": false, "type": "animal",
+      "description": "そっくりな図を見せて惑わせるキツネ。順番を区別するか、同じカードを何回使えるかを確かめて、本物の図を見抜こう！"
+    },
+    {
+      "id": "enemy-010", "number": 10, "name": "カードゴーレム", "icon": "🗿", "image": null, "worldId": "world-02", "isBoss": true, "type": "golem",
+      "description": "カードの森を守る大きな石の巨人。並べ方、条件さがし、3けたの整数づくりの力をすべて使って立ち向かおう！"
+    },
+    {
+      "id": "enemy-011", "number": 11, "name": "ラインペンギン", "icon": "🐧", "image": null, "worldId": "world-03", "isBoss": false, "type": "animal",
+      "description": "行列に並ぶのが大好きなペンギン。だれが何番目に並ぶかを、もれなく重なりなく整理しよう。"
+    },
+    {
+      "id": "enemy-012", "number": 12, "name": "ロールソルジャー", "icon": "💂", "image": null, "worldId": "world-03", "isBoss": false, "type": "knight",
+      "description": "役割の決め方にきびしい兵士。委員長と副委員長のように、役割がちがえば順番を区別することに注意しよう。"
+    },
+    {
+      "id": "enemy-013", "number": 13, "name": "ペアフェアリー", "icon": "🧚", "image": null, "worldId": "world-03", "isBoss": false, "type": "other",
+      "description": "ペアづくりが得意な妖精。役割を決める選び方と、ただ代表を選ぶ選び方のちがいを見くらべてみよう！"
+    },
+    {
+      "id": "enemy-014", "number": 14, "name": "マッチライオン", "icon": "🦁", "image": null, "worldId": "world-03", "isBoss": false, "type": "animal",
+      "description": "総当たり戦を取り仕切るライオン。AとBの試合とBとAの試合は同じ試合だということを忘れないで！"
+    },
+    {
+      "id": "enemy-015", "number": 15, "name": "コンビネーションナイト", "icon": "🛡️", "image": null, "worldId": "world-03", "isBoss": true, "type": "knight",
+      "description": "組み合わせの街を守る騎士団長。並べ方と組み合わせ方のちがいを見抜けるか、その力を試してくるぞ。"
+    },
+    {
+      "id": "enemy-016", "number": 16, "name": "ゲートゴーレム", "icon": "🗿", "image": null, "worldId": "world-04", "isBoss": false, "type": "golem",
+      "description": "パターンの城の門を守る石の番人。カード・人・メニューなど、どんな題材でも図に整理できれば通してくれるよ。"
+    },
+    {
+      "id": "enemy-017", "number": 17, "name": "セレクトファントム", "icon": "👻", "image": null, "worldId": "world-04", "isBoss": false, "type": "ghost",
+      "description": "回廊をさまよう幽霊。条件に合う場合だけをもれなく選び出せば、すっと消えていくよ。"
+    },
+    {
+      "id": "enemy-018", "number": 18, "name": "ミラーナイト", "icon": "⚔️", "image": null, "worldId": "world-04", "isBoss": false, "type": "knight",
+      "description": "鏡の間で待ち受ける騎士。順番の区別と再使用の有無を見きわめて、正しい図と答えを見つけよう！"
+    },
+    {
+      "id": "enemy-019", "number": 19, "name": "ラビリンスミノタウロス", "icon": "🐂", "image": null, "worldId": "world-04", "isBoss": false, "type": "other",
+      "description": "三重の迷宮に住む怪物。3つの段階に分けて、枝分かれを順番に整理すれば、迷わずにゴールできるよ。"
+    },
+    {
+      "id": "enemy-020", "number": 20, "name": "パターンドラゴン", "icon": "🐉", "image": null, "worldId": "world-04", "isBoss": true, "type": "dragon",
+      "description": "場合の数の世界の王者。これまでに身につけた整理の方法をすべて使って、最後の戦いに挑もう！"
+    },
+    {
+      "id": "enemy-021", "number": 21, "name": "コインクラブ", "icon": "🦀", "image": null, "worldId": "world-05", "isBoss": false, "type": "animal",
+      "description": "浜辺でコインを集めるカニ。表と裏が同じように出ることを使って、確率を求めてみよう。"
+    },
+    {
+      "id": "enemy-022", "number": 22, "name": "ダブルタートル", "icon": "🐢", "image": null, "worldId": "world-05", "isBoss": false, "type": "animal",
+      "description": "2枚のコインを背負ったカメ。1回目と2回目を分けて整理すると、すべての場合が見えてくるよ。"
+    },
+    {
+      "id": "enemy-023", "number": 23, "name": "コインフィッシュ", "icon": "🐠", "image": null, "worldId": "world-05", "isBoss": false, "type": "animal",
+      "description": "コインのうろこを持つ魚。表が何回出るか、何回目に表が出るかの条件をよく読んで探そう！"
+    },
+    {
+      "id": "enemy-024", "number": 24, "name": "トリプルオクトパス", "icon": "🐙", "image": null, "worldId": "world-05", "isBoss": false, "type": "animal",
+      "description": "3本の足でコインを投げるタコ。3回投げたときの8通りを、樹形図で順番に整理しよう。"
+    },
+    {
+      "id": "enemy-025", "number": 25, "name": "コインゴースト", "icon": "👻", "image": null, "worldId": "world-05", "isBoss": true, "type": "ghost",
+      "description": "宝島にとりついたコインの亡霊。すべての場合と条件に合う場合を数えて、確率の力で追い払おう！"
+    },
+    {
+      "id": "enemy-026", "number": 26, "name": "ダイススライム", "icon": "🟣", "image": null, "worldId": "world-06", "isBoss": false, "type": "slime",
+      "description": "サイコロの目をからだに浮かべるスライム。1から6の目が同じように出ることを思い出そう。"
+    },
+    {
+      "id": "enemy-027", "number": 27, "name": "ツインバット", "icon": "🦇", "image": null, "worldId": "world-06", "isBoss": false, "type": "animal",
+      "description": "2つのサイコロを抱えて飛ぶコウモリ。表の36マスから、条件に合うマスを見つけ出そう！"
+    },
+    {
+      "id": "enemy-028", "number": 28, "name": "サムゴースト", "icon": "👻", "image": null, "worldId": "world-06", "isBoss": false, "type": "ghost",
+      "description": "目の和や差の迷宮をただよう幽霊。たてと横の組み合わせを表に整理すると、正しい道が見えてくるよ。"
+    },
+    {
+      "id": "enemy-029", "number": 29, "name": "プロダクトゴーレム", "icon": "🗿", "image": null, "worldId": "world-06", "isBoss": false, "type": "golem",
+      "description": "サイコロの目の積でできた石の巨人。表のマスを埋めてから、条件に合う場合を数えよう。"
+    },
+    {
+      "id": "enemy-030", "number": 30, "name": "ダイスドラゴン", "icon": "🐲", "image": null, "worldId": "world-06", "isBoss": true, "type": "dragon",
+      "description": "サイコロの洞窟を支配するドラゴン。和・差・積、複数の条件を使いこなして立ち向かおう！"
+    },
+    {
+      "id": "enemy-031", "number": 31, "name": "ジェムスライム", "icon": "🔴", "image": null, "worldId": "world-07", "isBoss": false, "type": "slime",
+      "description": "宝石の袋にひそむ赤いスライム。同じ色の玉も1個ずつ区別して考えるのがポイントだよ。"
+    },
+    {
+      "id": "enemy-032", "number": 32, "name": "ラッキーモール", "icon": "🦔", "image": null, "worldId": "world-07", "isBoss": false, "type": "animal",
+      "description": "くじ引きが大好きなモグラ。当たりとはずれの場合を整理して、幸運の確率を求めよう！"
+    },
+    {
+      "id": "enemy-033", "number": 33, "name": "リターンフォックス", "icon": "🦊", "image": null, "worldId": "world-07", "isBoss": false, "type": "animal",
+      "description": "取り出した宝石を戻すか戻さないかで惑わせるキツネ。2回目に取り出せる玉の数に注意しよう。"
+    },
+    {
+      "id": "enemy-034", "number": 34, "name": "ペアクリスタル", "icon": "💠", "image": null, "worldId": "world-07", "isBoss": false, "type": "other",
+      "description": "2つでひと組の不思議な結晶。同時に取り出すときは、順番を区別しない組み合わせで考えよう。"
+    },
+    {
+      "id": "enemy-035", "number": 35, "name": "ジュエルゴーレム", "icon": "🗿", "image": null, "worldId": "world-07", "isBoss": true, "type": "golem",
+      "description": "宝石の鉱山を守る巨人。戻す・戻さない、くじ引き、色の条件をすべて見きわめて挑もう！"
+    },
+    {
+      "id": "enemy-036", "number": 36, "name": "グースライム", "icon": "✊", "image": null, "worldId": "world-08", "isBoss": false, "type": "slime",
+      "description": "いつもグーを出したがるスライム。2人のじゃんけんの9通りを整理して、勝ち負けの確率を求めよう。"
+    },
+    {
+      "id": "enemy-037", "number": 37, "name": "チョキクラブ", "icon": "✌️", "image": null, "worldId": "world-08", "isBoss": false, "type": "animal",
+      "description": "はさみが自慢のカニ。あいこになるのはどんなときか、すべての場合から探してみよう！"
+    },
+    {
+      "id": "enemy-038", "number": 38, "name": "パーナイト", "icon": "🖐️", "image": null, "worldId": "world-08", "isBoss": false, "type": "knight",
+      "description": "大きな手のひらで勝負する騎士。正しい図を選んでから、勝つ確率を正確に求めよう。"
+    },
+    {
+      "id": "enemy-039", "number": 39, "name": "トリプルファイター", "icon": "🥊", "image": null, "worldId": "world-08", "isBoss": false, "type": "other",
+      "description": "3人の決闘を得意とする格闘家。27通りの中から、条件に合う場合だけを見つけ出そう！"
+    },
+    {
+      "id": "enemy-040", "number": 40, "name": "ジャンケンキング", "icon": "👑", "image": null, "worldId": "world-08", "isBoss": true, "type": "other",
+      "description": "闘技場に君臨するじゃんけんの王。あいこ・勝つ人の数・特定の人の勝ちを混同しないように気をつけよう。"
+    },
+    {
+      "id": "enemy-041", "number": 41, "name": "ルーレットスライム", "icon": "🎡", "image": null, "worldId": "world-09", "isBoss": false, "type": "slime",
+      "description": "くるくる回るルーレットのスライム。等しく分けられた区画を数えて、確率を求めよう。"
+    },
+    {
+      "id": "enemy-042", "number": 42, "name": "ツインオラクル", "icon": "🔮", "image": null, "worldId": "world-09", "isBoss": false, "type": "mage",
+      "description": "2つの水晶玉で未来を占う予言者。2台のルーレットの組み合わせを整理して、運命を読み解こう！"
+    },
+    {
+      "id": "enemy-043", "number": 43, "name": "リバースゴースト", "icon": "👻", "image": null, "worldId": "world-09", "isBoss": false, "type": "ghost",
+      "description": "「少なくとも」が口ぐせの幽霊。反対の場合を考えて1から引けば、すっきり求められるよ。"
+    },
+    {
+      "id": "enemy-044", "number": 44, "name": "インバースメイジ", "icon": "🪄", "image": null, "worldId": "world-09", "isBoss": false, "type": "mage",
+      "description": "反対の扉を守る魔法使い。どの条件が反対の場合なのかを自分で見つけられれば、扉が開くよ。"
+    },
+    {
+      "id": "enemy-045", "number": 45, "name": "フォーチュンウィザード", "icon": "🧙", "image": null, "worldId": "world-09", "isBoss": true, "type": "mage",
+      "description": "運命の塔の頂上に住む大魔法使い。ルーレットと反対の場合の力を使って、運命を切り開こう！"
+    },
+    {
+      "id": "enemy-046", "number": 46, "name": "ツリーガーディアン", "icon": "🌳", "image": null, "worldId": "world-10", "isBoss": false, "type": "other",
+      "description": "パターン神殿の第一の守護者。3つの段階に分かれる樹形図を、もれなく重なりなく完成させよう。"
+    },
+    {
+      "id": "enemy-047", "number": 47, "name": "テーブルガーディアン", "icon": "🛡️", "image": null, "worldId": "world-10", "isBoss": false, "type": "knight",
+      "description": "表の盾を持つ第二の守護者。複雑な条件に合うマスを、場合の数と確率の両方で見つけ出そう！"
+    },
+    {
+      "id": "enemy-048", "number": 48, "name": "ジャッジフェニックス", "icon": "🔥", "image": null, "worldId": "world-10", "isBoss": false, "type": "other",
+      "description": "炎の翼で図を照らす不死鳥。順番の区別と再使用の有無を正確に見きわめる力を試してくるよ。"
+    },
+    {
+      "id": "enemy-049", "number": 49, "name": "リバースドラゴン", "icon": "🐉", "image": null, "worldId": "world-10", "isBoss": false, "type": "dragon",
+      "description": "反転の力を持つドラゴン。直接数えるのが大変なときは、反対の場合から考えてみよう。"
+    },
+    {
+      "id": "enemy-050", "number": 50, "name": "カオス・パターン", "icon": "🐲", "image": null, "worldId": "world-10", "isBoss": true, "type": "dragon",
+      "description": "すべてのパターンを混ぜ合わせた最強のモンスター。これまでの冒険で身につけた力をすべて使って、最後の戦いに勝利しよう！"
     }
   ]
 }
