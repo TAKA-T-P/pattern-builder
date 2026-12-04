@@ -123,9 +123,9 @@ export function rankScenarios(h) {
       const card = page.locator('[data-action="rank"]');
       assert(await card.isVisible(), '段位認定のボタンがない');
       const text = await card.textContent();
-      assert(text.includes('段位認定') && text.includes('RANK CHALLENGE') && text.includes('2分間で何点取れるか挑戦'), `ボタンの文言: ${text}`);
-      assert(text.includes('場合の数：未認定'), `未認定の表示: ${text}`);
-      assert(!text.includes('確率：'), '小6コースに確率検定が表示されている');
+      assert(text.includes('段位認定') && text.includes('2分間で何点取れるか挑戦'), `ボタンの文言: ${text}`);
+      // Ver. 0.6.6：英語の表記と段位の表示はボタンに出さない
+      assert(!text.includes('RANK CHALLENGE') && !text.includes('未認定') && !text.includes('：'), `段位の表示が残っている: ${text}`);
       assert(await page.locator('.title__main-menu .menu-card').count() === 4, '主要ボタンが4つでない');
     });
     await check('段位認定：コース選択画面（小6は場合の数検定のみ・段位一覧20段階・遊び方・最高認定段位と平均得点の記録は出さない）', async () => {
@@ -273,7 +273,7 @@ export function rankScenarios(h) {
       await page.locator('[data-action="rank-title"]').click();
       await page.waitForSelector('.title');
       const t = await page.locator('[data-action="rank"]').textContent();
-      assert(t.includes('場合の数：8級'), `タイトル: ${t}`);
+      assert(!t.includes('8級'), `タイトルに段位が表示されている: ${t}`);
       await page.evaluate(() => window.__patternBuilder.showRecords('rank'));
       await page.waitForSelector('[data-rec-rank]');
       const body = await page.locator('.records').textContent();
@@ -321,7 +321,7 @@ export function rankScenarios(h) {
     await check('段位認定：確率検定（中2のみ・約分不足はペナルティなし・分数で正解）', async () => {
       await setGrade(page, 'junior2');
       const t = await page.locator('[data-action="rank"]').textContent();
-      assert(t.includes('場合の数：未認定') && t.includes('確率：未認定'), `タイトル: ${t}`);
+      assert(!t.includes('未認定'), `タイトルに段位が表示されている: ${t}`);
       await startFromTitle(page, 'probability');
       // 約分の必要な問題（分母が1でない）が出るまで、正解して進める
       for (let i = 0; i < 8; i += 1) {

@@ -183,7 +183,7 @@ export function soundScenarios(h) {
         const { encodeTransferCode } = await import('./js/storage/transfer-code.js');
         const d = createDefaultSaveData();
         delete d.settings.sound;
-        d.challengeRecords['elementary6:counting-tree:1'] = {
+        d.challengeRecords['elementary6:counting-mixed:1'] = {
           attempts: 1, completedAttempts: 1, abandonedAttempts: 0, perfectCount: 1, currentStreak: 1, bestStreak: 1,
           lastPlayedAt: null, lastPerfectAt: null, unlockedTitles: ['perfect-title-01'],
         };
@@ -199,7 +199,7 @@ export function soundScenarios(h) {
       });
       assert(!e.some((x) => ['titleUnlock', 'perfect', 'newRecord'].includes(x.id)), `称号の音は鳴らさない ${ids(e)}`);
       assert(JSON.stringify(await soundSettings(page)) === JSON.stringify({ enabled: true, volume: 40 }), '初期値を補う');
-      const merged = await page.evaluate(() => window.__patternBuilder.store.data.challengeRecords['elementary6:counting-tree']);
+      const merged = await page.evaluate(() => window.__patternBuilder.store.data.challengeRecords['elementary6:counting-mixed']);
       assert(merged?.bestStreak === 1 && merged.perfectCount === 1 && merged.starCount === 1, `記録は残る（コースごとにまとめる） ${JSON.stringify(merged)}`);
     });
     await page.context().close();

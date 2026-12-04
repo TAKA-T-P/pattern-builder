@@ -58,13 +58,13 @@ import { installClickSounds, sfx, soundManager } from './audio/sound-manager.js'
 import { configureSoundToggle } from './ui/sound-toggle.js';
 import { DEFAULT_SOUND_SETTINGS, normalizeSoundSettings } from './audio/sound-settings.js';
 import { attachDeveloperTrigger } from './developer/developer-trigger.js';
-import { rankById, rankCoursesForGrade } from './rank/rank-config.js';
+import { rankCoursesForGrade } from './rank/rank-config.js';
 import { generateRankQuestion } from './rank/rank-question-generator.js';
 import {
   RANK_STATUS, abandonRank, createRankSession, prepareFirstQuestion, summarizeRank,
 } from './rank/rank-session.js';
 import {
-  readRankRecord, recordRankAbandon, recordRankResult, recordRankStart,
+  recordRankAbandon, recordRankResult, recordRankStart,
 } from './rank/rank-records.js';
 import { renderRankSetup } from './ui/rank-setup-screen.js';
 import { RankPlayScreen, UNTIMED_TIMING } from './ui/rank-play-screen.js';
@@ -215,14 +215,8 @@ function showTitle() {
       warning: app.warning,
       saveWarning: saveWarning(),
       grade: app.settings.grade,
-      challengeBest: bestForGrade(app.store.data, app.settings.grade, app.titles),
+      challengeBest: bestForGrade(app.store.data, app.settings.grade, app.titles, challengeCourses().map((c) => c.id)),
       onRank: showRankSetup,
-      rankBest: rankCoursesForGrade(app.settings.grade).map((c) => {
-        const r = rankById(readRankRecord(app.store.data, c.id).bestRank);
-        return {
-          courseId: c.id, short: c.short, rankId: r.id, label: r.label,
-        };
-      }),
       // 学習コースを変えたら、そのコースの学習内容の初期値・出題できるカテゴリすべてに戻す
       onGrade: (grade) => {
         app.settings = {

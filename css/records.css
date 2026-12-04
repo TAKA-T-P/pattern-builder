@@ -9,6 +9,10 @@
 }
 .menu-card--challenge:active { box-shadow: 0 3px 0 #B45309; }
 .menu-card__record { margin-top: 2px; font-size: 0.8rem; font-weight: 700; opacity: 0.95; }
+/* スマートフォン縦向き：「パーフェクトチャレンジ」を1行に収める */
+@media (orientation: portrait) and (max-width: 599px) {
+  .title__main-menu .menu-card__title { white-space: nowrap; font-size: min(1.4rem, 4.9vw); }
+}
 .title__sub-menu { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .title__sub {
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0;

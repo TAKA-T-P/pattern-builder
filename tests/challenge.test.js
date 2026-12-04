@@ -199,16 +199,20 @@ test('記録：パーフェクトで累計・★（難易度の数）・連続�
 test('記録は学習コース・チャレンジコースごとに1つ（難易度はまとめる）。ほかのコースを遊んでもリセットしない', () => {
   const d = createDefaultSaveData();
   const play = player(d);
-  play('junior2:counting-tree', true, 1);
-  play('junior2:counting-tree', true, 3);
-  play('elementary6:counting-tree', false, 1);
+  play('junior2:counting-mixed', true, 1);
+  play('junior2:counting-mixed', true, 3);
+  play('elementary6:counting-mixed', false, 1);
   play('junior2:probability-mixed', true, 2);
-  assert.deepEqual(Object.keys(d.challengeRecords).sort(), ['elementary6:counting-tree', 'junior2:counting-tree', 'junior2:probability-mixed']);
-  const r = d.challengeRecords['junior2:counting-tree'];
+  assert.deepEqual(Object.keys(d.challengeRecords).sort(), ['elementary6:counting-mixed', 'junior2:counting-mixed', 'junior2:probability-mixed']);
+  const r = d.challengeRecords['junior2:counting-mixed'];
   assert.deepEqual([r.perfectCount, r.starCount, r.currentStreak], [2, 4, 2]);
-  assert.equal(d.challengeRecords['elementary6:counting-tree'].bestStreak, 0);
+  assert.equal(d.challengeRecords['elementary6:counting-mixed'].bestStreak, 0);
   const best = bestForGrade(d, 'junior2', titles);
   assert.deepEqual([best.perfectCount, best.starCount, best.title.id], [3, 6, 'perfect-title-02']);
+  // いまは遊べないコースの古い記録は、タイトル画面のまとめに数えない
+  play('junior2:counting-tree', true, 3);
+  assert.equal(bestForGrade(d, 'junior2', titles).perfectCount, 4);
+  assert.equal(bestForGrade(d, 'junior2', titles, ['counting-mixed', 'probability-mixed']).perfectCount, 3);
 });
 
 test('途中終了：連続記録は0に戻さない。同じ中断を二度数えない。結果も二度集計しない', () => {
@@ -262,9 +266,10 @@ test('古い記録（難易度ごと）の移行：コースごとにまとめ�
   assert.deepEqual(migrateSaveData(d).challengeRecords, d.challengeRecords, '2回移行しても変わらない');
 });
 
-test('コース：小6は3コース、中2は7コース', () => {
-  assert.deepEqual(coursesForGrade(courses, 'elementary6').map((c) => c.id), ['counting-tree', 'counting-table', 'counting-mixed']);
-  assert.equal(coursesForGrade(courses, 'junior2').length, 7);
+test('コース：小6は場合の数 総合チャレンジだけ、中2は場合の数・確率の総合チャレンジの2コース', () => {
+  assert.deepEqual(coursesForGrade(courses, 'elementary6').map((c) => c.id), ['counting-mixed']);
+  assert.deepEqual(coursesForGrade(courses, 'junior2').map((c) => c.id), ['counting-mixed', 'probability-mixed']);
+  assert.ok(courses.courses.every((c) => c.mode === 'mix'));
 });
 
 test('出題：5問・指定の学年と難易度・コースの範囲・重複なし・5種類以上なら別々のカテゴリ・ミックスは3問と2問', async () => {
@@ -304,7 +309,7 @@ test('出題：5問・指定の学年と難易度・コースの範囲・重複�
 
 test('もう一度チャレンジ：直前の5問と同じ問題はできるだけ続けない', async () => {
   const bank = await loadBank();
-  const course = coursesForGrade(courses, 'junior2').find((c) => c.id === 'all-mixed');
+  const course = coursesForGrade(courses, 'junior2').find((c) => c.id === 'probability-mixed');
   const settings = challengeSettings(course, 'junior2', 2);
   const first = buildChallengeQuestions(bank, settings, createRng(5));
   const prev = first.map((q) => q.signature ?? bank.signatures.get(q.id));

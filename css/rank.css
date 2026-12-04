@@ -19,8 +19,6 @@
   box-shadow: 0 5px 0 #4C1D95, var(--shadow);
 }
 .menu-card--rank:active { box-shadow: 0 3px 0 #4C1D95; }
-.menu-card--rank.is-master { background: linear-gradient(135deg, var(--rank-dark), var(--rank) 60%, #F59E0B); }
-.menu-card__en { display: inline-block; white-space: nowrap; font-size: 0.7em; font-weight: 800; letter-spacing: 0.04em; opacity: 0.9; }
 @media (min-width: 1000px) and (min-height: 700px) {
   .title__menu { width: min(1120px, 100%); }
   .title__main-menu { grid-template-columns: repeat(4, minmax(0, 1fr)); }

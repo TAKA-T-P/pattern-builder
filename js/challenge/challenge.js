@@ -278,13 +278,17 @@ export function migrateChallengeKey(key) {
   return m ? challengeKey(m[1], m[2]) : key;
 }
 
-/** 学習コースの記録のまとめ（タイトル画面の表示用）：パーフェクトの累計・★の累計・いちばん上の称号 */
-export function bestForGrade(data, grade, titles) {
+/**
+ * 学習コースの記録のまとめ（タイトル画面の表示用）：パーフェクトの累計・★の累計・いちばん上の称号。
+ * courseIds を渡すと、そのチャレンジコースの記録だけをまとめる（いまは遊べないコースの古い記録を数えない）
+ */
+export function bestForGrade(data, grade, titles, courseIds = null) {
   let perfectCount = 0;
   let starCount = 0;
   let title = null;
   for (const [key, r] of Object.entries(data.challengeRecords ?? {})) {
     if (!key.startsWith(`${grade}:`)) continue;
+    if (courseIds && !courseIds.includes(parseChallengeKey(key).courseId)) continue;
     perfectCount += r.perfectCount;
     starCount += r.starCount ?? 0;
     const t = titleForRecord(titles, r);

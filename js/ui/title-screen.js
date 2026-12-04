@@ -43,7 +43,7 @@ export function buildLogo() {
 
 export function renderTitleScreen(container, {
   onTraining, onHelp, onLessons, onChallenge, onRecords, onSettings, lessonsAvailable = true, warning, saveWarning = null,
-  grade = 'elementary6', onGrade, challengeBest = null, onRank = null, rankBest = [],
+  grade = 'elementary6', onGrade, challengeBest = null, onRank = null,
 }) {
   const course = TITLE_COURSES.find((c) => c.id === grade) ?? TITLE_COURSES[0];
   const menuCard = ({ action, icon, title, desc, onClick, cls = '', extra = null, disabled = false }) => h('button', {
@@ -63,11 +63,6 @@ export function renderTitleScreen(container, {
   const best = challengeBest && challengeBest.perfectCount > 0
     ? h('span', { class: 'menu-card__record', dataset: { titleBest: String(challengeBest.perfectCount) } },
       `パーフェクト累計 ${challengeBest.perfectCount}回・★${challengeBest.starCount}${challengeBest.title ? `　${challengeBest.title.icon} ${challengeBest.title.name}` : ''}`)
-    : null;
-  // 段位認定：コースごとの最高認定段位（記録がなければ「未認定」）
-  const rankLine = rankBest.length
-    ? h('span', { class: 'menu-card__record menu-card__record--rank', dataset: { titleRank: rankBest.map((r) => `${r.courseId}:${r.rankId}`).join(',') } },
-      rankBest.map((r) => `${r.short}：${r.label}`).join(' ／ '))
     : null;
   container.append(
     h('div', { class: 'title' },
@@ -105,11 +100,10 @@ export function renderTitleScreen(container, {
           onRank ? menuCard({
             action: 'rank',
             icon: '🥋',
-            title: h('span', {}, '段位認定 ', h('span', { class: 'menu-card__en' }, 'RANK CHALLENGE')),
+            title: '段位認定',
             desc: '2分間で何点取れるか挑戦！',
-            cls: `menu-card--rank${rankBest.some((r) => r.rankId === 'master') ? ' is-master' : ''}`,
+            cls: 'menu-card--rank',
             onClick: onRank,
-            extra: rankLine,
           }) : null),
         // 学習記録・あそびかた・設定（コンパクトなボタン）
         h('div', { class: 'title__sub-menu' },
