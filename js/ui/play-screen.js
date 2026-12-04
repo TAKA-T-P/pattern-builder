@@ -1316,8 +1316,10 @@ export class PlayScreen {
         labelOf: (id) => run.labelOf(id) ?? id,
       });
       this.ui.feedback = { type: 'incorrect', ...fb };
-      // 答え合わせのあとはパネルを閉じて、メッセージと入力した答えを見られるようにする
+      // 答え合わせのあとはパネルを閉じて、メッセージを見られるようにする
       if (PROBABILITY_STEPS.includes(stepType)) this.ui.countPadOpen = false;
+      // 数・確率の入力が不正解なら、入力した値を消して入れ直してもらう（約分不足のときは「約分する」を使えるように残す）
+      if (!result.isSoft && run.clearNumericInput()) this.ui.fractionField = 'numerator';
       this.render();
       if (!fb.soft) {
         this.workEl.classList.remove('is-shake');

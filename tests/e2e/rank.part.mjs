@@ -197,8 +197,9 @@ export function rankScenarios(h) {
       const s3 = await rankState(page);
       assert(s3.wrongAnswers === 1 && s3.penaltyMs === 3000 + 6000, `答えの不正解（このプレイで2回目の誤答は −6秒）: ${JSON.stringify(s3)}`);
       assert((await page.locator('[data-toast="penalty"]').last().textContent()).includes('−6秒'), '−6秒の表示');
-      assert((await page.locator('.numpad__value').textContent()) === String(wrongValue), '入力が消えた');
-      await clearInput(page);
+      // 不正解なら入力した数を消す（答え合わせは押せなくなる）
+      assert((await page.locator('.numpad__value').textContent()) !== String(wrongValue), '不正解でも入力が残っている');
+      assert(await page.locator('[data-action="rank-check"]').isDisabled(), '入力を消したのに答え合わせできる');
       await enterAnswer(page, s2.answer);
       await page.locator('[data-action="rank-check"]').click();
       await waitStep(page, 'choose-diagram');

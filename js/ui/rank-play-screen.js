@@ -769,6 +769,12 @@ export class RankPlayScreen {
     if (!res.correct) {
       sfx('incorrect');
       if (!this.untimed && res.penaltyMs) this.toast(`−${res.penaltyMs / 1000}秒`, 'penalty');
+      // 不正解なら入力した数を消して、入れ直してもらう（確率は「分数」「整数」の切り替えはそのまま、入力先は分子に戻す）
+      const prevMode = this.input?.mode;
+      this.input = this.freshInput();
+      if (prevMode && this.input.mode !== prevMode) this.input = switchFractionMode(this.input, prevMode);
+      this.fractionField = 'numerator';
+      this.renderInput();
       this.inputBox?.classList.remove('is-shake');
       void this.inputBox?.offsetWidth;
       this.inputBox?.classList.add('is-shake');

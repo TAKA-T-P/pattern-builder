@@ -368,6 +368,24 @@ export class QuestionRun {
   }
 
   /**
+   * 数・確率の入力ステップで、入力した値を消す（Ver. 0.6.4：不正解のあとに入れ直してもらう）。
+   * 確率の「分数」「整数」の切り替えはそのまま。消したら true
+   */
+  clearNumericInput() {
+    const type = this.step?.type;
+    if (type === STEP_TYPES.COUNT_OUTCOMES) {
+      if (this.answer.count === '') return false;
+      this.answer.count = '';
+      return true;
+    }
+    if (type === STEP_TYPES.CALCULATE_PROBABILITY || type === STEP_TYPES.CALCULATE_COMPLEMENT) {
+      this.answer.probability = emptyProbabilityInput(this.answer.probability?.mode === 'integer' ? 'integer' : 'fraction');
+      return true;
+    }
+    return false;
+  }
+
+  /**
    * 確定した「かぞえる」の数・確率を残す（同じ問題の中で「かぞえる」が複数あっても上書きしない）。
    * 「もとめる」ステップでは、ここに残した数を参照して表示する。
    */

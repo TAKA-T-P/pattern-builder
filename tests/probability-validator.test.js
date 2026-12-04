@@ -144,6 +144,28 @@ test('QuestionRun：最初に誤った確率を入れると初回正解になら
   assert.deepEqual(run.buildResult().stepResults.at(-1).errors, ['probability-reversed']);
 });
 
+test('QuestionRun.clearNumericInput：数・確率の入力を消す（分数／整数の切り替えは残す）', () => {
+  const run = new QuestionRun(getQuestion('prob-tree-005'));
+  advanceToProbability(run);
+  run.answer.probability = frac(8, 3);
+  assert.equal(run.clearNumericInput(), true);
+  assert.deepEqual(run.answer.probability, frac('', ''));
+  assert.equal(run.getCheckAvailability().ok, false, '消したあとは答え合わせできない');
+  run.answer.probability = int(2);
+  run.clearNumericInput();
+  assert.deepEqual(run.answer.probability, int(''));
+
+  const count = new QuestionRun(getQuestion('tree-001'));
+  while (count.step.type !== STEP_TYPES.COUNT_OUTCOMES) { solve(count); count.check(); count.nextStep(); }
+  count.answer.count = '7';
+  assert.equal(count.clearNumericInput(), true);
+  assert.equal(count.answer.count, '');
+  assert.equal(count.clearNumericInput(), false, '未入力なら何もしない');
+
+  const build = new QuestionRun(getQuestion('tree-001'));
+  assert.equal(build.clearNumericInput(), false, '数の入力でないステップでは何もしない');
+});
+
 test('QuestionRun：条件に合う場合が0通りのとき、何も選ばない状態が正解。確率0は整数で答えられる', () => {
   const run = new QuestionRun(getQuestion('prob-tree-012'));
   solve(run); run.check(); run.nextStep(); // つくる
