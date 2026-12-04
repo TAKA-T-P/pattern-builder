@@ -33,6 +33,15 @@ function groupsText(groups) {
   return groups.map((g) => `${listText(g.items.map((i) => i.full))}の${g.items.length}種類の${g.name}`).join('と、');
 }
 
+/**
+ * パターン・クエストのステージで題材（テーマ）を指定したとき（params.themeIds）に、その中から1つ選ぶ。
+ * 指定がなければ undefined（これまでどおり、すべてのテーマから選ぶ。乱数も消費しない）
+ */
+function themeFromParams(rng, params) {
+  const ids = params?.themeIds;
+  return Array.isArray(ids) && ids.length ? pick(rng, ids) : undefined;
+}
+
 /** cond: (groups, rng) => { rule, text, condition, hint1, hint2 } */
 export function menuQuestion({
   type, difficulty, rng, pools, sizes, cond, templateId, themeId,
@@ -136,8 +145,10 @@ export const menuTwoGroups = {
   category: 'menu-choice',
   grades: ['elementary6', 'junior2'],
   supports: { tree: [1, 2, 3], table: [1, 2] },
-  generate({ type, difficulty, rng, pools }) {
-    return menuQuestion({ type, difficulty, rng, pools, sizes: pick(rng, TWO[difficulty]), templateId: this.id });
+  generate({ type, difficulty, rng, pools, params }) {
+    return menuQuestion({
+      type, difficulty, rng, pools, sizes: pick(rng, TWO[difficulty]), templateId: this.id, themeId: themeFromParams(rng, params),
+    });
   },
 };
 
@@ -149,14 +160,28 @@ export const menuThreeGroups = {
   category: 'menu-choice',
   grades: ['elementary6', 'junior2'],
   supports: { tree: [2, 3] },
-  generate({ difficulty, rng, pools }) {
-    return menuQuestion({ type: 'tree', difficulty, rng, pools, sizes: pick(rng, THREE[difficulty]), templateId: this.id });
+  generate({ difficulty, rng, pools, params }) {
+    return menuQuestion({
+      type: 'tree', difficulty, rng, pools, sizes: pick(rng, THREE[difficulty]), templateId: this.id, themeId: themeFromParams(rng, params),
+    });
   },
 };
 
-function buildMenuCondition(rng, difficulty) {
-  const kind = difficulty === 3 ? pick(rng, ['chosen', 'exclude']) : 'chosen';
+function buildMenuCondition(rng, difficulty, kinds = null) {
+  // kinds（パターン・クエストのステージで条件の種類を指定するとき）：'chosen'（選ぶ）・'notChosen'（選ばない）・'exclude'（組み合わせを除く）
+  const kind = kinds?.length ? pick(rng, kinds) : (difficulty === 3 ? pick(rng, ['chosen', 'exclude']) : 'chosen');
   return (groups) => {
+    if (kind === 'notChosen') {
+      const g = pick(rng, groups);
+      const x = pick(rng, g.items);
+      return {
+        rule: { type: 'notContains', item: x.id },
+        text: `${x.full}を選ばない`,
+        condition: { operation: 'countItem', item: x.id, comparison: 'equal', value: 0 },
+        hint1: `${g.name}が${x.label}ではない選び方を探そう。`,
+        hint2: `${g.name}が${x.label}になっている選び方は、条件に合わないね。`,
+      };
+    }
     if (kind === 'chosen') {
       const g = pick(rng, groups);
       const x = pick(rng, g.items);
@@ -195,9 +220,16 @@ export const menuCondition = {
   category: 'menu-condition',
   grades: ['elementary6', 'junior2'],
   supports: { tree: [2, 3], table: [2, 3] },
-  generate({ type, difficulty, rng, pools }) {
+  generate({ type, difficulty, rng, pools, params }) {
     return menuQuestion({
-      type, difficulty, rng, pools, sizes: pick(rng, COND_SIZES[type][difficulty]), cond: buildMenuCondition(rng, difficulty), templateId: this.id,
+      type,
+      difficulty,
+      rng,
+      pools,
+      sizes: pick(rng, COND_SIZES[type][difficulty]),
+      cond: buildMenuCondition(rng, difficulty, params?.conditionKinds),
+      templateId: this.id,
+      themeId: themeFromParams(rng, params),
     });
   },
 };

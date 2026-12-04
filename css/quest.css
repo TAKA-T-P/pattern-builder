@@ -1,0 +1,416 @@
+/* =========================================================
+   第6-B段階：パターン・クエスト（PATTERN QUEST）
+   テーマ色：緑（#166534・#14532D・#DCFCE7）、スター #FBBF24、敵のHP #DC2626、ハート #EF4444、ボス #7C3AED
+   phone.css より前に読み込む（スマートフォンの調整はこのファイルの最後にまとめる）
+   ========================================================= */
+:root {
+  --quest: #166534;
+  --quest-dark: #14532D;
+  --quest-light: #DCFCE7;
+  --quest-soft: #F0FDF4;
+  --quest-star: #FBBF24;
+  --quest-enemy: #DC2626;
+  --quest-heart: #EF4444;
+  --quest-boss: #7C3AED;
+}
+
+/* ---------- タイトル：LEARNING・CHALLENGE・ADVENTURE ---------- */
+.title__main-menu--grouped { display: flex; flex-direction: column; gap: 10px; }
+.title__group { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.title__group-label {
+  margin: 0 0 -2px;
+  font: 900 0.72rem var(--font-number);
+  letter-spacing: 0.16em;
+  text-align: left;
+  color: var(--color-muted);
+}
+.title__group--learning .title__group-label { color: #1D4ED8; }
+.title__group--challenge .title__group-label { color: #B45309; }
+.title__group--adventure .title__group-label { color: var(--quest); }
+.menu-card--quest {
+  background: linear-gradient(135deg, var(--quest-dark), var(--quest) 55%, #15803D);
+  box-shadow: 0 5px 0 #0F3D21, var(--shadow);
+}
+.menu-card--quest:active { box-shadow: 0 3px 0 #0F3D21; }
+.menu-card__english { font: 800 0.72rem var(--font-number); letter-spacing: 0.14em; opacity: 0.85; }
+.menu-card__quest { display: flex; flex-direction: column; gap: 0; }
+.menu-card__quest-progress { display: flex; flex-wrap: wrap; gap: 0 10px; }
+.menu-card__stars { color: #FEF3C7; }
+@media (min-width: 1000px) and (min-height: 700px) {
+  .title__menu { width: min(1120px, 100%); }
+  .title__main-menu.title__main-menu--grouped { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; align-items: stretch; }
+  .title__main-menu--grouped .menu-card { grid-template-columns: auto 1fr; justify-items: stretch; min-height: 92px; }
+  .title__main-menu--grouped .menu-card__icon { width: 44px; height: 44px; font-size: 1.5rem; }
+  .title__group--adventure .menu-card--quest { flex: 1 1 auto; grid-template-columns: 1fr; align-content: center; }
+  .title__group--adventure .menu-card--quest .menu-card__icon { width: 56px; height: 56px; font-size: 2rem; }
+}
+
+/* ---------- 共通（画面の枠・見出し・スター・バッジ） ---------- */
+.quest { display: flex; flex-direction: column; min-height: 100dvh; background: linear-gradient(180deg, var(--quest-soft), #fff 60%); }
+.quest-topbar {
+  position: sticky; top: 0; z-index: 5;
+  display: flex; align-items: center; gap: 8px;
+  padding: calc(8px + var(--safe-top)) calc(12px + var(--safe-right)) 8px calc(12px + var(--safe-left));
+  background: linear-gradient(135deg, var(--quest-dark), var(--quest));
+  color: #fff;
+}
+.quest-topbar .btn--ghost { color: #fff; }
+.quest-topbar__back { white-space: nowrap; flex: none; }
+.quest-topbar__title { display: flex; flex-direction: column; min-width: 0; flex: 1 1 auto; }
+.quest-topbar__name { margin: 0; font-size: 1.15rem; font-weight: 900; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.quest-topbar__name:focus { outline: none; }
+.quest-topbar__english { font: 800 0.68rem var(--font-number); letter-spacing: 0.16em; opacity: 0.85; }
+.quest-topbar__stars { font-weight: 900; white-space: nowrap; color: #FEF3C7; }
+.quest-topbar__sound { color: #fff; }
+
+.quest-stars { display: inline-flex; gap: 1px; line-height: 1; }
+.quest-star { color: #CBD5E1; }
+.quest-star.is-on { color: var(--quest-star); text-shadow: 0 1px 0 #B45309; }
+.quest-stars--sm { font-size: 1rem; }
+.quest-stars--md { font-size: 1.4rem; }
+.quest-stars--lg { font-size: clamp(2.4rem, 8vw, 3.4rem); gap: 6px; }
+.quest-stars--lg .quest-star.is-on { animation: quest-star-pop 0.5s ease-out both; }
+.quest-stars--lg .quest-star:nth-child(2) { animation-delay: 0.18s; }
+.quest-stars--lg .quest-star:nth-child(3) { animation-delay: 0.36s; }
+
+.quest-badge { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 0.72rem; font-weight: 900; white-space: nowrap; background: #E2E8F0; color: #334155; }
+.quest-badge--open { background: var(--quest-light); color: var(--quest-dark); }
+.quest-badge--in-progress { background: #FEF3C7; color: #92400E; }
+.quest-badge--cleared { background: var(--quest); color: #fff; }
+.quest-badge--complete { background: linear-gradient(135deg, #F59E0B, #FBBF24); color: #78350F; }
+.quest-badge--locked { background: #E2E8F0; color: #475569; }
+.quest-badge--coming-soon { background: repeating-linear-gradient(135deg, #F1F5F9 0 6px, #E2E8F0 6px 12px); color: #64748B; }
+.quest-enemy-icon { display: inline-grid; place-items: center; line-height: 1; }
+img.quest-enemy-icon { width: 1em; height: 1em; object-fit: contain; }
+
+/* ---------- ワールド選択 ---------- */
+.quest-summary {
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 16px;
+  margin: 12px auto 4px; padding: 8px 14px; max-width: 960px;
+  border-radius: var(--radius-lg); background: #fff; border: 2px solid var(--quest-light);
+}
+.quest-summary__item { display: flex; flex-direction: column; align-items: center; font-weight: 900; color: var(--quest-dark); }
+.quest-summary__label { font-size: 0.7rem; font-weight: 700; color: var(--color-muted); }
+.quest-world-list {
+  list-style: none; margin: 0 auto; padding: 10px calc(12px + var(--safe-right)) calc(16px + var(--safe-bottom)) calc(12px + var(--safe-left));
+  display: grid; grid-template-columns: 1fr; gap: 10px; width: min(1100px, 100%);
+}
+.quest-world {
+  display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px;
+  width: 100%; min-height: 76px; padding: 10px 14px; text-align: left;
+  border-radius: var(--radius-lg); border: 2px solid var(--quest-light); background: #fff; color: var(--color-heading);
+  font: inherit;
+}
+button.quest-world { cursor: pointer; box-shadow: 0 4px 0 var(--quest-light); }
+button.quest-world:hover { border-color: #86EFAC; }
+button.quest-world:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--quest-light); }
+button.quest-world:focus-visible { outline: 3px solid var(--quest); outline-offset: 2px; }
+.quest-world.is-in-progress, .quest-world.is-open { border-color: #4ADE80; }
+.quest-world.is-cleared { border-color: var(--quest); background: var(--quest-soft); }
+.quest-world.is-complete { border-color: #F59E0B; background: linear-gradient(135deg, #FFFBEB, #fff); }
+.quest-world.is-locked { background: #F8FAFC; color: #64748B; border-style: dashed; }
+.quest-world.is-coming-soon { background: #F1F5F9; color: #94A3B8; border-color: #E2E8F0; }
+.quest-world.is-locked .quest-world__icon, .quest-world.is-coming-soon .quest-world__icon { filter: grayscale(1); opacity: 0.55; }
+.quest-world__icon { font-size: 2.2rem; line-height: 1; }
+.quest-world__body { display: flex; flex-direction: column; min-width: 0; }
+.quest-world__code { font: 900 0.72rem var(--font-number); letter-spacing: 0.12em; color: var(--quest); }
+.quest-world.is-coming-soon .quest-world__code, .quest-world.is-locked .quest-world__code { color: inherit; }
+.quest-world__name { font-size: 1.1rem; font-weight: 900; }
+.quest-world__desc, .quest-world__cond { font-size: 0.8rem; color: var(--color-muted); }
+.quest-world__side { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.quest-world__stars { font-weight: 900; color: var(--quest-dark); white-space: nowrap; }
+@media (min-width: 700px) {
+  .quest-world-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* ---------- ステージ選択（道のりのように並べる） ---------- */
+.quest-world-banner {
+  margin: 12px auto 0; padding: 8px 14px; max-width: 760px; width: calc(100% - 24px);
+  border-radius: var(--radius); background: #fff; border: 2px solid var(--quest-light); color: var(--quest-dark); font-weight: 700; text-align: center;
+}
+.quest-world-banner.is-cleared { background: var(--quest); color: #fff; border-color: var(--quest-dark); }
+.quest-world-banner.is-complete { background: linear-gradient(135deg, #F59E0B, #FBBF24); color: #78350F; border-color: #D97706; }
+.quest-path {
+  list-style: none; position: relative; margin: 0 auto; padding: 14px calc(12px + var(--safe-right)) calc(20px + var(--safe-bottom)) calc(12px + var(--safe-left));
+  display: flex; flex-direction: column; gap: 14px; width: min(760px, 100%);
+}
+/* 道（ステージをつなぐ点線） */
+.quest-path::before {
+  content: ''; position: absolute; top: 30px; bottom: 40px; left: calc(50% - 2px); width: 4px;
+  background: repeating-linear-gradient(180deg, #86EFAC 0 10px, transparent 10px 18px);
+  z-index: 0;
+}
+.quest-path__item { position: relative; z-index: 1; display: flex; }
+.quest-path__item:nth-child(odd) { justify-content: flex-start; }
+.quest-path__item:nth-child(even) { justify-content: flex-end; }
+.quest-path__item.is-boss { justify-content: center; }
+.quest-stage {
+  display: grid; grid-template-columns: auto auto 1fr auto; align-items: center; gap: 10px;
+  width: min(440px, 88%); min-height: 72px; padding: 10px 12px; text-align: left;
+  border-radius: var(--radius-lg); border: 2px solid #86EFAC; background: #fff; color: var(--color-heading); font: inherit;
+}
+button.quest-stage { cursor: pointer; box-shadow: 0 4px 0 #BBF7D0; }
+button.quest-stage:active { transform: translateY(2px); box-shadow: 0 2px 0 #BBF7D0; }
+button.quest-stage:focus-visible { outline: 3px solid var(--quest); outline-offset: 2px; }
+.quest-stage.is-open { border-color: var(--quest); box-shadow: 0 4px 0 var(--quest), 0 0 0 4px rgba(22, 101, 52, 0.12); }
+.quest-stage.is-cleared { background: var(--quest-soft); }
+.quest-stage.is-perfect { background: linear-gradient(135deg, #FFFBEB, #fff); border-color: #F59E0B; box-shadow: 0 4px 0 #FCD34D; }
+.quest-stage.is-locked, .quest-stage.is-coming-soon { background: #F8FAFC; color: #64748B; border-style: dashed; border-color: #CBD5E1; }
+.quest-stage--boss { width: min(520px, 100%); min-height: 96px; border-width: 3px; border-color: var(--quest-boss); background: linear-gradient(135deg, #F5F3FF, #fff); }
+button.quest-stage--boss { box-shadow: 0 5px 0 #C4B5FD; }
+.quest-stage--boss.is-locked { border-color: #C4B5FD; }
+.quest-stage__code { font: 900 0.72rem var(--font-number); letter-spacing: 0.08em; color: var(--quest); writing-mode: horizontal-tb; white-space: nowrap; }
+.quest-stage--boss .quest-stage__code { color: var(--quest-boss); }
+.quest-stage__enemy .quest-enemy-icon { font-size: 2.2rem; }
+.quest-stage--boss .quest-stage__enemy .quest-enemy-icon { font-size: 3rem; }
+.quest-stage.is-locked .quest-stage__enemy, .quest-stage.is-coming-soon .quest-stage__enemy { opacity: 0.6; }
+.quest-stage__body { display: flex; flex-direction: column; min-width: 0; }
+.quest-stage__name { font-weight: 900; font-size: 1.05rem; }
+.quest-stage__mission { font-size: 0.8rem; font-weight: 700; color: var(--quest-dark); }
+.quest-stage--boss .quest-stage__mission { color: #5B21B6; }
+.quest-stage__meta, .quest-stage__cond { font-size: 0.75rem; color: var(--color-muted); }
+.quest-stage__side { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+
+/* ---------- ステージ情報（バトル前） ---------- */
+.modal--quest-info .modal__title { color: var(--quest-dark); }
+.quest-info { display: flex; flex-direction: column; gap: 10px; }
+.quest-info__enemy { display: flex; align-items: center; gap: 12px; padding: 10px; border-radius: var(--radius); background: var(--quest-soft); }
+.quest-info.is-boss .quest-info__enemy { background: #F5F3FF; }
+.quest-info__icon { font-size: 3.2rem; }
+.quest-info__where { margin: 0; font: 900 0.75rem var(--font-number); letter-spacing: 0.08em; color: var(--quest); }
+.quest-info.is-boss .quest-info__where { color: var(--quest-boss); }
+.quest-info__enemy-name { margin: 0; font-size: 1.2rem; font-weight: 900; }
+.quest-info__enemy-desc { margin: 0; font-size: 0.85rem; color: var(--color-muted); }
+.quest-info__list { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0; }
+.quest-info__list dt { font-weight: 800; color: var(--quest-dark); white-space: nowrap; }
+.quest-info__list dd { margin: 0; }
+.quest-info__sub { font-size: 0.8rem; color: var(--color-muted); }
+.quest-info__notes { margin: 0; padding-left: 1.2em; font-size: 0.82rem; color: var(--color-muted); }
+
+/* ---------- 敵の出現 ---------- */
+.quest-intro {
+  align-items: center; justify-content: center; gap: 8px; text-align: center; cursor: pointer;
+  background: radial-gradient(circle at 50% 45%, #fff 0, var(--quest-light) 45%, #86EFAC 100%);
+}
+.quest-intro.is-boss { background: radial-gradient(circle at 50% 45%, #fff 0, #EDE9FE 45%, #A78BFA 100%); }
+.quest-intro:focus { outline: none; }
+.quest-intro__where { margin: 0; font-weight: 800; color: var(--quest-dark); }
+.quest-intro__boss { margin: 0; font: 900 clamp(1.4rem, 6vw, 2.2rem) var(--font-number); letter-spacing: 0.12em; color: var(--quest-boss); animation: quest-flash 0.5s ease-in-out 2; }
+.quest-intro__enemy { font-size: clamp(5rem, 24vmin, 9rem); animation: quest-appear 0.6s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+.quest-intro.is-boss .quest-intro__enemy { font-size: clamp(6rem, 30vmin, 11rem); animation-duration: 0.9s; }
+.quest-intro__text { margin: 0; font-size: clamp(1.2rem, 5vw, 1.8rem); font-weight: 900; color: var(--color-heading); animation: quest-fade-up 0.4s 0.3s both; }
+.quest-intro__mission { margin: 0; padding: 4px 14px; border-radius: 999px; background: var(--quest); color: #fff; font-weight: 800; animation: quest-fade-up 0.4s 0.45s both; }
+.quest-intro.is-boss .quest-intro__mission { background: var(--quest-boss); }
+
+/* ---------- バトルの見出し（PlayScreen・ジャッジの画面） ---------- */
+.quest-hud {
+  position: relative;
+  display: flex; align-items: center; gap: 8px; flex-wrap: nowrap;
+  background: linear-gradient(135deg, var(--quest-dark), var(--quest));
+  color: #fff;
+}
+.quest-hud.is-boss { background: linear-gradient(135deg, #3B0764, var(--quest-boss)); }
+.quest-hud.is-practice { background: #475569; }
+.quest-hud .btn--ghost { color: #fff; }
+.quest-hud__where { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
+.quest-hud__code { font: 900 0.72rem var(--font-number); letter-spacing: 0.08em; opacity: 0.85; }
+.quest-hud__mission { font-size: 0.85rem; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.quest-hud__player { position: relative; display: flex; align-items: center; }
+.quest-hud__hearts { display: inline-flex; gap: 1px; font-size: 1.05rem; line-height: 1; }
+.quest-heart:not(.is-on) { opacity: 0.55; }
+.quest-hud__enemy { position: relative; display: flex; align-items: center; gap: 6px; margin-left: auto; min-width: 0; padding: 2px 8px; border-radius: 999px; background: rgba(255, 255, 255, 0.14); }
+.quest-hud__enemy-icon { font-size: 1.6rem; }
+.quest-hud__enemy-name { font-size: 0.8rem; font-weight: 800; white-space: nowrap; }
+.quest-hud__enemy-hp { display: flex; align-items: center; gap: 4px; }
+.quest-hpbar { position: relative; display: block; width: 72px; height: 10px; border-radius: 999px; background: rgba(255, 255, 255, 0.35); overflow: hidden; }
+.quest-hpbar__fill { position: absolute; inset: 0 auto 0 0; background: var(--quest-enemy); border-radius: 999px; transition: width 0.45s ease-out; }
+.quest-hud__hp-text { font: 800 0.75rem var(--font-number); white-space: nowrap; }
+.quest-hud__count { font-size: 0.85rem; white-space: nowrap; }
+.quest-hud__dev, .quest-practice-badge { padding: 1px 6px; border-radius: 6px; background: #F59E0B; color: #111827; font-size: 0.7rem; font-weight: 900; }
+.quest-hud__practice { font-weight: 800; }
+.quest-hud .play-header__sound, .quest-hud .play-header__help { color: #fff; }
+.quest-hud__toast { position: absolute; left: 50%; top: calc(100% + 6px); transform: translateX(-50%); z-index: 20; pointer-events: none; }
+.quest-toast {
+  padding: 6px 16px; border-radius: 999px; font-weight: 900; white-space: nowrap;
+  background: #fff; color: var(--quest-dark); box-shadow: var(--shadow); animation: quest-fade-up 0.3s both;
+}
+.quest-toast--warn { background: #FEF2F2; color: #B91C1C; border: 2px solid var(--quest-heart); }
+/* 攻撃・ダメージの演出 */
+.quest-pop { position: absolute; left: 50%; top: -4px; transform: translateX(-50%); font: 900 1rem var(--font-number); pointer-events: none; animation: quest-pop-up 0.9s ease-out forwards; white-space: nowrap; }
+.quest-pop--hit, .quest-pop--defeat { color: #FEF3C7; text-shadow: 0 1px 0 #B45309; }
+.quest-pop--damage { color: #FECACA; text-shadow: 0 1px 0 #7F1D1D; }
+.quest-hud__enemy.is-hit .quest-hud__enemy-icon { animation: quest-shake 0.4s ease-in-out; }
+.quest-hud__enemy.is-defeat .quest-hud__enemy-icon { animation: quest-defeat 0.9s ease-in forwards; }
+.quest-hud__player.is-damage .quest-hud__hearts { animation: quest-shake 0.4s ease-in-out; }
+.play--quest .play-work.is-shake { animation-duration: 0.3s; }
+
+/* ジャッジの画面（段位認定の3択の見た目を使う） */
+.quest-judge .rank-q { border-color: #BBF7D0; }
+.quest-judge .rank-q__step-no { background: var(--quest); }
+.quest-judge .rank-q__step-name, .quest-judge .rank-q__lead { color: var(--quest-dark); }
+.quest-judge .rank-option__select { background: var(--quest); border-color: var(--quest-dark); }
+.quest-judge .rank-solve__check, .quest-judge .rank-solve__input .numpad__confirm { background: var(--quest); border-color: var(--quest-dark); }
+.quest-judge .rank-solve__figure, .quest-judge .rank-solve__input { border-color: #BBF7D0; }
+.quest-judge__notice { margin: 4px 0 0; padding: 4px 10px; border-radius: 6px; background: #FEF2F2; color: #B91C1C; font-weight: 700; font-size: 0.9rem; }
+.quest-judge__hints { margin-top: 4px; }
+.quest-judge__hints ul { margin: 0; padding-left: 1.2em; }
+.quest-judge__done { margin: 0; font-size: 1.4rem; font-weight: 900; color: var(--quest); }
+.quest-judge__footer {
+  position: sticky; bottom: 0; z-index: 4;
+  display: flex; justify-content: flex-end; gap: 8px;
+  padding: 8px calc(12px + var(--safe-right)) calc(8px + var(--safe-bottom)) calc(12px + var(--safe-left));
+  background: rgba(255, 255, 255, 0.94); border-top: 1px solid var(--color-border);
+}
+.quest-judge__footer .btn { min-height: 48px; }
+.quest-judge__footer .btn--tool { min-width: 96px; }
+
+/* ---------- 結果 ---------- */
+.quest-result { align-items: stretch; }
+.quest-result__head {
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px;
+  padding: calc(14px + var(--safe-top)) 16px 12px; text-align: center;
+  background: linear-gradient(135deg, var(--quest-dark), var(--quest)); color: #fff;
+}
+.quest-result.is-boss .quest-result__head { background: linear-gradient(135deg, #3B0764, var(--quest-boss)); }
+.quest-result.is-fail .quest-result__head { background: linear-gradient(135deg, #334155, #64748B); }
+.quest-result__where { margin: 0; font-size: 0.8rem; font-weight: 700; opacity: 0.9; }
+.quest-result__title { margin: 0; font: 900 clamp(1.8rem, 7vw, 2.8rem) var(--font-number); letter-spacing: 0.06em; color: #fff; animation: quest-appear 0.5s both; }
+.quest-result__title:focus { outline: none; }
+.quest-result__sound { position: absolute; right: calc(8px + var(--safe-right)); top: calc(8px + var(--safe-top)); color: #fff; }
+.quest-result__body { display: grid; grid-template-columns: 1fr; gap: 14px; width: min(980px, 100%); margin: 0 auto; padding: 14px calc(14px + var(--safe-right)) 8px calc(14px + var(--safe-left)); }
+.quest-result__main { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
+.quest-result__enemy { font-size: clamp(3.4rem, 14vmin, 5.5rem); }
+.quest-result__enemy.is-defeated { animation: quest-defeated 0.8s ease-out both; }
+.quest-result__lead { margin: 0; font-size: 1.15rem; font-weight: 900; color: var(--color-heading); }
+.quest-result__lead p { margin: 0; }
+.quest-result__note { margin: 0; padding: 4px 14px; border-radius: 999px; font-weight: 900; background: var(--quest-light); color: var(--quest-dark); animation: quest-fade-up 0.4s 0.5s both; }
+.quest-result__note.is-first { background: var(--quest); color: #fff; letter-spacing: 0.06em; }
+.quest-result__note.is-best { background: #FEF3C7; color: #92400E; }
+.quest-result__note.is-world { background: linear-gradient(135deg, var(--quest-dark), var(--quest)); color: #fff; font-size: 1.1rem; }
+.quest-result__note.is-complete { background: linear-gradient(135deg, #F59E0B, #FBBF24); color: #78350F; font-size: 1.1rem; }
+.quest-result__note.is-defeat { background: #FEE2E2; color: #991B1B; }
+.quest-result__tip { margin: 0; font-size: 0.85rem; color: var(--color-muted); }
+.quest-result__side { display: flex; flex-direction: column; gap: 10px; }
+.quest-result__stats { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; margin: 0; padding: 10px 14px; border-radius: var(--radius-lg); background: #fff; border: 2px solid var(--quest-light); }
+.quest-result__stats dt { font-weight: 700; color: var(--color-muted); }
+.quest-result__stats dd { margin: 0; font-weight: 900; color: var(--color-heading); }
+.quest-result__marks { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.quest-mark { display: flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 999px; background: #fff; border: 2px solid #E2E8F0; font-weight: 800; }
+.quest-mark.is-first-try { border-color: var(--quest); color: var(--quest-dark); }
+.quest-mark.is-retry-correct { border-color: #F59E0B; color: #92400E; }
+.quest-mark.is-incomplete { border-color: var(--quest-heart); color: #B91C1C; }
+.quest-mark__no { font-size: 0.75rem; }
+.quest-mark__sym { font-size: 1.05rem; }
+.quest-result__dev { margin: 0; padding: 4px 10px; border-radius: 6px; background: #FEF3C7; color: #92400E; font-size: 0.85rem; }
+.quest-result__actions {
+  display: grid; grid-template-columns: 1fr; gap: 8px; width: min(980px, 100%); margin: 0 auto;
+  padding: 8px calc(14px + var(--safe-right)) calc(16px + var(--safe-bottom)) calc(14px + var(--safe-left));
+}
+.quest-result__btn { min-height: 48px; }
+.quest-result .btn--primary { background: var(--quest); border-color: var(--quest-dark); }
+@media (min-width: 760px) {
+  .quest-result__body { grid-template-columns: 1.1fr 1fr; align-items: start; }
+  .quest-result__actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .quest-result__actions > .btn--primary { grid-column: 1 / -1; }
+}
+
+/* ---------- ふりかえり ---------- */
+.quest-review__lead { margin: 0 0 8px; font-size: 0.85rem; color: var(--color-muted); }
+.quest-review { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.quest-review__item { padding: 10px 12px; border-radius: var(--radius); border: 2px solid #E2E8F0; background: #fff; }
+.quest-review__item.is-first-try { border-color: #BBF7D0; }
+.quest-review__item.is-retry-correct { border-color: #FDE68A; }
+.quest-review__item.is-incomplete { border-color: #FECACA; }
+.quest-review__head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 0.85rem; }
+.quest-review__mark { font-size: 1.2rem; font-weight: 900; }
+.quest-review__no { font-weight: 900; }
+.quest-review__mission { font-weight: 800; color: var(--quest-dark); }
+.quest-review__status { color: var(--color-muted); }
+.quest-review__wrong { color: #B91C1C; font-weight: 800; }
+.quest-review__q { margin: 6px 0; font-size: 0.92rem; }
+.quest-review__actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.quest-review__lessons { margin-top: 12px; padding: 10px 12px; border-radius: var(--radius); background: #EFF6FF; }
+.quest-review__lessons h3 { margin: 0 0 6px; font-size: 0.95rem; }
+.quest-review__lesson-list { display: flex; flex-wrap: wrap; gap: 6px; }
+.quest-review__judge { display: flex; flex-direction: column; gap: 8px; }
+
+/* ---------- アニメーション ---------- */
+@keyframes quest-appear { from { opacity: 0; transform: scale(0.4); } to { opacity: 1; transform: scale(1); } }
+@keyframes quest-fade-up { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes quest-flash { 50% { opacity: 0.3; } }
+@keyframes quest-star-pop { 0% { opacity: 0; transform: scale(0.2) rotate(-30deg); } 70% { transform: scale(1.25); } 100% { opacity: 1; transform: none; } }
+@keyframes quest-shake { 20% { transform: translateX(-4px); } 40% { transform: translateX(4px); } 60% { transform: translateX(-3px); } 80% { transform: translateX(3px); } }
+@keyframes quest-defeat { 30% { transform: scale(1.2); } 100% { transform: scale(0.3) rotate(40deg); opacity: 0.2; } }
+@keyframes quest-defeated { from { transform: rotate(-20deg) scale(0.8); filter: grayscale(1); } to { transform: none; filter: none; } }
+@keyframes quest-pop-up { from { opacity: 1; transform: translate(-50%, 0); } to { opacity: 0; transform: translate(-50%, -26px); } }
+@media (prefers-reduced-motion: reduce) {
+  .quest-intro__enemy, .quest-intro__text, .quest-intro__mission, .quest-intro__boss,
+  .quest-stars--lg .quest-star.is-on, .quest-result__title, .quest-result__note, .quest-result__enemy.is-defeated,
+  .quest-hud__enemy.is-hit .quest-hud__enemy-icon, .quest-hud__enemy.is-defeat .quest-hud__enemy-icon,
+  .quest-hud__player.is-damage .quest-hud__hearts, .quest-pop, .quest-toast { animation: none; }
+  .quest-hpbar__fill { transition: none; }
+}
+
+/* ---------- スマートフォン ---------- */
+@media (orientation: portrait) and (max-width: 599px) {
+  .title__main-menu--grouped { gap: 6px; }
+  .title__main-menu--grouped .menu-card { min-height: 60px; padding: 8px 12px; gap: 10px; }
+  .title__main-menu--grouped .menu-card__icon { width: 38px; height: 38px; font-size: 1.3rem; }
+  .title__main-menu--grouped .menu-card__desc { font-size: 0.78rem; }
+  .quest-hud { gap: 6px; padding-left: calc(6px + var(--safe-left)); padding-right: calc(6px + var(--safe-right)); flex-wrap: wrap; row-gap: 2px; }
+  .quest-hud__enemy-name, .quest-hud .play-header__help { display: none; }
+  .quest-hud__where { flex: 1 1 auto; }
+  .quest-hud__enemy { margin-left: 0; }
+  .quest-hpbar { width: 52px; }
+  .quest-hud__mission { max-width: 9em; }
+  .quest-stage { grid-template-columns: auto 1fr auto; width: 100%; }
+  .quest-stage__code { grid-column: 1 / -1; }
+  .quest-path::before { display: none; }
+  .quest-path__item, .quest-path__item:nth-child(even) { justify-content: stretch; }
+  .quest-world { grid-template-columns: auto 1fr; }
+  .quest-world__side { grid-column: 1 / -1; flex-direction: row; justify-content: space-between; align-items: center; }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .title__main-menu--grouped { gap: 4px; }
+  .title__group { gap: 4px; }
+  .title__group-label { font-size: 0.62rem; }
+  .title__main-menu--grouped .menu-card { min-height: 46px; padding: 4px 10px; gap: 8px; }
+  .title__main-menu--grouped .menu-card__icon { width: 30px; height: 30px; font-size: 1.05rem; }
+  .title__main-menu--grouped .menu-card__title { font-size: 1rem; }
+  .title__main-menu--grouped .menu-card__desc { display: none; }
+  .title__main-menu--grouped .menu-card__english { display: none; }
+  /* メニューが画面の上から始まるので、右上のミュートのボタンと学習コースのボタンが重ならないようにする */
+  .title__courses { margin-right: 48px; }
+  .quest-topbar { padding-top: calc(4px + var(--safe-top)); padding-bottom: 4px; }
+  .quest-hud { gap: 6px; min-height: 0; }
+  .quest-hud__enemy-name { display: none; }
+  .quest-hpbar { width: 56px; }
+  .quest-hud__mission { max-width: 8em; }
+  .quest-intro__enemy { font-size: 26vmin; }
+  .quest-result__head { padding-top: calc(6px + var(--safe-top)); padding-bottom: 6px; }
+  .quest-result__body { grid-template-columns: 1fr 1fr; padding-top: 8px; }
+  .quest-result__actions { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .quest-result__actions > .btn--primary { grid-column: auto; }
+  .quest-result__enemy { font-size: 3rem; }
+  .quest-stars--lg { font-size: 2.2rem; }
+  .quest-path { gap: 8px; }
+  .quest-stage { min-height: 56px; padding: 6px 10px; }
+  .quest-stage--boss { min-height: 70px; }
+  .quest-judge__footer { padding-top: 4px; padding-bottom: calc(4px + var(--safe-bottom)); }
+  .quest-judge__footer .btn { min-height: 40px; }
+}
+@media (max-width: 359px) {
+  .quest-hud__count { display: none; }
+  .quest-hud__mission { max-width: 6.5em; }
+}
+
+/* ---------- 学習記録：クエスト ---------- */
+.rec-quest__stages, .rec-quest__enemies { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.rec-quest__stages li, .rec-quest__enemies li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 4px 8px; border-radius: 8px; background: var(--quest-soft); }
+.rec-quest__code { font: 900 0.72rem var(--font-number); color: var(--quest); min-width: 5.5em; }
+.rec-quest__name { font-weight: 800; flex: 1 1 auto; }
+.rec-quest__stars { color: #D97706; letter-spacing: 1px; }
+.rec-quest__count { font-size: 0.8rem; color: var(--color-muted); }
+.rec-quest__enemies li.is-unknown { background: #F1F5F9; color: #94A3B8; }
+.rec-quest__enemy-icon { font-size: 1.4rem; }
+.rec-history__item.is-quest { border-left-color: var(--quest); }

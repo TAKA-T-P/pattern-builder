@@ -63,6 +63,12 @@ export class PlayScreen {
   /**
    * @param {HTMLElement} root
    * @param {object} opts { run, session, screens, onQuit, onQuestionComplete, onNext, isLastQuestion, devMode, headerExtra }
+   *   パターン・クエスト（第6-B段階）で使う差し込み口：
+   *   buildHeader({ restoreEl, play }) … 見出しを置き換える（バトルの見出し）
+   *   noReveal … 「正解を見る」を使わない（案内も出さない）／ hideExplain … 解いている間は「解説を見る」を出さない
+   *   memo … 「かぞえる」「もとめる」で図をタップしてメモできる（答え合わせには使わない）
+   *   checkSound(result, play) … 答え合わせの音を差し替える（true を返したら通常の音は鳴らさない）
+   *   extraClass … .play に付けるクラス
    */
   constructor(root, opts) {
     this.root = root;
@@ -116,11 +122,12 @@ export class PlayScreen {
     this.controlsEl = h('div', { class: 'play-controls' });
     this.actionsEl = h('div', { class: 'play-actions' });
 
-    this.playEl = h('div', { class: `play${this.lesson ? ' play--lesson' : ''}${this.opts.devMode ? ' play--dev' : ''}` });
+    this.playEl = h('div', { class: `play${this.lesson ? ' play--lesson' : ''}${this.opts.devMode ? ' play--dev' : ''}${this.opts.extraClass ? ` ${this.opts.extraClass}` : ''}` });
     this.root.append(this.playEl);
     this.restoreEl = h('div', { class: 'play-header__restore' });
     // レッスンでは、見出し（レッスン名・ページ番号・進捗）をレッスン側で作る
-    const header = this.lesson?.buildHeader?.({ restoreEl: this.restoreEl }) ?? h('header', { class: 'play-header' },
+    const header = this.opts.buildHeader?.({ restoreEl: this.restoreEl, play: this })
+      ?? this.lesson?.buildHeader?.({ restoreEl: this.restoreEl }) ?? h('header', { class: 'play-header' },
         h('button', {
           type: 'button', class: 'btn btn--ghost btn--icon play-header__back', 'aria-label': 'タイトルへ戻る', dataset: { action: 'quit' }, onClick: () => this.opts.onQuit(),
         }, '‹ もどる'),
@@ -186,8 +193,15 @@ export class PlayScreen {
 
   get stepType() { return this.run.step.type; }
 
+  /** メモ（クエストのアンサーミッション）：数・確率を入力するステップで、図の結果・マスに印を付けられる */
+  isMemoStep() {
+    return Boolean(this.opts.memo) && this.run.isEditable
+      && (this.stepType === STEP_TYPES.COUNT_OUTCOMES || PROBABILITY_STEPS.includes(this.stepType));
+  }
+
   treeMode() {
     if (!this.run.isEditable) return 'readonly';
+    if (this.isMemoStep()) return 'select';
     if (this.stepType === STEP_TYPES.BUILD_TREE) {
       return this.question.treeConfig.editMode === 'fill-blank' ? 'fill' : 'free';
     }
@@ -197,6 +211,7 @@ export class PlayScreen {
 
   tableMode() {
     if (!this.run.isEditable) return 'readonly';
+    if (this.isMemoStep()) return 'select';
     if (this.stepType === STEP_TYPES.FILL_TABLE) return 'fill';
     if (SELECT_STEPS.includes(this.stepType)) return 'select';
     return 'readonly';
@@ -252,6 +267,7 @@ export class PlayScreen {
       } else if (SELECT_STEPS.includes(type)) {
         lines.push('マスをタップすると選択、もう一度タップで解除。');
       }
+      if (this.isMemoStep()) lines.push('図をタップすると、メモの印を付けられるよ（答え合わせには使わないよ）。');
     }
     clearElement(this.instructionEl);
     this.instructionEl.hidden = this.ui.instructionHidden;
@@ -489,8 +505,8 @@ export class PlayScreen {
           h('button', { type: 'button', class: 'btn btn--hint', dataset: { action: 'reveal' }, onClick: () => this.onReveal() }, '正解を見る')) : null);
     }
     const complete = this.run.isComplete;
-    const explainButton = () => h('div', { class: 'feedback__actions feedback__actions--solo' },
-      h('button', { type: 'button', class: 'btn btn--secondary', dataset: { action: 'explain' }, onClick: () => openExplanation(this.opts.screens, this.question) }, '📖 解説を見る'));
+    const explainButton = () => (this.opts.hideExplain ? null : h('div', { class: 'feedback__actions feedback__actions--solo' },
+      h('button', { type: 'button', class: 'btn btn--secondary', dataset: { action: 'explain' }, onClick: () => openExplanation(this.opts.screens, this.question) }, '📖 解説を見る')));
     if (fb.type === 'correct') {
       // 正解はポップアップ（COMPLETE!）で知らせるので、右側にはメッセージを出さない。
       // 読み上げ用の文だけを残し、最後のステップのときは「解説を見る」ボタンだけを表示する
@@ -1285,7 +1301,7 @@ export class PlayScreen {
     const stepType = this.stepType;
     const result = run.check();
     if (!result) return;
-    this.playCheckSound(result);
+    if (!this.opts.checkSound?.(result, this)) this.playCheckSound(result);
     this.lesson?.onCheck?.(result, this);
     this.opts.challenge?.onCheck?.(result, this);
     if (result.isCorrect) {
@@ -1308,6 +1324,7 @@ export class PlayScreen {
         stepType,
         stepDef: run.step.def,
         result,
+        noReveal: Boolean(this.opts.noReveal),
         softCount: run.step.softErrors.length,
         incorrectCount: run.step.incorrectCount,
         question: this.question,

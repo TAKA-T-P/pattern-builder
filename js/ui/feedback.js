@@ -75,7 +75,7 @@ export function buildIncorrectFeedback(p) {
       title: 'あと少し！',
       lines: ['確率の値は合っているよ！ これ以上約分できない分数にしよう。', REDUCE_TIPS[n % REDUCE_TIPS.length]],
       focus: {},
-      canReveal: p.incorrectCount >= REVEAL_AFTER_INCORRECT,
+      canReveal: !p.noReveal && p.incorrectCount >= REVEAL_AFTER_INCORRECT,
       soft: true,
     };
   }
@@ -93,7 +93,8 @@ export function buildIncorrectFeedback(p) {
     case STEP_TYPES.CHOOSE_COMPLEMENT: content = complementChoiceFeedback(p, level); break;
     default: content = { lines: ['もう一度確認しよう。'], focus: {} };
   }
-  const canReveal = p.incorrectCount >= REVEAL_AFTER_INCORRECT;
+  // noReveal：「正解を見る」を使えないモード（パターン・クエスト）では、案内も出さない
+  const canReveal = !p.noReveal && p.incorrectCount >= REVEAL_AFTER_INCORRECT;
   const lines = [...content.lines];
   if (canReveal) {
     const target = ANSWER_STEPS.includes(p.stepType) ? '正しい答え'

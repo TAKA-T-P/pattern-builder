@@ -107,6 +107,45 @@ export const SOUNDS = Object.freeze({
       ...sparkle(0.8, [C7, G6, C7, G6], 0.08, 0.12),
     ],
   },
+
+  // ---------------------------------------------------------------- パターン・クエスト（Ver. 0.7.0）
+  // バトルの音も、柔らかい波形・短い音にする（BGM は使わない）。ダメージの音は怖くしすぎない
+  questStart: { gain: 0.55, priority: 3, level: 3, label: 'バトル開始', tones: [tri(0, 0.07, G5), tri(0.08, 0.07, C6), tri(0.16, 0.18, E6)] },
+  enemyAppear: { gain: 0.45, priority: 3, level: 2, label: 'モンスター出現', tones: [tone(0, 0.12, 330, { f2: 440 }), tri(0.13, 0.16, 523.25)] },
+  bossAppear: {
+    gain: 0.60, priority: 2, level: 3, label: 'ボス出現',
+    tones: [tri(0, 0.16, 262, { f2: 294 }), tri(0.18, 0.16, 330, { f2: 349 }), tri(0.36, 0.34, 392), tone(0.36, 0.34, 262, { g: 0.45 })],
+  },
+  questHit: { gain: 0.65, priority: 3, level: 3, label: '攻撃', tones: [tri(0, 0.05, E5), tri(0.05, 0.05, G5), tri(0.1, 0.16, C6, { f2: E6 })] },
+  questDamage: { gain: 0.42, priority: 3, level: 3, label: 'ダメージ', tones: [tone(0, 0.08, 440, { f2: 330 }), tone(0.1, 0.12, 294, { f2: 262 })] },
+  lastHeart: { gain: 0.45, priority: 2, level: 3, label: 'あと1つ', tones: [tri(0, 0.1, E5), tri(0.14, 0.1, E5), tri(0.28, 0.16, G5)] },
+  enemyDefeat: {
+    gain: 0.75, priority: 2, level: 3, label: 'モンスター撃破',
+    tones: [tri(0, 0.07, C6), tri(0.07, 0.07, G5), tri(0.14, 0.07, E5), tri(0.24, 0.3, C6), tone(0.24, 0.3, E6, { g: 0.4 }), ...sparkle(0.36, [G6, C7], 0.06, 0.15)],
+  },
+  bossDefeat: {
+    gain: 0.95, priority: 1, level: 4, label: 'ボス撃破',
+    tones: [
+      tri(0, 0.09, G5), tri(0.09, 0.09, C6), tri(0.18, 0.09, E6), tri(0.27, 0.12, G6),
+      tri(0.42, 0.12, E6), tri(0.56, 0.6, C6, { g: 0.7 }), tone(0.56, 0.6, E6, { g: 0.45 }), tone(0.56, 0.6, G6, { g: 0.35 }),
+      ...sparkle(0.7, [C7, G6, C7], 0.08, 0.12),
+    ],
+  },
+  questStar: { gain: 0.45, priority: 3, level: 2, label: 'スター', tones: [tone(0, 0.08, E6), tone(0.05, 0.1, G6, { g: 0.5 })] },
+  questBest: {
+    gain: 0.75, priority: 2, level: 3, label: '最高記録の更新',
+    tones: [tone(0, 0.07, C6), tone(0.075, 0.07, E6), tone(0.15, 0.22, G6), ...sparkle(0.24, [C7, G6], 0.07, 0.14)],
+  },
+  stageUnlock: { gain: 0.55, priority: 2, level: 3, label: 'ステージ解放', tones: [tri(0, 0.08, G5), tri(0.09, 0.08, A5), tri(0.18, 0.24, E6)] },
+  worldClear: {
+    gain: 0.95, priority: 1, level: 4, label: 'ワールドクリア',
+    tones: [
+      tri(0, 0.1, C5), tri(0.1, 0.1, E5), tri(0.2, 0.1, G5), tri(0.3, 0.1, C6), tri(0.4, 0.1, E6),
+      tri(0.55, 0.62, G6, { g: 0.6 }), tone(0.55, 0.62, C6, { g: 0.5 }), tone(0.55, 0.62, E6, { g: 0.4 }),
+      ...sparkle(0.68, [C7, G6, C7], 0.08, 0.12),
+    ],
+  },
+  questFail: { gain: 0.45, priority: 2, level: 3, label: 'クエスト失敗', tones: [tri(0, 0.14, G5), tri(0.16, 0.14, E5), tri(0.32, 0.3, C5)] },
 });
 
 export const SOUND_IDS = Object.freeze(Object.keys(SOUNDS));

@@ -1,0 +1,24 @@
+{
+  "enemies": [
+    {
+      "id": "enemy-001", "number": 1, "name": "メニュースライム", "icon": "🟢", "image": null, "worldId": "world-01", "isBoss": false,
+      "description": "組み合わせの世界に住む小さなスライム。すべての場合をもれなく整理できれば、きっと倒せるよ！"
+    },
+    {
+      "id": "enemy-002", "number": 2, "name": "ファッションラビット", "icon": "🐰", "image": null, "worldId": "world-01", "isBoss": false,
+      "description": "おしゃれが大好きなウサギ。服の組み合わせが何通りあるか、素早く数えてみよう！"
+    },
+    {
+      "id": "enemy-003", "number": 3, "name": "グルメゴースト", "icon": "👻", "image": null, "worldId": "world-01", "isBoss": false,
+      "description": "レストランに住む食いしんぼうのゴースト。注文された条件にぴったり合うメニューを探そう！"
+    },
+    {
+      "id": "enemy-004", "number": 4, "name": "トリプルゴーレム", "icon": "🗿", "image": null, "worldId": "world-01", "isBoss": false,
+      "description": "三つの選択を守る石の巨人。3種類のグループを順番に整理して、すべての組み合わせを見つけよう！"
+    },
+    {
+      "id": "enemy-005", "number": 5, "name": "メニュードラゴン", "icon": "🐉", "image": null, "worldId": "world-01", "isBoss": true,
+      "description": "はじまりの村の守り神。組み合わせをつくる力、さがす力、かぞえる力を使いこなして、冒険の第一歩を踏み出そう！"
+    }
+  ]
+}

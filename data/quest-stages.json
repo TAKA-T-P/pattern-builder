@@ -1,0 +1,44 @@
+{
+  "stages": [
+    {
+      "id": "01-1", "worldId": "world-01", "number": 1, "name": "はじめの一歩", "enemyId": "enemy-001", "isBoss": false,
+      "implemented": true, "playerHp": 3, "difficultyLabel": "★", "prerequisiteStageIds": [],
+      "questions": [
+        { "mission": "build", "learningContent": "counting", "categoryGroup": "menu", "templateId": "menu-two-groups", "format": "tree", "difficulty": 1, "depth": 2 },
+        { "mission": "build", "learningContent": "counting", "categoryGroup": "menu", "templateId": "menu-two-groups", "format": "table", "difficulty": 1, "depth": 2 }
+      ]
+    },
+    {
+      "id": "01-2", "worldId": "world-01", "number": 2, "name": "おしゃれの小道", "enemyId": "enemy-002", "isBoss": false,
+      "implemented": true, "playerHp": 3, "difficultyLabel": "★", "prerequisiteStageIds": ["01-1"],
+      "questions": [
+        { "mission": "answer", "learningContent": "counting", "categoryGroup": "menu", "templateId": "menu-two-groups", "format": "tree", "difficulty": 1, "depth": 2, "params": { "themeIds": ["clothes"] } },
+        { "mission": "answer", "learningContent": "counting", "categoryGroup": "menu", "templateId": "menu-two-groups", "format": "table", "difficulty": 1, "depth": 2, "params": { "themeIds": ["clothes", "stationery"] } }
+      ]
+    },
+    {
+      "id": "01-3", "worldId": "world-01", "number": 3, "name": "ふしぎなレストラン", "enemyId": "enemy-003", "isBoss": false,
+      "implemented": true, "playerHp": 3, "difficultyLabel": "★～★★", "prerequisiteStageIds": ["01-2"],
+      "questions": [
+        { "mission": "search", "learningContent": "counting", "categoryGroup": "menu", "templateId": "menu-condition", "format": "tree", "difficulty": 2, "depth": 2, "params": { "themeIds": ["meal", "snack", "bento", "icecream"], "conditionKinds": ["chosen"] } },
+        { "mission": "search", "learningContent": "counting", "categoryGroup": "menu", "templateId": "menu-condition", "format": "table", "difficulty": 2, "depth": 2, "params": { "themeIds": ["meal", "snack", "bento", "icecream"], "conditionKinds": ["notChosen", "exclude"] } }
+      ]
+    },
+    {
+      "id": "01-4", "worldId": "world-01", "number": 4, "name": "三つの選択の森", "enemyId": "enemy-004", "isBoss": false,
+      "implemented": true, "playerHp": 3, "difficultyLabel": "★★", "prerequisiteStageIds": ["01-3"],
+      "questions": [
+        { "mission": "full-build", "learningContent": "counting", "categoryGroup": "menu", "templateId": "menu-three-groups", "format": "tree", "difficulty": 2, "depth": 3 }
+      ]
+    },
+    {
+      "id": "01-boss", "worldId": "world-01", "number": 5, "name": "村の守り神", "enemyId": "enemy-005", "isBoss": true,
+      "implemented": true, "playerHp": 3, "difficultyLabel": "★～★★", "prerequisiteStageIds": ["01-1", "01-2", "01-3", "01-4"],
+      "questions": [
+        { "mission": "build", "learningContent": "counting", "categoryGroup": "menu", "templateId": "menu-two-groups", "format": "tree", "difficulty": 2, "depth": 2 },
+        { "mission": "search", "learningContent": "counting", "categoryGroup": "menu", "templateId": "menu-condition", "format": "table", "difficulty": 2, "depth": 2, "params": { "conditionKinds": ["chosen", "notChosen", "exclude"] } },
+        { "mission": "answer", "learningContent": "counting", "categoryGroup": "menu", "templateId": "menu-three-groups", "format": "tree", "difficulty": 2, "depth": 3 }
+      ]
+    }
+  ]
+}

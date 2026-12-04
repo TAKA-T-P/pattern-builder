@@ -119,14 +119,15 @@ export function rankScenarios(h) {
 
   async function scenarioFlow(browser) {
     const page = await newPage(browser, { width: 1024, height: 768 });
-    await check('段位認定：タイトルの4つ目のボタン（未認定）', async () => {
+    await check('段位認定：タイトルの段位認定のボタン（未認定）', async () => {
       const card = page.locator('[data-action="rank"]');
       assert(await card.isVisible(), '段位認定のボタンがない');
       const text = await card.textContent();
       assert(text.includes('段位認定') && text.includes('2分間で何点取れるか挑戦'), `ボタンの文言: ${text}`);
       // Ver. 0.6.6：英語の表記と段位の表示はボタンに出さない
       assert(!text.includes('RANK CHALLENGE') && !text.includes('未認定') && !text.includes('：'), `段位の表示が残っている: ${text}`);
-      assert(await page.locator('.title__main-menu .menu-card').count() === 4, '主要ボタンが4つでない');
+      // Ver. 0.7.0：パターン・クエストのカードを加えて5つ
+      assert(await page.locator('.title__main-menu .menu-card').count() === 5, '主要ボタンが5つでない');
     });
     await check('段位認定：コース選択画面（小6は場合の数検定のみ・段位一覧20段階・遊び方・最高認定段位と平均得点の記録は出さない）', async () => {
       await page.locator('[data-action="rank"]').click();

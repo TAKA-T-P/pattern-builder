@@ -8,7 +8,7 @@ export const APP_INFO = Object.freeze({
   subtitle: '場合の数と確率',
   english: 'PATTERN BUILDER',
   catchCopy: 'つくる！ さがす！ かぞえる！ もとめる！',
-  version: '0.6.6',
+  version: '0.7.0',
   credit: '©2026 T.TAKEMOTO / KEC Glows',
 });
 
@@ -67,6 +67,7 @@ export const PLAY_MODE_LABELS = Object.freeze({
   review: '復習',
   lesson: 'レッスン',
   rank: '段位認定',
+  quest: 'パターン・クエスト',
 });
 
 /** 習熟度の目安（学習記録のカテゴリ別分析）。出題数が minQuestions 未満のときは得意・苦手を判断しない */

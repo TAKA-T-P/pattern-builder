@@ -1,5 +1,5 @@
 /**
- * 学習記録画面（まとめ／得意・苦手／チャレンジ／段位認定／レッスン／学習履歴）。
+ * 学習記録画面（まとめ／得意・苦手／チャレンジ／段位認定／クエスト／レッスン／学習履歴）。
  * 集計は records/statistics.js、苦手分析とおすすめ復習は records/review-recommend.js で行い、この画面は表示だけを行う。
  * 集計の対象は「小6以上」「中2以上」「すべて」で切り替えられる（「すべて」は記録の集計用で、学習コースではない）。
  * グラフは SVG・CSS で描く（外部のライブラリは使わない）。記録がないときは 0% ではなく「―」と表示する。
@@ -23,12 +23,16 @@ import {
 } from '../rank/rank-records.js';
 import { renderRankBadge } from './rank-badge.js';
 import { renderRankList } from './rank-setup-screen.js';
+import { questTotals } from '../quest/quest-records.js';
+import { bestStarsOf, questProgress, worldStars, worldStatus } from '../quest/quest-unlocks.js';
+import { starText } from '../quest/quest-stars.js';
 
 export const RECORD_TABS = Object.freeze([
   { id: 'summary', label: 'まとめ' },
   { id: 'analysis', label: '得意・苦手' },
   { id: 'challenge', label: 'チャレンジ' },
   { id: 'rank', label: '段位認定' },
+  { id: 'quest', label: 'クエスト' },
   { id: 'lessons', label: 'レッスン' },
   { id: 'history', label: '学習履歴' },
 ]);
@@ -123,7 +127,7 @@ export function renderRecordsScreen(container, o) {
     }
     clearElement(body);
     body.dataset.tab = state.tab;
-    const view = { summary: summaryTab, analysis: analysisTab, challenge: challengeTab, rank: rankTab, lessons: lessonsTab, history: historyTab }[state.tab];
+    const view = { summary: summaryTab, analysis: analysisTab, challenge: challengeTab, rank: rankTab, quest: questTab, lessons: lessonsTab, history: historyTab }[state.tab];
     body.append(...view());
   };
 
@@ -338,6 +342,69 @@ export function renderRecordsScreen(container, o) {
     ];
   }
 
+  // ---------------------------------------------------------------- パターン・クエスト
+  function questTab() {
+    const cat = o.questCatalog;
+    if (!cat) return [h('section', { class: 'rec-card' }, h('p', {}, 'パターン・クエストのデータを読み込めませんでした。'))];
+    const recs = o.data.questRecords ?? { stages: {}, enemies: {} };
+    // 「すべて」は、いちばん広いコース（中2以上）の範囲で数える
+    const grade = state.grade === 'all' ? 'junior2' : state.grade;
+    const progress = questProgress(cat, recs, grade);
+    const stageIds = cat.playableStagesForGrade(grade).map((st) => st.id);
+    const t = questTotals(o.data, stageIds);
+    const cell = (label, value, key) => h('div', { class: 'rec-stat', dataset: { stat: key } }, h('div', { class: 'rec-stat__label' }, label), h('div', { class: 'rec-stat__value' }, value));
+    const worlds = cat.worldsForGrade(grade).filter((w) => cat.isPlayableWorld(w.id));
+    const enemyIds = [...new Set(cat.playableStagesForGrade(grade).map((st) => st.enemyId))];
+    const history = o.data.recentSessions.filter((x) => x.playMode === 'quest' && (state.grade === 'all' || x.grade === state.grade)).slice(0, 10);
+    return [
+      h('section', { class: 'rec-card', dataset: { recQuest: '' } },
+        h('h2', { class: 'rec-card__title' }, '🗺️ パターン・クエスト'),
+        h('div', { class: 'rec-stats' },
+          cell('獲得スター', `⭐ ${progress.stars} / ${progress.maxStars}`, 'quest-stars'),
+          cell('クリアしたステージ', `${progress.clearedStages} / ${progress.totalStages}`, 'quest-stages'),
+          cell('攻略したワールド', `${progress.clearedWorlds} / ${progress.playableWorlds}`, 'quest-worlds'),
+          cell('完全攻略したワールド', `${progress.completeWorlds}`, 'quest-complete'),
+          cell('挑戦回数', t.attempts ? `${t.attempts}回` : '―', 'quest-attempts'),
+          cell('勝利回数', t.attempts ? `${t.clears}回` : '―', 'quest-wins'),
+          cell('倒したモンスター', `${progress.defeatedEnemies} / ${progress.totalEnemies}`, 'quest-enemies'),
+          cell('正解した問題', t.attempts ? `${t.totalCorrect}問` : '―', 'quest-correct'),
+          cell('プレイ時間', t.attempts ? formatDuration(t.totalPlayTime * 1000) : '―', 'quest-time')),
+        h('p', { class: 'rec-note' }, 'クエストの記録は、プレイ回数・解答した問題・プレイ時間・学習した日に含めます。初回正解率や得意・苦手の分析、パーフェクト・段位には含めません。スターは学習コースに関係なく共通です。')),
+      ...worlds.map((w) => {
+        const ws = worldStars(cat, recs, w.id);
+        const status = worldStatus(cat, recs, w.id);
+        return h('section', { class: 'rec-card rec-quest__world', dataset: { recQuestWorld: w.id, status } },
+          h('h3', { class: 'rec-card__title' }, `${w.icon} WORLD ${String(w.number).padStart(2, '0')}「${w.name}」 ⭐ ${ws.stars} / ${ws.max}`,
+            status === 'complete' ? ' 👑 COMPLETE!' : status === 'cleared' ? ' 🏅 CLEAR!' : ''),
+          h('ul', { class: 'rec-quest__stages' }, cat.stagesOfWorld(w.id).filter((st) => cat.isPlayableStage(st.id)).map((st) => {
+            const r = recs.stages?.[st.id];
+            return h('li', { dataset: { recQuestStage: st.id } },
+              h('span', { class: 'rec-quest__code' }, st.isBoss ? 'BOSS' : `STAGE ${st.number}`),
+              h('span', { class: 'rec-quest__name' }, st.name),
+              h('span', { class: 'rec-quest__stars' }, starText(bestStarsOf(recs, st.id))),
+              h('span', { class: 'rec-quest__count' }, r?.attempts ? `挑戦${r.attempts}回・クリア${r.clears ?? 0}回` : '未挑戦'));
+          })));
+      }),
+      h('section', { class: 'rec-card' },
+        h('h2', { class: 'rec-card__title' }, 'モンスター'),
+        h('ul', { class: 'rec-quest__enemies' }, enemyIds.map((id) => {
+          const e = cat.enemy(id);
+          const r = recs.enemies?.[id];
+          return h('li', { class: r?.defeated ? 'is-defeated' : r?.encountered ? 'is-met' : 'is-unknown', dataset: { recQuestEnemy: id } },
+            h('span', { class: 'rec-quest__enemy-icon', 'aria-hidden': 'true' }, r?.encountered ? e?.icon : '？'),
+            h('span', {}, r?.encountered ? e?.name : '？？？'),
+            h('span', { class: 'rec-quest__count' }, r?.defeated ? `撃破 ${r.defeats}回` : r?.encountered ? '出会った' : 'まだ出会っていない'));
+        }))),
+      h('section', { class: 'rec-card' },
+        h('h2', { class: 'rec-card__title' }, 'クエストの履歴'),
+        history.length
+          ? h('ul', { class: 'rec-history' }, history.map((x) => h('li', { class: 'rec-history__item is-quest', dataset: { history: 'quest' } },
+            h('span', { class: 'rec-history__date' }, formatDateTime(x.at)),
+            h('span', { class: 'rec-history__what' }, questHistoryText(x)))))
+          : h('p', {}, 'まだクエストの記録がないよ。')),
+    ];
+  }
+
   // ---------------------------------------------------------------- レッスン
   function lessonsTab() {
     const lessons = lessonsFor(state.grade);
@@ -367,16 +434,20 @@ export function renderRecordsScreen(container, o) {
         h('span', { class: 'rec-history__mode' }, PLAY_MODE_LABELS[x.playMode] ?? ''),
         h('span', { class: 'rec-history__what' }, x.playMode === 'rank'
           ? rankHistoryText(x)
+          : x.playMode === 'quest'
+          ? questHistoryText(x)
           : x.playMode === 'lesson'
           ? x.label ?? x.lessonId
           : [x.label, LEARNING_CONTENTS[x.learningContent]?.label, x.difficulty ? DIFFICULTIES[x.difficulty]?.stars : null].filter(Boolean).join('・')),
         x.playMode === 'rank'
           ? h('span', { class: 'rec-history__score' }, `解答 ${x.questionCount}問`)
+          : x.playMode === 'quest'
+          ? h('span', { class: 'rec-history__score' }, `正解${x.correct ?? 0}問／誤答${x.wrong ?? 0}回`)
           : x.playMode === 'lesson'
           ? h('span', { class: 'rec-history__score' }, x.questionCount ? `確認問題 ${x.firstTryCount}/${x.questionCount}問` : '')
           : h('span', { class: 'rec-history__score' }, `初回正解 ${x.firstTryCount}/${x.questionCount}問`),
         h('span', { class: 'rec-history__time' }, formatDuration(x.elapsedMs ?? 0)),
-        x.notes?.length && x.playMode !== 'rank' ? h('span', { class: 'rec-history__notes' }, x.notes.join('・')) : null))),
+        x.notes?.length && x.playMode !== 'rank' && x.playMode !== 'quest' ? h('span', { class: 'rec-history__notes' }, x.notes.join('・')) : null))),
       h('p', { class: 'rec-note' }, '学習履歴は最近の100件まで残します。古い履歴を消しても、累計の記録は消えません。'))];
   }
 
@@ -389,6 +460,15 @@ export function rankHistoryText(x) {
   const course = RANK_COURSES.find((c) => c.id === x.rankCourse);
   const notes = (x.notes ?? []).filter((n) => n === 'NEW RECORD!');
   return `🥋 段位認定・${course?.name ?? ''} 得点：${x.score ?? 0}点 ／ 今回の段位：${rankById(x.rankId).label}${notes.length ? ` ${notes.join(' ')}` : ''}`;
+}
+
+/** クエストの履歴の1行（例：🗺️ パターン・クエスト WORLD 01 STAGE 3 ★★☆ クリア 正解2問／誤答1回） */
+export function questHistoryText(x) {
+  const [w, st] = String(x.questStage ?? '').split('-');
+  const where = w ? `WORLD ${w.padStart(2, '0')} ${st === 'boss' ? 'BOSS' : `STAGE ${st}`}` : '';
+  const result = x.questCleared ? `${starText(x.questStars ?? 0)} クリア` : '失敗';
+  const notes = (x.notes ?? []).filter((n) => n === 'FIRST CLEAR!' || n === 'NEW RECORD!');
+  return `🗺️ パターン・クエスト ${where} ${result} 正解${x.correct ?? 0}問／誤答${x.wrong ?? 0}回${notes.length ? ` ${notes.join(' ')}` : ''}`;
 }
 
 export { ANALYSIS_MODES };

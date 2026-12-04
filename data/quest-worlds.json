@@ -1,0 +1,57 @@
+{
+  "worlds": [
+    {
+      "id": "world-01", "number": 1, "name": "はじまりの村", "icon": "🏡", "image": null,
+      "theme": "メニュー・服装",
+      "description": "ここは、パターンの世界の入り口。食べ物や服の組み合わせに隠されたパターンを見つけて、冒険を始めよう！",
+      "grades": ["elementary6", "junior2"], "learningContent": "counting",
+      "implemented": true, "initiallyUnlocked": true, "unlockAfterWorldIds": [],
+      "stageIds": ["01-1", "01-2", "01-3", "01-4", "01-boss"]
+    },
+    {
+      "id": "world-02", "number": 2, "name": "カードの森", "icon": "🌳", "image": null, "theme": "カード・整数づくり",
+      "description": "", "grades": ["elementary6", "junior2"], "learningContent": "counting",
+      "implemented": false, "initiallyUnlocked": false, "unlockAfterWorldIds": ["world-01"], "stageIds": []
+    },
+    {
+      "id": "world-03", "number": 3, "name": "組み合わせの街", "icon": "🏙️", "image": null, "theme": "人・組み合わせ・試合",
+      "description": "", "grades": ["elementary6", "junior2"], "learningContent": "counting",
+      "implemented": false, "initiallyUnlocked": false, "unlockAfterWorldIds": ["world-02"], "stageIds": []
+    },
+    {
+      "id": "world-04", "number": 4, "name": "パターンの城", "icon": "🏰", "image": null, "theme": "場合の数の総合問題",
+      "description": "", "grades": ["elementary6", "junior2"], "learningContent": "counting",
+      "implemented": false, "initiallyUnlocked": false, "unlockAfterWorldIds": ["world-03"], "stageIds": []
+    },
+    {
+      "id": "world-05", "number": 5, "name": "コインの島", "icon": "🏝️", "image": null, "theme": "コイン・確率の基本",
+      "description": "", "grades": ["junior2"], "learningContent": "probability",
+      "implemented": false, "initiallyUnlocked": true, "unlockAfterWorldIds": [], "stageIds": []
+    },
+    {
+      "id": "world-06", "number": 6, "name": "サイコロの洞窟", "icon": "🎲", "image": null, "theme": "サイコロ1個・2個",
+      "description": "", "grades": ["junior2"], "learningContent": "probability",
+      "implemented": false, "initiallyUnlocked": false, "unlockAfterWorldIds": ["world-05"], "stageIds": []
+    },
+    {
+      "id": "world-07", "number": 7, "name": "宝石の鉱山", "icon": "💎", "image": null, "theme": "玉・くじ引き",
+      "description": "", "grades": ["junior2"], "learningContent": "probability",
+      "implemented": false, "initiallyUnlocked": false, "unlockAfterWorldIds": ["world-06"], "stageIds": []
+    },
+    {
+      "id": "world-08", "number": 8, "name": "勝負の闘技場", "icon": "⚔️", "image": null, "theme": "2人・3人のじゃんけん",
+      "description": "", "grades": ["junior2"], "learningContent": "probability",
+      "implemented": false, "initiallyUnlocked": false, "unlockAfterWorldIds": ["world-07"], "stageIds": []
+    },
+    {
+      "id": "world-09", "number": 9, "name": "運命の塔", "icon": "🔮", "image": null, "theme": "ルーレット・反対の場合",
+      "description": "", "grades": ["junior2"], "learningContent": "probability",
+      "implemented": false, "initiallyUnlocked": false, "unlockAfterWorldIds": ["world-08"], "stageIds": []
+    },
+    {
+      "id": "world-10", "number": 10, "name": "パターン神殿", "icon": "🏛️", "image": null, "theme": "場合の数・確率の総合",
+      "description": "", "grades": ["junior2"], "learningContent": "probability",
+      "implemented": false, "initiallyUnlocked": false, "unlockAfterWorldIds": ["world-04", "world-09"], "stageIds": []
+    }
+  ]
+}

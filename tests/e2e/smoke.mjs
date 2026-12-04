@@ -20,6 +20,7 @@ import { recordsScenarios } from './records.part.mjs';
 import { soundScenarios } from './sound.part.mjs';
 import { developerScenarios } from './developer.part.mjs';
 import { rankScenarios } from './rank.part.mjs';
+import { questScenarios } from './quest.part.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const shotDir = path.join(root, 'tests', 'e2e', 'screenshots');
@@ -235,7 +236,7 @@ async function scenarioTitleSetupHelp(browser) {
   const page = await newPage(browser, { width: 1024, height: 768 });
   await check('タイトル：トレーニング・あそびかたのみ表示、バージョン表記', async () => {
     const buttons = await page.locator('.title button').allTextContents();
-    assert(buttons.length === 10, `ボタン数（学習コース2つ・レッスン・トレーニング・チャレンジ・段位認定・学習記録・あそびかた・設定・効果音） ${buttons.length}`);
+    assert(buttons.length === 11, `ボタン数（学習コース2つ・レッスン・トレーニング・チャレンジ・段位認定・クエスト・学習記録・あそびかた・設定・効果音） ${buttons.length}`);
     // 学習コース：初期値は小学6年生以上（副題「場合の数」・「もとめる！」なし）
     assert(await page.locator('[data-course="elementary6"]').getAttribute('aria-pressed') === 'true', '初期は小学6年生以上');
     assert((await page.locator('.title__subtitle').textContent()) === '～ 場合の数 ～', '小6以上の副題');
@@ -255,24 +256,24 @@ async function scenarioTitleSetupHelp(browser) {
     await page.locator('[data-course="elementary6"]').click();
     assert(await bodyBg() === elementaryBg && elementaryBg !== 'rgb(224, 242, 254)', `小6以上で元の背景に戻る ${await bodyBg()}`);
     assert((await page.locator('.title__footer').textContent()).includes('©2026 T.TAKEMOTO / KEC Glows'), 'クレジット');
-    assert((await page.locator('.title__footer').textContent()).includes('Ver. 0.6.6'), 'バージョン');
+    assert((await page.locator('.title__footer').textContent()).includes('Ver. 0.7.0'), 'バージョン');
   });
-  await check('あそびかた：19ページのスライド（前へ・次へ・閉じる・ページ番号）', async () => {
+  await check('あそびかた：23ページのスライド（前へ・次へ・閉じる・ページ番号）', async () => {
     await page.locator('[data-action="help"]').click();
     await page.waitForSelector('.modal--help');
-    assert((await page.locator('.help__page-number').textContent()).trim() === '1 / 19', '1ページ目');
+    assert((await page.locator('.help__page-number').textContent()).trim() === '1 / 23', '1ページ目');
     assert(await page.locator('[data-action="prev"]').isDisabled(), '1ページ目で前へは無効');
     await page.locator('[data-action="next"]').click();
     assert((await page.locator('.modal--help').textContent()).includes('学習内容'), '2ページ目：学習コース・学習内容・カテゴリ');
-    for (let i = 0; i < 17; i += 1) {
+    for (let i = 0; i < 21; i += 1) {
       await page.locator('[data-action="next"]').click();
       if (i === 7) assert((await page.locator('.modal--help').textContent()).includes('赤①'), '10ページ目：同じ色の玉を区別するページ');
     }
-    assert((await page.locator('.help__page-number').textContent()).trim() === '19 / 19', '19ページ目');
+    assert((await page.locator('.help__page-number').textContent()).trim() === '23 / 23', '23ページ目');
     assert(await page.locator('[data-action="next"]').isDisabled(), '最後のページで次へは無効');
     await page.locator('[data-action="prev"]').click();
-    assert((await page.locator('.help__page-number').textContent()).trim() === '18 / 19', '前へ');
-    assert((await page.locator('.modal--help').textContent()).includes('学習記録'), '18ページ目：学習記録の見方');
+    assert((await page.locator('.help__page-number').textContent()).trim() === '22 / 23', '前へ');
+    assert((await page.locator('.modal--help').textContent()).includes('学習記録'), '22ページ目：学習記録の見方');
     await page.screenshot({ path: path.join(shotDir, 'help-1024x768.png') });
     await page.locator('[data-action="close-help"]').click();
     assert(await page.locator('.modal').count() === 0, '閉じる');
@@ -1437,6 +1438,19 @@ try {
     await rank.scenarioReload(browser);
     await rank.scenarioResponsive(browser);
     await rank.scenarioDeveloper(browser);
+  }
+  const quest = questScenarios({
+    newPage, check, assert, assertInViewport, assertNoHorizontalOverflow, shotDir,
+  });
+  if (!only || only === 'quest') {
+    console.log('■ 第6-B段階（パターン・クエスト）');
+    await quest.scenarioFlow(browser);
+    await quest.scenarioDamage(browser);
+    await quest.scenarioAbandon(browser);
+    await quest.scenarioBoss(browser);
+    await quest.scenarioRecordsTransfer(browser);
+    await quest.scenarioDeveloper(browser);
+    if (!process.env.PB_QUICK) await quest.scenarioResponsive(browser);
   }
   if (only) throw new Error(`PB_ONLY=${only} のため、ほかの確認は省略しました`);
   console.log('■ タイトル・設定・あそびかた');

@@ -4,6 +4,7 @@
  * タイトル → レッスン一覧 → レッスン（ページの進行） → レッスン完了 → 次のレッスン／おすすめのトレーニング設定／一覧
  * タイトル → パーフェクトチャレンジ（コース・難易度） → 5問 → チャレンジの結果 → もう一度／復習／学習記録
  * タイトル → 段位認定（認定コース） → 3・2・1・START! → 2分間のタイムアタック → 段位認定の結果 → 間違えた問題の確認
+ * タイトル → パターン・クエスト（ワールド → ステージ → 敵の出現 → バトル → 結果 → ふりかえり）。ui/quest-flow.js
  * タイトル → 学習記録（まとめ・得意と苦手・チャレンジ・レッスン・学習履歴） → おすすめのレッスン・トレーニング
  * タイトル → 設定・データ管理（引継ぎコード・学習記録の削除・設定の初期化）
  *
@@ -69,6 +70,10 @@ import {
 import { renderRankSetup } from './ui/rank-setup-screen.js';
 import { RankPlayScreen, UNTIMED_TIMING } from './ui/rank-play-screen.js';
 import { renderRankResult } from './ui/rank-result-screen.js';
+import { QUEST_DATA_FILES } from './quest/quest-config.js';
+import { createQuestCatalog } from './quest/quest-catalog.js';
+import { recordQuestAbandon } from './quest/quest-records.js';
+import { createQuestFlow } from './ui/quest-flow.js';
 
 const app = {
   bank: null,
@@ -90,6 +95,9 @@ const app = {
   // 第6-A段階：段位認定（選んでいる認定コース・プレイ中の画面）
   rankSelection: null,
   rankPlay: null,
+  // 第6-B段階：パターン・クエスト（ワールド・ステージ・敵のデータと画面遷移）
+  questCatalog: null,
+  quest: null,
 };
 
 const BUSY_MESSAGE = '別のタブでパターン・ビルダーのチャレンジが使用されています。1つのタブでプレイしてください。';
@@ -122,6 +130,17 @@ async function init() {
     const [courses, titles] = await Promise.all([getJson(DATA_FILES.challengeCourses), getJson(DATA_FILES.challengeTitles)]);
     app.challengeData = courses;
     app.titles = titlesFor(titles);
+    // パターン・クエストのデータ（読み込めなくても、ほかのモードは使えるようにする）
+    try {
+      const [worlds, stages, enemies] = await Promise.all([
+        getJson(QUEST_DATA_FILES.worlds), getJson(QUEST_DATA_FILES.stages), getJson(QUEST_DATA_FILES.enemies),
+      ]);
+      app.questCatalog = createQuestCatalog(worlds, stages, enemies);
+      if (app.questCatalog.errors.length) console.warn('quest data:', app.questCatalog.errors);
+    } catch (questError) {
+      console.error(questError);
+      app.questCatalog = null;
+    }
   } catch (error) {
     console.error(error);
     app.screens.show('error', (el) => {
@@ -149,7 +168,40 @@ async function init() {
   if (activeRank && !(await app.store.isChallengeActiveElsewhere(activeRank))) {
     await app.store.update((d) => recordRankAbandon(d, activeRank.attemptId, activeRank.course));
   }
+  // パターン・クエストも同じ（途中で終わった挑戦は、途中終了として一度だけ数える。クリア・スターは変えない）
+  const activeQuest = app.store.data.activeQuest;
+  if (activeQuest && !(await app.store.isChallengeActiveElsewhere(activeQuest))) {
+    await app.store.update((d) => recordQuestAbandon(d, activeQuest.attemptId, activeQuest.stageId));
+  }
+  if (app.questCatalog) app.quest = createQuestFlow(questContext());
   showTitle();
+}
+
+/** パターン・クエストの画面遷移に渡す、アプリの機能 */
+function questContext() {
+  return {
+    screens: app.screens,
+    store: app.store,
+    bank: app.bank,
+    catalog: app.questCatalog,
+    grade: () => app.settings.grade,
+    lessons: () => (app.lessons ? lessonsForGrade(app.lessons, app.settings.grade) : []),
+    showTitle,
+    startLesson: (id) => startLesson(id),
+    applyCourseTheme: () => {
+      app.session = null;
+      app.trainingDraft = null;
+      applyCourseTheme();
+    },
+    openQuestHelp: () => openHelp(app.screens, { startAt: 'quest' }),
+    isBusyElsewhere: isTimedPlayElsewhere,
+    startHeartbeat,
+    stopHeartbeat,
+    setPlay: (screen, run) => {
+      app.play = screen;
+      app.run = run;
+    },
+  };
 }
 
 function validateOptions() {
@@ -217,6 +269,8 @@ function showTitle() {
       grade: app.settings.grade,
       challengeBest: bestForGrade(app.store.data, app.settings.grade, app.titles, challengeCourses().map((c) => c.id)),
       onRank: showRankSetup,
+      onQuest: app.quest ? () => app.quest.showWorlds() : null,
+      questProgress: app.quest?.progress() ?? null,
       // 学習コースを変えたら、そのコースの学習内容の初期値・出題できるカテゴリすべてに戻す
       onGrade: (grade) => {
         app.settings = {
@@ -252,6 +306,9 @@ async function openDeveloper() {
       screens: app.screens,
       bank: app.bank,
       lessons: app.lessons,
+      // パターン・クエスト：開発者モードのプレイは記録しない（quest-flow の developer）
+      quest: app.quest,
+      questCatalog: app.questCatalog,
       version: APP_INFO.version,
       onExit: () => {
         app.developer = null;
@@ -736,7 +793,8 @@ function rankCourses() {
 async function isTimedPlayElsewhere() {
   const d = app.store.data;
   return (await app.store.isChallengeActiveElsewhere(d.activeChallenge ?? null))
-    || (await app.store.isChallengeActiveElsewhere(d.activeRank ?? null));
+    || (await app.store.isChallengeActiveElsewhere(d.activeRank ?? null))
+    || (await app.store.isChallengeActiveElsewhere(d.activeQuest ?? null));
 }
 
 /** 出題（通常の問題・レッスンの問題は変えない。段位認定専用の登録から作る） */
@@ -920,6 +978,7 @@ function showRecords(initialTab = 'summary') {
       lessons: app.lessons?.lessons ?? [],
       titles: app.titles,
       courses: app.challengeData.courses,
+      questCatalog: app.questCatalog,
       saveMessage: saveWarning(),
       recommend: (grade) => recommendReview({
         data: app.store.data,
@@ -959,7 +1018,7 @@ function showSettings() {
     },
     getData: () => app.store.data,
     describeSave: () => app.store.describe(),
-    challengeBusy: Boolean(app.store.data.activeChallenge || app.store.data.activeRank),
+    challengeBusy: Boolean(app.store.data.activeChallenge || app.store.data.activeRank || app.store.data.activeQuest),
     issueCode: () => encodeTransferCode(app.store.data),
     decodeCode: (text) => decodeTransferCode(text, { validateOptions: validateOptions() }),
     replaceWith: async (data) => {
@@ -969,6 +1028,8 @@ function showSettings() {
       next.activeChallenge = null;
       if (next.activeRank) recordRankAbandon(next, next.activeRank.attemptId, next.activeRank.course);
       next.activeRank = null;
+      if (next.activeQuest) recordQuestAbandon(next, next.activeQuest.attemptId, next.activeQuest.stageId);
+      next.activeQuest = null;
       const res = await app.store.replaceAll(next);
       if (res.ok) applySavedSettings(app.store.data);
       return res.ok;
@@ -1038,6 +1099,12 @@ if (new URLSearchParams(window.location.search).has('test')) {
     startRank(courseId, opt) { return startRank(courseId, opt); },
     startRankReplay(question, onDone = showTitle) { startRankReplay(question, onDone); },
     showSettings() { showSettings(); },
+    /** パターン・クエスト（画面遷移・データ） */
+    get quest() { return app.quest; },
+    get questCatalog() { return app.questCatalog; },
+    showQuest() { app.quest.showWorlds(); },
+    /** ステージを始める（ステージ情報の「バトル開始」と同じ。seed・developer を指定できる） */
+    startQuestStage(stageId, opt) { return app.quest.startStage(stageId, opt); },
     showTitle() { showTitle(); },
     /** 固定問題のID、または問題オブジェクトを指定して出題する */
     startQuestions(list, settings = { ...app.settings, questionCount: list.length }) {

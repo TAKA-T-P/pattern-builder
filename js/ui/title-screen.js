@@ -4,6 +4,8 @@
  * レッスン（考え方を基本から学ぶ）とトレーニング（問題に挑戦する）は同じ大きさの主要ボタン、
  * 段位認定（Ver. 0.6.0）は4つ目の主要ボタン。コースごとの最高認定段位を表示する。
  * あそびかた（アプリの操作方法）は補助的なボタンにする。レッスンを受けなくてもトレーニングはできる。
+ * Ver. 0.7.0：主要なモードを LEARNING（レッスン・トレーニング）／CHALLENGE（パーフェクトチャレンジ・段位認定）／
+ * ADVENTURE（パターン・クエスト）の3つのまとまりに分ける。クエストのボタンには攻略中のワールドとスター数を表示する。
  */
 import { APP_INFO, TITLE_COURSES } from '../config.js';
 import { h, s } from '../utils/helpers.js';
@@ -41,9 +43,24 @@ export function buildLogo() {
   return svg;
 }
 
+const WORLD_STATUS_TEXT = {
+  open: '攻略中', 'in-progress': '攻略中', cleared: 'CLEAR!', complete: 'COMPLETE!',
+};
+
+/** クエストの攻略状況（例：WORLD 01 攻略中・⭐ 8 / 15） */
+function questProgressLine(p) {
+  if (!p || !p.maxStars) return h('span', { class: 'menu-card__english' }, 'PATTERN QUEST');
+  const w = p.currentWorld;
+  return h('span', { class: 'menu-card__quest', dataset: { titleQuest: `${p.stars}/${p.maxStars}` } },
+    h('span', { class: 'menu-card__english' }, 'PATTERN QUEST'),
+    h('span', { class: 'menu-card__record menu-card__quest-progress' },
+      w ? h('span', {}, `WORLD ${String(w.number).padStart(2, '0')} ${WORLD_STATUS_TEXT[p.currentWorldStatus] ?? '攻略中'}`) : null,
+      h('span', { class: 'menu-card__stars' }, `⭐ ${p.stars} / ${p.maxStars}`)));
+}
+
 export function renderTitleScreen(container, {
   onTraining, onHelp, onLessons, onChallenge, onRecords, onSettings, lessonsAvailable = true, warning, saveWarning = null,
-  grade = 'elementary6', onGrade, challengeBest = null, onRank = null,
+  grade = 'elementary6', onGrade, challengeBest = null, onRank = null, onQuest = null, questProgress = null,
 }) {
   const course = TITLE_COURSES.find((c) => c.id === grade) ?? TITLE_COURSES[0];
   const menuCard = ({ action, icon, title, desc, onClick, cls = '', extra = null, disabled = false }) => h('button', {
@@ -87,13 +104,17 @@ export function renderTitleScreen(container, {
             dataset: { course: c.id, sfx: 'select' },
             onClick: () => { if (c.id !== course.id) onGrade?.(c.id); },
           }, c.label))),
-        // 主要な学習モード（レッスン・トレーニング・パーフェクトチャレンジ）
-        h('div', { class: 'title__main-menu' },
+        // 主要な学習モード（LEARNING・CHALLENGE・ADVENTURE の3つのまとまり）
+        h('div', { class: `title__main-menu${onQuest ? ' title__main-menu--grouped' : ''}` },
+          h('section', { class: 'title__group title__group--learning', 'aria-label': 'LEARNING 学ぶ' },
+          h('h2', { class: 'title__group-label', 'aria-hidden': 'true' }, 'LEARNING'),
           menuCard({
             action: 'lessons', icon: '📘', title: 'レッスン', cls: 'menu-card--lesson', onClick: onLessons, disabled: !lessonsAvailable,
             desc: lessonsAvailable ? '基本から学んでみよう！' : 'レッスンのデータを読み込めませんでした',
           }),
-          menuCard({ action: 'training', icon: '▶', title: 'トレーニング', desc: 'いろいろな問題にチャレンジ！', onClick: onTraining }),
+          menuCard({ action: 'training', icon: '▶', title: 'トレーニング', desc: 'いろいろな問題にチャレンジ！', onClick: onTraining })),
+          h('section', { class: 'title__group title__group--challenge', 'aria-label': 'CHALLENGE 挑戦する' },
+          h('h2', { class: 'title__group-label', 'aria-hidden': 'true' }, 'CHALLENGE'),
           menuCard({
             action: 'challenge', icon: '🏆', title: 'パーフェクトチャレンジ', desc: '5問すべての正解を目指そう！', cls: 'menu-card--challenge', onClick: onChallenge, extra: best,
           }),
@@ -105,6 +126,17 @@ export function renderTitleScreen(container, {
             cls: 'menu-card--rank',
             onClick: onRank,
           }) : null),
+          onQuest ? h('section', { class: 'title__group title__group--adventure', 'aria-label': 'ADVENTURE 冒険する' },
+            h('h2', { class: 'title__group-label', 'aria-hidden': 'true' }, 'ADVENTURE'),
+            menuCard({
+              action: 'quest',
+              icon: '🗺️',
+              title: 'パターン・クエスト',
+              desc: 'モンスターを倒して、冒険の世界を攻略しよう！',
+              cls: 'menu-card--quest',
+              onClick: onQuest,
+              extra: questProgressLine(questProgress),
+            })) : null),
         // 学習記録・あそびかた・設定（コンパクトなボタン）
         h('div', { class: 'title__sub-menu' },
           subButton('records', '📊', '学習記録', '自分の成長を確認しよう！', onRecords),

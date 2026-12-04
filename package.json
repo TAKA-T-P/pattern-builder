@@ -1,6 +1,6 @@
 {
   "name": "pattern-builder",
-  "version": "0.6.6",
+  "version": "0.7.0",
   "description": "パターン・ビルダー ～場合の数と確率～ (PATTERN BUILDER) — 樹形図や表を作って場合の数を学ぶWebアプリ",
   "private": true,
   "type": "module",

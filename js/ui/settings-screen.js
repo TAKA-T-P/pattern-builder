@@ -271,7 +271,7 @@ export function renderSettingsScreen(container, o) {
           },
         }, '設定を初期化')),
       h('section', { class: 'set-card set-card--danger' }, h('h2', { class: 'set-card__title' }, '学習記録を削除'),
-        h('p', { class: 'set-note' }, 'トレーニング・復習・パーフェクトチャレンジの記録、称号、レッスンのクリア状況、学習履歴を削除します。削除する前に、引継ぎコードを発行しておくと元に戻せます。'),
+        h('p', { class: 'set-note' }, 'トレーニング・復習・パーフェクトチャレンジ・段位認定・パターン・クエストの記録、称号、レッスンのクリア状況、学習履歴を削除します。削除する前に、引継ぎコードを発行しておくと元に戻せます。'),
         h('div', { class: 'set-actions' },
           h('button', {
             type: 'button', class: 'btn btn--ghost', dataset: { action: 'issue-before-delete' },
@@ -283,7 +283,7 @@ export function renderSettingsScreen(container, o) {
               const first = await o.screens.confirm({ title: '学習記録の削除', message: 'すべての学習記録を削除しますか？', okLabel: '削除へ進む', cancelLabel: 'やめる', danger: true });
               if (!first) return;
               const second = await o.screens.confirm({
-                title: '本当に削除しますか？', message: '連続パーフェクト記録・称号・レッスンのクリア状況も削除されます。この操作は取り消せません。', okLabel: '削除する', cancelLabel: 'やめる', danger: true,
+                title: '本当に削除しますか？', message: '連続パーフェクト記録・称号・レッスンのクリア状況・クエストのスターも削除されます。この操作は取り消せません。', okLabel: '削除する', cancelLabel: 'やめる', danger: true,
               });
               if (!second) return;
               say((await o.deleteAll()) ? '学習記録を削除しました。' : '学習記録を保存できなかったため、削除は画面の上だけになりました。', 'info');

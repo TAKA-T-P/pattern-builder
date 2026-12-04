@@ -20,7 +20,9 @@
  *   processedIds: [ … ]（集計済みのセッション・チャレンジのID。二重集計を防ぐ）,
  *   activeChallenge: null | { attemptId, challengeKey, startedAt, status, eligible, firstFailure, tabId, heartbeatAt },
  *   rankRecords: { counting | probability: { attempts, completedAttempts, abandonedAttempts, bestScore, bestRank, … } }（Ver. 0.6.0 段位認定）,
- *   activeRank: null | { attemptId, course, startedAt, tabId, heartbeatAt }（段位認定のプレイ中）
+ *   activeRank: null | { attemptId, course, startedAt, tabId, heartbeatAt }（段位認定のプレイ中）,
+ *   questRecords: { stages: { [ステージID]: {…} }, enemies: { [敵ID]: {…} } }（Ver. 0.7.0 パターン・クエスト）,
+ *   activeQuest: null | { attemptId, stageId, enemyId, startedAt, tabId }（クエストの挑戦中）
  * }
  * 学年・カテゴリ・難易度・形式・学習内容・学習モードを複合キーで集計するので、複数の条件での絞り込みができる。
  * 問題文・正解・プレイ途中の解答状態・操作履歴・個人情報は保存しない。
@@ -30,6 +32,9 @@ import { APP_INFO, DEFAULT_SETTINGS, SAVE_LIMITS } from '../config.js';
 import { DEFAULT_SOUND_SETTINGS, normalizeSoundSettings } from '../audio/sound-settings.js';
 import { validateRankRecords, migrateRankRecords } from '../rank/rank-records.js';
 import { mergeLegacyChallengeRecords, migrateChallengeKey } from '../challenge/challenge.js';
+import {
+  emptyQuestRecords, migrateQuestRecords, questTotals, validateQuestRecords,
+} from '../quest/quest-records.js';
 
 export const APP_ID = 'pattern-builder';
 export const SCHEMA_VERSION = 1;
@@ -75,6 +80,8 @@ export function createDefaultSaveData(now = new Date()) {
     activeChallenge: null,
     rankRecords: {},
     activeRank: null,
+    questRecords: emptyQuestRecords(),
+    activeQuest: null,
   };
 }
 
@@ -101,6 +108,10 @@ export function migrateSaveData(data) {
   if (out.activeChallenge && typeof out.activeChallenge === 'object') {
     out.activeChallenge.challengeKey = migrateChallengeKey(out.activeChallenge.challengeKey);
   }
+  // Ver. 0.7.0：パターン・クエストの記録（questRecords・activeQuest）。Ver. 0.6.6 以前の記録には無いので初期状態を補う。
+  // ほかの記録はそのまま。形式の互換を保てるので schemaVersion は 1 のまま
+  if (out.questRecords === undefined || out.questRecords === null || isObj(out.questRecords)) migrateQuestRecords(out);
+  if (out.activeQuest === undefined) out.activeQuest = null;
   return out;
 }
 
@@ -234,6 +245,8 @@ export function validateSaveData(data, o = {}) {
   if (data.activeChallenge !== null && data.activeChallenge !== undefined && !isObj(data.activeChallenge)) errors.push('activeChallenge が不正です');
   validateRankRecords(data.rankRecords, errors);
   if (data.activeRank !== null && data.activeRank !== undefined && !isObj(data.activeRank)) errors.push('activeRank が不正です');
+  validateQuestRecords(data.questRecords, errors);
+  if (data.activeQuest !== null && data.activeQuest !== undefined && !isObj(data.activeQuest)) errors.push('activeQuest が不正です');
   return errors;
 }
 
@@ -252,7 +265,12 @@ export function summarizeSaveData(data) {
     lessonsCleared: Object.values(data.lessonProgress ?? {}).filter((p) => p.status === 'cleared').length,
     // 段位認定の最高正解数（コースごと）
     rankBest: Object.fromEntries(Object.entries(data.rankRecords ?? {}).map(([c, r]) => [c, r?.bestScore ?? 0])),
+    // パターン・クエスト：クリアしたステージの数・最高スターの合計（保存データにあるステージで数える）
+    questClearedStages: Object.values(data.questRecords?.stages ?? {}).filter((r) => (r?.bestStars ?? 0) > 0).length,
+    questStars: Object.values(data.questRecords?.stages ?? {}).reduce((n, r) => n + (r?.bestStars ?? 0), 0),
+    questAttempts: questTotals(data).attempts,
     hasRecords: sum('sessions') > 0 || records.length > 0 || Object.keys(data.lessonProgress ?? {}).length > 0
-      || Object.values(data.rankRecords ?? {}).some((r) => (r?.attempts ?? 0) > 0),
+      || Object.values(data.rankRecords ?? {}).some((r) => (r?.attempts ?? 0) > 0)
+      || questTotals(data).attempts > 0,
   };
 }

@@ -18,12 +18,14 @@ import { copyWithToast, downloadText, safeFileName } from '../developer/develope
 import { checkQuestion } from '../developer/developer-validator.js';
 import { lessonCode } from './lesson-screen.js';
 import { renderRankTab } from './developer-rank-tab.js';
+import { renderQuestTab } from './developer-quest-tab.js';
 
 export const TABS = Object.freeze([
   { id: 'fixed', label: '固定問題' },
   { id: 'generator', label: '自動生成' },
   { id: 'lessons', label: 'レッスン' },
   { id: 'rank', label: '段位認定' },
+  { id: 'quest', label: 'クエスト' },
   { id: 'validation', label: 'データ検証' },
 ]);
 
@@ -126,6 +128,7 @@ function renderPanel(panel, m) {
   else if (m.state.tab === 'lessons') renderLessonsTab(panel, m);
   else if (m.state.tab === 'validation') renderValidationTab(panel, m);
   else if (m.state.tab === 'rank') renderRankTab(panel, m);
+  else if (m.state.tab === 'quest') renderQuestTab(panel, m);
   else renderFixedTab(panel, m);
 }
 
