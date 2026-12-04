@@ -21,24 +21,28 @@ import { overview } from '../js/records/statistics.js';
 import { emptyProbabilityInput } from '../js/utils/probability.js';
 
 // ---------------------------------------------------------------- 段位・レベル
-test('段位：得点の境界（5点ごとに1つ上がる。0〜4=未認定・5=5級・25=1級・30=初段・75=十段・80以上=皆伝）', () => {
-  const expected = ['unranked', 'kyu-5', 'kyu-4', 'kyu-3', 'kyu-2', 'kyu-1',
+test('段位：得点の境界（5点ごとに1つ上がる。0〜4=未認定・5=9級・45=1級・50=初段・95=十段・100以上=皆伝）', () => {
+  const expected = ['unranked', 'kyu-9', 'kyu-8', 'kyu-7', 'kyu-6', 'kyu-5', 'kyu-4', 'kyu-3', 'kyu-2', 'kyu-1',
     'dan-1', 'dan-2', 'dan-3', 'dan-4', 'dan-5', 'dan-6', 'dan-7', 'dan-8', 'dan-9', 'dan-10', 'master'];
   expected.forEach((id, i) => {
     assert.equal(rankForScore(i * 5, 'counting').id, id, `score ${i * 5}`);
     if (i > 0) assert.equal(rankForScore(i * 5 - 1, 'counting').id, expected[i - 1], `score ${i * 5 - 1}`);
   });
-  for (const s of [80, 85, 100, 500]) assert.equal(rankForScore(s, 'probability').id, 'master');
-  assert.equal(RANKS.length - 1, 16, '16段階');
+  for (const s of [100, 105, 120, 500]) assert.equal(rankForScore(s, 'probability').id, 'master');
+  assert.equal(rankForScore(95, 'probability').id, 'dan-10');
+  assert.equal(RANKS.length - 1, 20, '20段階');
+  assert.equal(rankById('kyu-9').label, '9級');
+  assert.equal(rankById('kyu-6').group, 'kyu');
   assert.equal(rankById('dan-1').label, '初段');
   assert.equal(rankById('dan-10').label, '十段');
   assert.equal(rankById('master').label, '皆伝');
-  assert.equal(requiredScore('dan-3', 'counting'), 40);
-  assert.equal(requiredScore('master', 'counting'), 80);
-  assert.deepEqual(nextRank(35, 'counting'), { rank: rankById('dan-3'), remaining: 5 });
-  assert.deepEqual(nextRank(37, 'counting'), { rank: rankById('dan-3'), remaining: 3 });
-  assert.equal(nextRank(80, 'counting'), null);
-  assert.equal(nextRank(0, 'counting').rank.id, 'kyu-5');
+  assert.equal(requiredScore('dan-3', 'counting'), 60);
+  assert.equal(requiredScore('kyu-1', 'counting'), 45);
+  assert.equal(requiredScore('master', 'counting'), 100);
+  assert.deepEqual(nextRank(55, 'counting'), { rank: rankById('dan-3'), remaining: 5 });
+  assert.deepEqual(nextRank(57, 'counting'), { rank: rankById('dan-3'), remaining: 3 });
+  assert.equal(nextRank(100, 'counting'), null);
+  assert.equal(nextRank(0, 'counting').rank.id, 'kyu-9');
   // 段位のグループ（バッジのデザイン）
   assert.equal(rankById('kyu-1').group, 'kyu');
   assert.equal(rankById('dan-5').group, 'dan-low');
@@ -99,7 +103,7 @@ function fakeQuestion(level = 1, { fraction = false, format = 'tree' } = {}) {
 function newSession(o = {}) {
   const requests = [];
   const s = createRankSession({
-    course: 'counting',
+    course: o.course ?? 'counting',
     grade: 'elementary6',
     seed: 1,
     provider: (req) => {
@@ -162,7 +166,7 @@ test('セッション：STEP 1 の不正解は減点・入力の停止・同じ�
   const ok = chooseOption(s, 'B', 2200);
   assert.equal(ok.correct, true);
   assert.equal(ok.points, 5);
-  assert.equal(ok.rankUp.id, 'kyu-5', 'みきわめるの正解だけで5点＝5級');
+  assert.equal(ok.rankUp.id, 'kyu-9', 'みきわめるの正解だけで5点＝9級');
   assert.equal(s.score, 5);
   assert.equal(s.current.step, RANK_STEPS.SOLVE);
   assert.equal(chooseOption(s, 'B', 2300).accepted, false, 'STEP 2 で選び直しはできない');
@@ -186,7 +190,8 @@ test('セッション：STEP 2 の誤答は減点、未入力は答え合わせ�
   assert.equal(ok.points, 5);
   assert.equal(s.score, 10, '1問で10点');
   assert.equal(s.correct, 1);
-  assert.equal(ok.rankUp.id, 'kyu-4');
+  assert.equal(ok.rankUp.id, 'kyu-8');
+  assert.equal(ok.bonusMs, 0, '誤答したあとの正解では時間はふえない');
   assert.equal(s.questionResults[0].points, 10);
   assert.notEqual(s.current.question.id, before, '次の問題');
   assert.equal(s.current.step, RANK_STEPS.CHOOSE);
@@ -210,6 +215,53 @@ test('誤答の減点：1回のプレイで n 回目の誤答は 3秒 × n（図
   passQuestion(s, 7000);
   assert.equal(s.clock.penaltyMs, 35000);
   assert.equal(chooseOption(s, 'A', 8000).penaltyMs, 15000, '5回目');
+});
+
+test('ノーミスの正解：場合の数検定は +1秒、確率検定は +4秒（誤答があった問題・時間なしでは増えない）', () => {
+  const s = started();
+  chooseOption(s, 'B', 10000);
+  const ok = submitAnswer(s, '6', 11000);
+  assert.equal(ok.correct, true);
+  assert.equal(ok.bonusMs, 1000);
+  assert.equal(s.clock.penaltyMs, -1000);
+  assert.equal(remainingTime(s, 11000).ms, 110000);
+  // 図の選びまちがいがあった問題は増えない
+  chooseOption(s, 'A', 12000);
+  chooseOption(s, 'B', 13000);
+  assert.equal(submitAnswer(s, '6', 14000).bonusMs, 0);
+  assert.equal(s.bonusMs, 1000);
+  assert.equal(summarizeRank(s).bonusMs, 1000);
+  const p = started({ course: 'probability', fraction: true });
+  chooseOption(p, 'B', 20000);
+  const pok = submitAnswer(p, { mode: 'fraction', numerator: '1', denominator: '6', integer: '' }, 21000);
+  assert.equal(pok.correct, true);
+  assert.equal(pok.bonusMs, 4000);
+  assert.equal(remainingTime(p, 21000).ms, 103000);
+  // 約分不足は誤答に数えないので、そのあと正解しても増える
+  const p2 = started({ course: 'probability', fraction: true });
+  chooseOption(p2, 'B', 5000);
+  assert.equal(submitAnswer(p2, { mode: 'fraction', numerator: '2', denominator: '12', integer: '' }, 6000).soft, true);
+  assert.equal(submitAnswer(p2, { mode: 'fraction', numerator: '1', denominator: '6', integer: '' }, 7000).bonusMs, 4000);
+  // 制限時間より多くはならない（開始直後の正解）
+  const q = started({ course: 'probability', fraction: true });
+  chooseOption(q, 'B', 0);
+  assert.equal(submitAnswer(q, { mode: 'fraction', numerator: '1', denominator: '6', integer: '' }, 1500).bonusMs, 1000, '1秒単位で、使った時間まで');
+  assert.equal(remainingTime(q, 1500).ms, 119500);
+  // 時間なし
+  const u = started({ timing: { ...RANK_TIMING, noMissBonusMs: { counting: 0, probability: 0 } } });
+  chooseOption(u, 'B', 1000);
+  assert.equal(submitAnswer(u, '6', 2000).bonusMs, 0);
+});
+
+test('ノーミスの正解：ロスタイム中の正解では時間は増えない（その正解で終了）', () => {
+  const s = started();
+  chooseOption(s, 'B', 1000);
+  updateClock(s, 120500);
+  assert.equal(s.status, RANK_STATUS.OVERTIME);
+  const ok = submitAnswer(s, '6', 121000);
+  assert.equal(ok.correct, true);
+  assert.equal(ok.bonusMs, 0);
+  assert.equal(s.status, RANK_STATUS.FINISHED);
 });
 
 test('誤答の減点：時間なし（減点0）のときは減点しない', () => {
@@ -348,10 +400,15 @@ test('レベルアップ・段位アップ・皆伝到達と、皆伝のあと�
     }
   }
   assert.deepEqual(ups.filter((x) => x.level).map((x) => x.score), [30, 60, 90]);
-  assert.equal(ups.filter((x) => x.rank).length, 16, 'ステップの正解ごとに1つずつ上がる');
-  assert.deepEqual(ups.filter((x) => x.master).map((x) => x.score), [80]);
+  assert.equal(ups.filter((x) => x.rank).length, 18, 'ステップの正解ごとに1つずつ上がる');
+  assert.deepEqual(ups.filter((x) => x.master), [], '90点ではまだ皆伝ではない');
   assert.equal(s.score, 90);
-  for (let i = 0; i < 9; i += 1) solve(s, 20000 + i * 1000);
+  assert.equal(rankForScore(s.score, 'counting').id, 'dan-9');
+  const masters = [];
+  for (let i = 0; i < 9; i += 1) {
+    for (const r of solve(s, 20000 + i * 1000, '6', true)) if (r.master) masters.push(s.score);
+  }
+  assert.deepEqual(masters, [100], '100点で皆伝');
   assert.equal(s.score, 180);
   assert.equal(s.level, 6);
   // 出題の要求は、いまのレベルで行う
@@ -447,14 +504,15 @@ test('記録：開始で挑戦回数、終了で最高記録・段位（下が�
   assert.equal(r1.rankUp, true);
   let rec = readRankRecord(d, 'counting');
   assert.equal(rec.bestScore, 40, '4問 × 10点');
-  assert.equal(rec.bestRank, 'dan-3');
-  assert.ok(rec.rankAchievedAt['kyu-5'] && rec.rankAchievedAt['dan-3'], '飛び級しても下の段位も獲得');
+  assert.equal(rec.bestRank, 'kyu-2');
+  assert.ok(rec.rankAchievedAt['kyu-9'] && rec.rankAchievedAt['kyu-2'], '飛び級しても下の段位も獲得');
+  assert.equal(rec.rankAchievedAt['kyu-1'], undefined);
   assert.equal(recordRankResult(d, { attemptId: 'a1', course: 'counting', grade: 'junior2', summary: { score: 20 } }), false, '二重に数えない');
   const r2 = playOnce(d, 3, { id: 'a2' });
   assert.equal(r2.newRecord, false);
   rec = readRankRecord(d, 'counting');
   assert.equal(rec.bestScore, 40);
-  assert.equal(rec.bestRank, 'dan-3', '最高段位は下がらない');
+  assert.equal(rec.bestRank, 'kyu-2', '最高段位は下がらない');
   assert.equal(rec.attempts, 2);
   assert.equal(rec.completedAttempts, 2);
   assert.equal(rec.totalCorrect, 7, '両方のステップを正解した問題の累計');
@@ -549,15 +607,52 @@ test('保存データ：Ver. 0.6.0（正解数制）の記録は得点制に直�
   assert.equal(r.bestScore, 60);
   assert.equal(r.totalScore, 90);
   assert.equal(r.totalCorrect, 9);
-  assert.equal(r.bestRank, 'dan-7');
-  assert.equal(r.scoreVersion, 2);
-  assert.equal(r.rankAchievedAt['dan-7'], '2026-12-03T01:00:00.000Z', '新しく届いた段位の日時を補う');
+  assert.equal(r.bestRank, 'dan-3');
+  assert.equal(r.scoreVersion, 3);
+  assert.equal(r.rankAchievedAt['dan-3'], '2026-12-03T01:00:00.000Z', '新しく届いた段位の日時を補う');
+  assert.equal(r.rankAchievedAt['dan-4'], undefined);
   assert.equal(m.recentSessions[0].score, 60);
-  assert.equal(m.recentSessions[0].rankId, 'dan-7');
+  assert.equal(m.recentSessions[0].rankId, 'dan-3');
   assert.deepEqual(validateSaveData(m), []);
   const again = migrateSaveData(structuredClone(m));
   assert.equal(again.rankRecords.counting.bestScore, 60, '2回目は変えない');
   assert.equal(again.recentSessions[0].score, 60);
+});
+
+test('保存データ：Ver. 0.6.1〜0.6.2（16段階）の記録は、得点はそのままで20段階の段位に付け直す（何度読み込んでも同じ）', () => {
+  const old = createDefaultSaveData();
+  const d1 = '2026-12-01T00:00:00.000Z';
+  const d2 = '2026-12-02T00:00:00.000Z';
+  const d3 = '2026-12-03T00:00:00.000Z';
+  old.rankRecords = {
+    counting: {
+      scoreVersion: 2, attempts: 3, completedAttempts: 3, abandonedAttempts: 0, bestScore: 60, bestRank: 'dan-7', totalScore: 120, totalCorrect: 10,
+      totalPlayTime: 360, totalWrongChoices: 0, totalWrongAnswers: 0, totalPasses: 0, totalSoftErrors: 0, totalTimeouts: 0, totalQuestions: 12,
+      errorKinds: {}, firstPlayedAt: d1, lastPlayedAt: d3, bestRecordAt: d3,
+      // 旧16段階：5級=5点（12/1）、初段=30点（12/2）、七段=60点（12/3）
+      rankAchievedAt: { 'kyu-5': d1, 'kyu-1': d1, 'dan-1': d2, 'dan-7': d3 },
+    },
+  };
+  old.recentSessions = [{
+    id: 'r2', playMode: 'rank', scoreVersion: 2, at: d3, grade: 'junior2', rankCourse: 'counting', score: 60, correct: 6, rankId: 'dan-7', questionCount: 7, firstTryCount: 6, elapsedMs: 120000, label: 'x', notes: [],
+  }];
+  const m = migrateSaveData(structuredClone(old));
+  const r = m.rankRecords.counting;
+  assert.equal(r.bestScore, 60, '得点は変えない');
+  assert.equal(r.totalScore, 120);
+  assert.equal(r.bestRank, 'dan-3', '60点は20段階では三段');
+  assert.equal(r.scoreVersion, 3);
+  assert.equal(r.rankAchievedAt['kyu-9'], d1, '5点に届いた日');
+  assert.equal(r.rankAchievedAt['kyu-4'], d2, '30点に届いた日（旧初段）');
+  assert.equal(r.rankAchievedAt['kyu-3'], d3, '35点以上は旧七段の日');
+  assert.equal(r.rankAchievedAt['dan-3'], d3);
+  assert.equal(r.rankAchievedAt['dan-4'], undefined, '届いていない段位は付けない');
+  assert.equal(r.rankAchievedAt['dan-7'], undefined);
+  assert.equal(m.recentSessions[0].score, 60);
+  assert.equal(m.recentSessions[0].correct, 6);
+  assert.equal(m.recentSessions[0].rankId, 'dan-3');
+  assert.deepEqual(validateSaveData(m), []);
+  assert.deepEqual(migrateSaveData(structuredClone(m)).rankRecords, m.rankRecords, '2回目は変えない');
 });
 
 test('保存データ：記録の不整合（完了＋中断が挑戦回数より多い など）を検出する', () => {
@@ -580,7 +675,7 @@ test('引継ぎコード：PB1 形式のまま段位認定の記録を引き継�
   assert.ok(code.startsWith('PB1.'));
   const back = await decodeTransferCode(code);
   assert.equal(back.rankRecords.probability.bestScore, 60);
-  assert.equal(back.rankRecords.probability.bestRank, 'dan-7');
+  assert.equal(back.rankRecords.probability.bestRank, 'dan-3');
   assert.equal(back.activeRank, null);
 });
 

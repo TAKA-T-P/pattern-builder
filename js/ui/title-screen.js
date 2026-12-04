@@ -60,9 +60,9 @@ export function renderTitleScreen(container, {
   }, h('span', { class: 'title__sub-icon', 'aria-hidden': 'true' }, icon), h('span', { class: 'title__sub-label' }, label),
   h('span', { class: 'title__sub-desc' }, desc));
   // パーフェクトチャレンジ：いまの学習コースの最高連続記録（記録がなければ表示しない）
-  const best = challengeBest && challengeBest.bestStreak > 0
-    ? h('span', { class: 'menu-card__record', dataset: { titleBest: String(challengeBest.bestStreak) } },
-      `自己ベスト：${challengeBest.bestStreak}回連続パーフェクト${challengeBest.title ? `　${challengeBest.title.icon} ${challengeBest.title.name}` : ''}`)
+  const best = challengeBest && challengeBest.perfectCount > 0
+    ? h('span', { class: 'menu-card__record', dataset: { titleBest: String(challengeBest.perfectCount) } },
+      `パーフェクト累計 ${challengeBest.perfectCount}回・★${challengeBest.starCount}${challengeBest.title ? `　${challengeBest.title.icon} ${challengeBest.title.name}` : ''}`)
     : null;
   // 段位認定：コースごとの最高認定段位（記録がなければ「未認定」）
   const rankLine = rankBest.length

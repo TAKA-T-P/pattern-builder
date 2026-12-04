@@ -3,6 +3,7 @@
  * 確認から「時間制限なしでもう一度解く」ができる（記録には反映しない）。
  */
 import { h, clearElement } from '../utils/helpers.js';
+import { renderQuestionText } from '../utils/question-text.js';
 import { sfx } from '../audio/sound-manager.js';
 import { nextRank, rankById, levelInfo, rankCourse } from '../rank/rank-config.js';
 import { RANK_RESULT, RANK_RESULT_LABELS, RANK_RESULT_MARKS } from '../rank/rank-session.js';
@@ -55,7 +56,7 @@ export function renderRankResult(container, o) {
   const next = nextRank(record ? record.bestScore : summary.score, summary.course);
 
   const messages = [];
-  if (summary.score === 0) messages.push(h('p', { class: 'rank-result__msg' }, 'まずは図を1つ見きわめて5級（5点）を目指そう！'));
+  if (summary.score === 0) messages.push(h('p', { class: 'rank-result__msg' }, 'まずは図を1つ見きわめて9級（5点）を目指そう！'));
   if (outcome?.newRecord) messages.push(h('p', { class: 'rank-result__new', dataset: { newRecord: '' } }, 'NEW RECORD!'));
   if (outcome?.rankUp) {
     const prev = rankById(outcome.previousRank);
@@ -145,7 +146,7 @@ export function buildRankReview(result, o = {}) {
     h('div', { class: 'rank-review__head' },
       h('span', { class: 'rank-review__status' }, `${RANK_RESULT_MARKS[result.status]} ${RANK_RESULT_LABELS[result.status]}`),
       h('span', { class: 'rank-review__meta' }, `${levelInfo(result.level).label}・${FORMAT_LABELS[q.format]}`)),
-    h('p', { class: 'rank-review__question' }, q.question),
+    h('p', { class: 'rank-review__question' }, renderQuestionText(q.question)),
     q.instruction ? h('p', { class: 'rank-review__instruction' }, q.instruction) : null,
   );
   const cards = h('div', { class: 'rank-review__options' });

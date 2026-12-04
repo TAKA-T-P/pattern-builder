@@ -1,5 +1,5 @@
 /**
- * 第5段階：パーフェクトチャレンジ（指示書 31-1〜31-3）。
+ * 第5段階：パーフェクトチャレンジ（指示書 31-1〜31-3）。Ver. 0.6.3：称号は累計回数と★の数、記録はコースごと。
  * 判定は既存の QuestionRun で実際に解いた結果から確かめる。
  */
 import { test } from 'node:test';
@@ -12,12 +12,12 @@ import { getCorrectTreeOutcomes, getOutcomeKeyFn } from '../js/core/answer-valid
 import { getCanonicalSelection } from '../js/builders/table-builder.js';
 import { inputFromFraction } from '../js/utils/probability.js';
 import { isPerfectResult } from '../js/records/statistics.js';
-import { createDefaultSaveData } from '../js/storage/save-schema.js';
+import { createDefaultSaveData, migrateSaveData, validateSaveData } from '../js/storage/save-schema.js';
 import { createRng } from '../js/utils/random.js';
 import {
   CHALLENGE_QUESTION_COUNT, buildChallengeQuestions, canStartChallenge, challengeKey, challengeSettings, coursesForGrade,
-  createEligibility, loseEligibility, newAttempt, nextTitle, recordChallengeAbandon, recordChallengeResult, recordChallengeStart,
-  titleForStreak, titlesFor,
+  bestForGrade, createEligibility, loseEligibility, newAttempt, nextTitle, recordChallengeAbandon, recordChallengeResult, recordChallengeStart,
+  titleConditionText, titleForRecord, titleShortfall, titlesFor,
 } from '../js/challenge/challenge.js';
 
 const courses = loadJson('data/challenge-courses.json');
@@ -122,72 +122,101 @@ test('資格は一度失うと戻らない。最初に失った理由と場所�
   assert.deepEqual(e, { perfectEligible: false, firstFailure: { questionIndex: 2, stepIndex: 1, reason: 'incorrect' } });
 });
 
-test('連続記録：パーフェクトで1増え、失敗で0。最高記録は減らない。10回を超えても伸びる。称号は失わない', () => {
-  const d = createDefaultSaveData();
-  const key = challengeKey('junior2', 'all-mixed', 2);
-  const play = (perfect) => {
+/** 記録をつけるための小さな道具 */
+function player(d) {
+  return (key, perfect, difficulty = 1) => {
     const a = newAttempt(key);
     recordChallengeStart(d, a);
     return recordChallengeResult(d, {
-      attemptId: a.attemptId, challengeKey: key, perfect, completedAt: new Date(),
+      attemptId: a.attemptId, challengeKey: key, perfect, difficulty, completedAt: new Date(),
     }, titles);
   };
-  const first = play(true);
-  assert.equal(first.record.currentStreak, 1);
+}
+
+test('称号の条件：パーフェクトの累計回数と★の累計（10段階）', () => {
+  assert.equal(titles.length, 10);
+  assert.deepEqual(titles.map((t) => [t.perfects, t.stars]), [
+    [1, 0], [2, 0], [3, 0], [4, 0], [5, 8], [6, 10], [7, 12], [8, 16], [9, 20], [10, 24],
+  ]);
+  const at = (perfectCount, starCount) => titleForRecord(titles, { perfectCount, starCount })?.id ?? null;
+  assert.equal(at(0, 0), null);
+  assert.equal(at(4, 4), 'perfect-title-04');
+  assert.equal(at(7, 7), 'perfect-title-04', '★が足りなければ上がらない');
+  assert.equal(at(5, 8), 'perfect-title-05');
+  assert.equal(at(10, 23), 'perfect-title-09');
+  assert.equal(at(10, 24), 'perfect-title-10');
+  assert.equal(at(8, 24), 'perfect-title-08', '回数が足りなければ上がらない');
+  assert.deepEqual(titleShortfall(nextTitle(titles, { perfectCount: 6, starCount: 9 }), { perfectCount: 6, starCount: 9 }), { perfects: 0, stars: 1 });
+  assert.equal(titleConditionText(titles[4]), 'パーフェクト累計5回・★8個以上');
+  assert.equal(nextTitle(titles, { perfectCount: 30, starCount: 90 }), null);
+});
+
+test('★1だけなら、最高の称号まで24回のパーフェクトが必要。★3なら10回', () => {
+  const d = createDefaultSaveData();
+  const play = player(d);
+  const key = challengeKey('junior2', 'all-mixed');
+  let n = 0;
+  while (!d.challengeRecords[key] || titleForRecord(titles, d.challengeRecords[key])?.id !== 'perfect-title-10') {
+    play(key, true, 1);
+    n += 1;
+  }
+  assert.equal(n, 24);
+  const d3 = createDefaultSaveData();
+  const play3 = player(d3);
+  let m = 0;
+  let last;
+  do { last = play3(key, true, 3); m += 1; } while (titleForRecord(titles, last.record)?.id !== 'perfect-title-10');
+  assert.equal(m, 10);
+  assert.equal(last.record.starCount, 30);
+});
+
+test('記録：パーフェクトで累計・★（難易度の数）・連続が増える。失敗で連続だけ0。称号は失わない', () => {
+  const d = createDefaultSaveData();
+  const play = player(d);
+  const key = challengeKey('junior2', 'all-mixed');
+  const first = play(key, true, 2);
+  assert.deepEqual([first.record.perfectCount, first.record.starCount, first.record.currentStreak, first.starsEarned], [1, 2, 1, 2]);
   assert.deepEqual(first.newTitles.map((t) => t.id), ['perfect-title-01']);
   assert.equal(first.newRecord, true);
-  for (let i = 0; i < 4; i += 1) play(true);
-  const fail = play(false);
-  assert.deepEqual([fail.record.currentStreak, fail.record.bestStreak], [0, 5]);
+  play(key, true, 3);
+  play(key, true, 1);
+  const fail = play(key, false, 3);
+  assert.deepEqual([fail.record.perfectCount, fail.record.starCount, fail.record.currentStreak, fail.record.bestStreak, fail.starsEarned], [3, 6, 0, 3, 0]);
   assert.equal(fail.newTitles.length, 0);
-  assert.ok(fail.record.unlockedTitles.includes('perfect-title-05'), '称号は失わない');
-  let last;
-  for (let i = 0; i < 12; i += 1) last = play(true);
-  assert.deepEqual([last.record.currentStreak, last.record.bestStreak], [12, 12], '10回を超えても伸びる');
-  assert.equal(last.record.unlockedTitles.length, 10);
-  assert.equal(nextTitle(titles, 12), null, '最高の称号のあとは次の称号なし');
-  assert.equal(titleForStreak(titles, 12).id, 'perfect-title-10');
+  assert.equal(titleForRecord(titles, fail.record).id, 'perfect-title-03', '失敗しても称号は失わない');
+  const fourth = play(key, true, 2);
+  assert.deepEqual(fourth.newTitles.map((t) => t.id), ['perfect-title-04'], '連続でなくても累計で上がる');
+  assert.equal(fourth.newRecord, false, '連続の最高記録は3回のまま');
+  // 5回目：★8以上で「パターンマスター」
+  const fifth = play(key, true, 1);
+  assert.deepEqual([fifth.record.perfectCount, fifth.record.starCount], [5, 9]);
+  assert.deepEqual(fifth.newTitles.map((t) => t.id), ['perfect-title-05']);
+  assert.ok(fifth.record.unlockedTitles.includes('perfect-title-05'));
   const r = d.challengeRecords[key];
-  assert.deepEqual([r.attempts, r.completedAttempts, r.perfectCount], [18, 18, 17]);
+  assert.deepEqual([r.attempts, r.completedAttempts, r.perfectCount], [6, 6, 5]);
 });
 
-test('記録は学習コース・チャレンジコース・難易度ごとに独立。ほかのコースを遊んでもリセットしない', () => {
+test('記録は学習コース・チャレンジコースごとに1つ（難易度はまとめる）。ほかのコースを遊んでもリセットしない', () => {
   const d = createDefaultSaveData();
-  const win = (key) => {
-    const a = newAttempt(key);
-    recordChallengeStart(d, a);
-    recordChallengeResult(d, {
-      attemptId: a.attemptId, challengeKey: key, perfect: true, completedAt: new Date(),
-    }, titles);
-  };
-  const lose = (key) => {
-    const a = newAttempt(key);
-    recordChallengeStart(d, a);
-    recordChallengeResult(d, {
-      attemptId: a.attemptId, challengeKey: key, perfect: false, completedAt: new Date(),
-    }, titles);
-  };
-  win('junior2:counting-tree:1');
-  win('junior2:counting-tree:1');
-  lose('junior2:counting-tree:2');
-  lose('elementary6:counting-tree:1');
-  win('junior2:probability-mixed:1');
-  assert.equal(d.challengeRecords['junior2:counting-tree:1'].currentStreak, 2);
-  assert.equal(d.challengeRecords['junior2:counting-tree:2'].currentStreak, 0);
-  assert.equal(d.challengeRecords['elementary6:counting-tree:1'].bestStreak, 0);
+  const play = player(d);
+  play('junior2:counting-tree', true, 1);
+  play('junior2:counting-tree', true, 3);
+  play('elementary6:counting-tree', false, 1);
+  play('junior2:probability-mixed', true, 2);
+  assert.deepEqual(Object.keys(d.challengeRecords).sort(), ['elementary6:counting-tree', 'junior2:counting-tree', 'junior2:probability-mixed']);
+  const r = d.challengeRecords['junior2:counting-tree'];
+  assert.deepEqual([r.perfectCount, r.starCount, r.currentStreak], [2, 4, 2]);
+  assert.equal(d.challengeRecords['elementary6:counting-tree'].bestStreak, 0);
+  const best = bestForGrade(d, 'junior2', titles);
+  assert.deepEqual([best.perfectCount, best.starCount, best.title.id], [3, 6, 'perfect-title-02']);
 });
 
-test('途中終了：そのコースの連続記録だけを0にし、同じ中断を二度数えない。結果も二度集計しない', () => {
+test('途中終了：連続記録は0に戻さない。同じ中断を二度数えない。結果も二度集計しない', () => {
   const d = createDefaultSaveData();
-  const key = 'junior2:counting-mixed:1';
-  const other = 'junior2:counting-tree:1';
-  for (const k of [key, other]) {
-    const a = newAttempt(k);
-    recordChallengeStart(d, a);
-    recordChallengeResult(d, {
-      attemptId: a.attemptId, challengeKey: k, perfect: true, completedAt: new Date(),
-    }, titles);
-  }
+  const play = player(d);
+  const key = 'junior2:counting-mixed';
+  play(key, true, 1);
+  play(key, true, 1);
   const a = newAttempt(key);
   recordChallengeStart(d, a);
   assert.equal(d.activeChallenge.attemptId, a.attemptId, '始めた時点で進行中として残す');
@@ -195,15 +224,42 @@ test('途中終了：そのコースの連続記録だけを0にし、同じ中�
   assert.equal(recordChallengeAbandon(d, a.attemptId, key), false, '同じ中断は一度だけ');
   assert.equal(d.activeChallenge, null);
   const r = d.challengeRecords[key];
-  assert.deepEqual([r.currentStreak, r.bestStreak, r.abandonedAttempts, r.attempts], [0, 1, 1, 2]);
-  assert.equal(d.challengeRecords[other].currentStreak, 1, 'ほかのコースはそのまま');
+  assert.deepEqual([r.currentStreak, r.bestStreak, r.abandonedAttempts, r.attempts], [2, 2, 1, 3], '中断しても連続記録はそのまま');
+  const next = play(key, true, 1);
+  assert.equal(next.record.currentStreak, 3, '中断のあとも連続記録が続く');
   // 完了した結果の再表示で二重に数えない
   const b = newAttempt(key);
   recordChallengeStart(d, b);
-  const args = { attemptId: b.attemptId, challengeKey: key, perfect: true, completedAt: new Date() };
+  const args = {
+    attemptId: b.attemptId, challengeKey: key, perfect: true, difficulty: 2, completedAt: new Date(),
+  };
   assert.ok(recordChallengeResult(d, args, titles));
   assert.equal(recordChallengeResult(d, args, titles), false);
-  assert.equal(d.challengeRecords[key].perfectCount, 2);
+  assert.deepEqual([d.challengeRecords[key].perfectCount, d.challengeRecords[key].starCount], [4, 5]);
+});
+
+test('古い記録（難易度ごと）の移行：コースごとにまとめ、★はパーフェクト回数 × 難易度', () => {
+  const old = createDefaultSaveData();
+  const rec = (attempts, perfectCount, currentStreak, bestStreak, extra = {}) => ({
+    attempts, completedAttempts: attempts, abandonedAttempts: 0, perfectCount, currentStreak, bestStreak,
+    lastPlayedAt: null, lastPerfectAt: null, unlockedTitles: ['perfect-title-01'], ...extra,
+  });
+  old.challengeRecords = {
+    'junior2:all-mixed:1': rec(4, 3, 1, 2, { lastPlayedAt: '2026-11-01T00:00:00.000Z' }),
+    'junior2:all-mixed:3': rec(3, 2, 2, 2, { lastPlayedAt: '2026-11-20T00:00:00.000Z' }),
+    'elementary6:counting-tree:2': rec(1, 1, 1, 1),
+  };
+  old.activeChallenge = { attemptId: 'x', challengeKey: 'junior2:all-mixed:3', startedAt: '2026-11-20T00:00:00.000Z' };
+  const d = migrateSaveData(old);
+  assert.deepEqual(Object.keys(d.challengeRecords).sort(), ['elementary6:counting-tree', 'junior2:all-mixed']);
+  const r = d.challengeRecords['junior2:all-mixed'];
+  assert.deepEqual([r.attempts, r.perfectCount, r.starCount, r.currentStreak, r.bestStreak], [7, 5, 9, 2, 2]);
+  assert.equal(r.lastPlayedAt, '2026-11-20T00:00:00.000Z');
+  assert.equal(titleForRecord(titles, r).id, 'perfect-title-05', '新しい条件で称号を求める');
+  assert.equal(d.challengeRecords['elementary6:counting-tree'].starCount, 2);
+  assert.equal(d.activeChallenge.challengeKey, 'junior2:all-mixed');
+  assert.deepEqual(validateSaveData(d, { titleIds: titles.map((t) => t.id) }), []);
+  assert.deepEqual(migrateSaveData(d).challengeRecords, d.challengeRecords, '2回移行しても変わらない');
 });
 
 test('コース：小6は3コース、中2は7コース', () => {

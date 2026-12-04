@@ -11,8 +11,8 @@
  *     errors: { '学年|誤りの分類|学習モード': { occurrences, questions } },
  *     totals: { [学習モード]: { sessions, questions, first, final, elapsedMs } },
  *   },
- *   challengeRecords: { '学年:コース:難易度': { attempts, completedAttempts, abandonedAttempts, perfectCount,
- *                         currentStreak, bestStreak, lastPlayedAt, lastPerfectAt, unlockedTitles } },
+ *   challengeRecords: { '学年:コース': { attempts, completedAttempts, abandonedAttempts, perfectCount, starCount,
+ *                         currentStreak, bestStreak, lastPlayedAt, lastPerfectAt, unlockedTitles } }（Ver. 0.6.3 から難易度をまとめた）,
  *   lessonProgress: { 'lesson-01': { status, completedCount, clearedCount, lastResult, firstCompletedAt, firstClearedAt, lastCompletedAt } },
  *   studyDays: ['YYYY-MM-DD', …]（学習した日。重複なし・すべて残す）,
  *   daily: { 'YYYY-MM-DD': { sessions, questions, first, elapsedMs } }（直近365日分）,
@@ -29,6 +29,7 @@
 import { APP_INFO, DEFAULT_SETTINGS, SAVE_LIMITS } from '../config.js';
 import { DEFAULT_SOUND_SETTINGS, normalizeSoundSettings } from '../audio/sound-settings.js';
 import { validateRankRecords, migrateRankRecords } from '../rank/rank-records.js';
+import { mergeLegacyChallengeRecords, migrateChallengeKey } from '../challenge/challenge.js';
 
 export const APP_ID = 'pattern-builder';
 export const SCHEMA_VERSION = 1;
@@ -93,6 +94,13 @@ export function migrateSaveData(data) {
   if (out.activeRank === undefined) out.activeRank = null;
   // Ver. 0.6.1：正解数制から得点制へ（正解数 × 10点）。最高段位は最高得点から求め直す（2つの値が食い違わないように）
   migrateRankRecords(out);
+  // Ver. 0.6.3：パーフェクトチャレンジの記録を難易度ごとからコースごとにまとめ、★の累計（starCount）を加える
+  if (out.challengeRecords !== null && typeof out.challengeRecords === 'object' && !Array.isArray(out.challengeRecords)) {
+    out.challengeRecords = mergeLegacyChallengeRecords(out.challengeRecords);
+  }
+  if (out.activeChallenge && typeof out.activeChallenge === 'object') {
+    out.activeChallenge.challengeKey = migrateChallengeKey(out.activeChallenge.challengeKey);
+  }
   return out;
 }
 
@@ -168,16 +176,17 @@ export function validateSaveData(data, o = {}) {
   else {
     const titleIds = o.titleIds ? new Set(o.titleIds) : null;
     for (const [k, r] of Object.entries(data.challengeRecords)) {
-      if (!/^(elementary6|junior2):[a-z-]{1,40}:[123]$/.test(k) || !isObj(r)) {
+      if (!/^(elementary6|junior2):[a-z-]{1,40}$/.test(k) || !isObj(r)) {
         errors.push(`チャレンジの記録 ${k} が不正です`);
         continue;
       }
-      for (const f of ['attempts', 'completedAttempts', 'abandonedAttempts', 'perfectCount', 'currentStreak', 'bestStreak']) {
+      for (const f of ['attempts', 'completedAttempts', 'abandonedAttempts', 'perfectCount', 'starCount', 'currentStreak', 'bestStreak']) {
         if (!isCount(r[f])) errors.push(`チャレンジの記録 ${k}.${f} が不正です`);
       }
       if (r.completedAttempts + r.abandonedAttempts > r.attempts) errors.push(`チャレンジの記録 ${k} の回数が合いません`);
       if (r.perfectCount > r.completedAttempts) errors.push(`チャレンジの記録 ${k} のパーフェクト回数が多すぎます`);
       if (r.currentStreak > r.bestStreak || r.bestStreak > r.perfectCount) errors.push(`チャレンジの記録 ${k} の連続記録が合いません`);
+      if (r.starCount < r.perfectCount || r.starCount > r.perfectCount * 3) errors.push(`チャレンジの記録 ${k} の★の数が合いません`);
       if (!Array.isArray(r.unlockedTitles) || r.unlockedTitles.length > 50) errors.push(`チャレンジの記録 ${k} の称号が不正です`);
       else if (titleIds && r.unlockedTitles.some((t) => !titleIds.has(t))) errors.push(`チャレンジの記録 ${k} に存在しない称号があります`);
       if (!isIsoOrNull(r.lastPlayedAt) || !isIsoOrNull(r.lastPerfectAt)) errors.push(`チャレンジの記録 ${k} の日時が不正です`);
@@ -239,6 +248,7 @@ export function summarizeSaveData(data) {
     trainingSessions: Object.entries(totals).filter(([k]) => k.endsWith('|training')).reduce((s, [, v]) => s + (v.sessions ?? 0), 0),
     perfectCount: records.reduce((s, r) => s + r.perfectCount, 0),
     bestStreak: records.reduce((m, r) => Math.max(m, r.bestStreak), 0),
+    starCount: records.reduce((s, r) => s + (r.starCount ?? 0), 0),
     lessonsCleared: Object.values(data.lessonProgress ?? {}).filter((p) => p.status === 'cleared').length,
     // 段位認定の最高正解数（コースごと）
     rankBest: Object.fromEntries(Object.entries(data.rankRecords ?? {}).map(([c, r]) => [c, r?.bestScore ?? 0])),

@@ -3,6 +3,7 @@
  * 全ステップ終了後にだけ表示する。
  */
 import { h, clearElement } from '../utils/helpers.js';
+import { renderQuestionText } from '../utils/question-text.js';
 import { createTreeFromOutcomes, getCompletedOutcomes } from '../builders/tree-builder.js';
 import { TreeView, formatOutcome } from '../builders/tree-renderer.js';
 import { buildTableModel, createTableState, getCanonicalSelection } from '../builders/table-builder.js';
@@ -78,7 +79,7 @@ export function buildExplanation(question) {
   const visual = h('div', { class: 'explain__visual' });
   const body = h('div', { class: 'explain__body' });
   const wrap = h('div', { class: 'explain' }, visual, body);
-  body.append(h('p', { class: 'explain__question' }, question.question));
+  body.append(h('p', { class: 'explain__question' }, renderQuestionText(question.question)));
   if (question.experimentConfig) body.append(renderExperiment(question, { size: 'sm' }));
 
   if (question.type === 'tree') {

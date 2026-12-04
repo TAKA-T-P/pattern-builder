@@ -12,7 +12,9 @@ import {
   ANALYSIS_MODES, categoryRows, difficultyRows, errorRows, overview, recentDays, recentGrowth, stepRows,
 } from '../records/statistics.js';
 import { ERROR_GROUPS } from '../records/error-groups.js';
-import { challengeKey, nextTitle, titleForStreak } from '../challenge/challenge.js';
+import {
+  challengeKey, meetsTitle, nextTitle, shortfallText, titleConditionText, titleForRecord,
+} from '../challenge/challenge.js';
 import { LESSON_STATUS_LABELS } from '../lessons/lesson-progress.js';
 import { lessonCode } from './lesson-screen.js';
 import { RANK_COURSES, nextRank, rankById } from '../rank/rank-config.js';
@@ -88,7 +90,7 @@ function weekChart(days) {
  */
 export function renderRecordsScreen(container, o) {
   const state = {
-    tab: o.initialTab ?? 'summary', grade: o.grade, content: 'all', difficulty: 'all', type: 'all', chDifficulty: 1,
+    tab: o.initialTab ?? 'summary', grade: o.grade, content: 'all', difficulty: 'all', type: 'all',
   };
   const body = h('div', { class: 'records__body' });
   const tabs = h('div', { class: 'records__tabs', role: 'tablist', 'aria-label': '学習記録' });
@@ -249,55 +251,47 @@ export function renderRecordsScreen(container, o) {
   // ---------------------------------------------------------------- チャレンジ・称号
   function challengeTab() {
     const grades = state.grade === 'all' ? ['elementary6', 'junior2'] : [state.grade];
-    const diff = state.chDifficulty;
     const rows = [];
     for (const g of grades) {
       for (const c of o.courses.filter((x) => x.grades.includes(g))) {
-        const r = o.data.challengeRecords[challengeKey(g, c.id, diff)];
+        const r = o.data.challengeRecords[challengeKey(g, c.id)];
         rows.push({ grade: g, course: c, record: r });
       }
     }
     const titleOwners = new Map(o.titles.map((t) => [t.id, []]));
-    for (const [key, r] of Object.entries(o.data.challengeRecords)) {
-      const [g, courseId, d] = key.split(':');
-      if (!grades.includes(g) || Number(d) !== diff) continue;
-      const course = o.courses.find((c) => c.id === courseId);
-      for (const id of r.unlockedTitles) titleOwners.get(id)?.push(course?.name ?? courseId);
+    for (const { course, record } of rows) {
+      if (!record) continue;
+      for (const t of o.titles) if (meetsTitle(t, record)) titleOwners.get(t.id).push(course.name);
     }
     const gradeLabel = (g) => GRADE_FILTERS.find((x) => x.id === g).label;
     return [
-      h('div', { class: 'rec-filter' }, h('span', { class: 'rec-filter__label' }, '難易度'),
-        h('div', { class: 'rec-filter__options' }, Object.values(DIFFICULTIES).map((x) => h('button', {
-          type: 'button', class: `btn btn--small ${diff === x.id ? 'btn--primary' : 'btn--secondary'}`, 'aria-pressed': String(diff === x.id),
-          dataset: { chDifficulty: String(x.id) }, onClick: () => { state.chDifficulty = x.id; render(); },
-        }, `${x.stars} ${x.label}`)))),
       h('section', { class: 'rec-card' },
         h('h2', { class: 'rec-card__title' }, 'パーフェクトチャレンジの記録'),
         h('div', { class: 'rec-ch-list' }, rows.map(({ grade, course, record }) => {
-          const best = record ? titleForStreak(o.titles, record.bestStreak) : null;
-          const next = nextTitle(o.titles, record?.bestStreak ?? 0);
-          return h('div', { class: 'rec-ch', dataset: { challengeKey: challengeKey(grade, course.id, diff) } },
+          const best = record ? titleForRecord(o.titles, record) : null;
+          const next = nextTitle(o.titles, record);
+          return h('div', { class: 'rec-ch', dataset: { challengeKey: challengeKey(grade, course.id) } },
             h('div', { class: 'rec-ch__name' }, `${course.icon} ${course.name}`, grades.length > 1 ? h('span', { class: 'rec-ch__grade' }, gradeLabel(grade)) : null),
             record?.attempts ? h('div', { class: 'rec-ch__nums' },
-              h('span', {}, `連続 ${record.currentStreak}回`),
-              h('span', {}, `最高 ${record.bestStreak}回`),
-              h('span', {}, `パーフェクト ${record.perfectCount}回`),
+              h('span', {}, `パーフェクト累計 ${record.perfectCount}回`),
+              h('span', {}, `★${record.starCount ?? 0}`),
+              h('span', {}, `連続 ${record.currentStreak}回（最高 ${record.bestStreak}回）`),
               h('span', {}, `達成率 ${Math.round((record.perfectCount / record.attempts) * 100)}%（${record.attempts}回中）`))
               : h('div', { class: 'rec-ch__nums is-empty' }, 'まだ挑戦していないよ'),
             h('div', { class: 'rec-ch__title' }, best ? `${best.icon} ${best.name}` : '称号なし',
-              next ? h('span', { class: 'rec-ch__next' }, `　次：${next.name}（${next.streak}回連続）`) : h('span', { class: 'rec-ch__next' }, '　最高の称号！')));
+              next ? h('span', { class: 'rec-ch__next' }, `　次：${next.name}（${shortfallText(next, record)}）`) : h('span', { class: 'rec-ch__next' }, '　最高の称号！')));
         }))),
       h('section', { class: 'rec-card' },
-        h('h2', { class: 'rec-card__title' }, `称号一覧（${DIFFICULTIES[diff].stars} ${DIFFICULTIES[diff].label}）`),
+        h('h2', { class: 'rec-card__title' }, '称号一覧'),
         h('ul', { class: 'rec-titles' }, o.titles.map((t) => {
           const owners = titleOwners.get(t.id);
           return h('li', { class: `rec-title${owners.length ? ' is-owned' : ''}`, dataset: { title: t.id, owned: String(owners.length > 0) } },
             h('span', { class: 'rec-title__icon', 'aria-hidden': 'true' }, t.icon),
             h('span', { class: 'rec-title__name' }, t.name),
-            h('span', { class: 'rec-title__need' }, `${t.streak}回連続`),
+            h('span', { class: 'rec-title__need' }, titleConditionText(t)),
             owners.length ? h('span', { class: 'rec-title__owners' }, owners.join('・')) : null);
         })),
-        h('p', { class: 'rec-note' }, '称号は、チャレンジコース・難易度ごとに獲得します。一度獲得した称号は、失敗しても失いません。')),
+        h('p', { class: 'rec-note' }, '称号は、チャレンジコースごとに、パーフェクトの累計回数と★の数で獲得します。パーフェクト1回で、難易度の数だけ★がもらえます（★1は1個、★2は2個、★3は3個）。一度獲得した称号は失いません。')),
     ];
   }
 

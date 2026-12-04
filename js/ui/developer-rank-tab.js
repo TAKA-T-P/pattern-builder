@@ -9,6 +9,7 @@
  */
 import { DEVELOPER } from '../config.js';
 import { h, clearElement } from '../utils/helpers.js';
+import { renderQuestionText } from '../utils/question-text.js';
 import { RANK_COURSES, RANK_LEVELS, RANK_TIMING, levelInfo } from '../rank/rank-config.js';
 import { RANK_TEMPLATE_TABLE, rankEntries, rankTemplateSummary } from '../rank/rank-templates.js';
 import { generateRankQuestion, validateRankQuestion, deriveSeed } from '../rank/rank-question-generator.js';
@@ -149,7 +150,7 @@ export function openRankDetail(m, q, o = {}) {
       h('dt', {}, '正しい整理方法'), h('dd', {}, RANK_RULES[q.correctRule]?.label ?? q.correctRule),
       h('dt', {}, '答え'), h('dd', { dataset: { devRankAnswer: answer } }, answer),
       h('dt', {}, 'すべての場合・条件'), h('dd', {}, `${q.totalCount}・${q.targetCount}`)),
-    h('p', { class: 'rank-review__question' }, q.question),
+    h('p', { class: 'rank-review__question' }, renderQuestionText(q.question)),
     q.instruction ? h('p', { class: 'rank-review__instruction' }, q.instruction) : null,
     cards,
     h('details', { class: 'rank-review__explain' }, h('summary', {}, '解説（元の問題）'), buildExplanation(base)));

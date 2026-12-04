@@ -8,7 +8,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { loadPools } from './helpers.js';
 import { RANK_TEMPLATE_TABLE, LEVEL_LIMITS, rankEntries } from '../js/rank/rank-templates.js';
-import { generateRankQuestion, validateRankQuestion, deriveSeed } from '../js/rank/rank-question-generator.js';
+import {
+  generateRankQuestion, validateRankQuestion, deriveSeed, rankAskText,
+} from '../js/rank/rank-question-generator.js';
 import { RANK_RULES, ruleDiff } from '../js/rank/rank-options.js';
 import { TREE_LIMITS, TABLE_LIMITS } from '../js/config.js';
 import { getTemplate } from '../js/generators/template-registry.js';
@@ -291,4 +293,21 @@ test('同じシードからは同じ問題（再現できる）', () => {
   }).question;
   assert.equal(a.signature, b.signature);
   assert.deepEqual(a.options.map((o) => o.rule), b.options.map((o) => o.rule));
+});
+
+test('STEP 2 の問い：通常の問題と同じく、何の値を入れるかが分かる文（例：選び方は全部で何通りあるかな？／偶数になる確率を求めよう。）', () => {
+  for (const course of ['counting', 'probability']) {
+    for (const { templateId, level } of Object.entries(RANK_TEMPLATE_TABLE[course]).flatMap(([lv, list]) => list.map((e) => ({ templateId: e.templateId, level: Number(lv) })))) {
+      for (let i = 0; i < 3; i += 1) {
+        const q = generateRankQuestion({ course, level, seed: deriveSeed(555 + level, i), pools, templateId }).question;
+        if (!q) continue;
+        const ask = rankAskText(q);
+        assert.ok(ask.length > 4, `${templateId}: ${ask}`);
+        assert.ok(!/1から反対の場合の確率を引いて|約分できるときは/.test(ask), `${templateId}: ${ask}`);
+        if (course === 'counting') assert.match(ask, /何.*[？?]$/, `${templateId}: ${ask}`);
+        else assert.match(ask, /確率を求めよう。$/, `${templateId}: ${ask}`);
+        assert.notEqual(ask, course === 'counting' ? '答えは何通り？' : '確率を求めよう。', `${templateId}: 具体的な問いになっていない`);
+      }
+    }
+  }
 });

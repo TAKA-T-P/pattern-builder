@@ -199,7 +199,8 @@ export function soundScenarios(h) {
       });
       assert(!e.some((x) => ['titleUnlock', 'perfect', 'newRecord'].includes(x.id)), `称号の音は鳴らさない ${ids(e)}`);
       assert(JSON.stringify(await soundSettings(page)) === JSON.stringify({ enabled: true, volume: 40 }), '初期値を補う');
-      assert((await page.evaluate(() => window.__patternBuilder.store.data.challengeRecords['elementary6:counting-tree:1'].bestStreak)) === 1, '記録は残る');
+      const merged = await page.evaluate(() => window.__patternBuilder.store.data.challengeRecords['elementary6:counting-tree']);
+      assert(merged?.bestStreak === 1 && merged.perfectCount === 1 && merged.starCount === 1, `記録は残る（コースごとにまとめる） ${JSON.stringify(merged)}`);
     });
     await page.context().close();
   }

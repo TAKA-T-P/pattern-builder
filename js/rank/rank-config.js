@@ -1,7 +1,7 @@
 /**
- * 段位認定（RANK CHALLENGE・第6-A段階）の定数：認定コース・16段階の段位・出題レベル・時間。
+ * 段位認定（RANK CHALLENGE・第6-A段階）の定数：認定コース・20段階の段位・出題レベル・時間。
  * 得点：STEP 1「みきわめる！」の正解で +5点、STEP 2「もとめる！」の正解で +5点（1問で10点）。
- * 段位は5点ごとに1つ上がり、80点で皆伝（Ver. 0.6.1）。
+ * 段位は5点ごとに1つ上がり（9級〜1級・初段〜十段）、100点で皆伝（Ver. 0.6.3）。
  * 段位の必要得点はコースごとに上書きできる（RANK_COURSES[].thresholds。初期は両コース共通）。
  */
 
@@ -12,6 +12,8 @@ export const RANK_TIMING = Object.freeze({
   // 誤答（図の選びまちがい・答えのまちがい）の減点の単位。1回のプレイで n 回目の誤答は wrongPenaltyMs × n
   wrongPenaltyMs: 3000,
   passPenaltyMs: 5000,
+  // ノーミス（その問題で図の選びまちがいも答えのまちがいもなし）で「もとめる！」に正解したときに増える時間（Ver. 0.6.3）
+  noMissBonusMs: Object.freeze({ counting: 1000, probability: 4000 }),
   countdownSteps: Object.freeze(['3', '2', '1', 'START!']),
   countdownStepMs: 700,
   // 不正解のとき、連打で誤って判定しないよう選択を止める時間
@@ -34,6 +36,11 @@ export const RANK_POINT_STEP = 5;
 /** 1回のプレイで n 回目の誤答の減点（ミリ秒）。n = 1 で 3秒、2 で 6秒、3 で 9秒… */
 export function wrongPenaltyFor(n, timing = RANK_TIMING) {
   return timing.wrongPenaltyMs * Math.max(1, n);
+}
+
+/** ノーミスで正解したときに増える時間（ミリ秒。時間を測らないときは 0） */
+export function noMissBonusFor(course, timing = RANK_TIMING) {
+  return Math.max(0, Number(timing.noMissBonusMs?.[course] ?? 0) || 0);
 }
 
 /** 認定コース（場合の数検定は小6・中2で記録を共有する） */
@@ -59,18 +66,20 @@ export function rankCoursesForGrade(grade) {
 const KANJI = ['', '初', '二', '三', '四', '五', '六', '七', '八', '九', '十'];
 
 /**
- * 段位（未認定＋16段階）。group はバッジのデザイン（級位：緑／前半段位：青と銀／後半段位：紫／皆伝：金）。
+ * 段位（未認定＋20段階：9級〜1級・初段〜十段・皆伝）。group はバッジのデザイン（級位：緑／前半段位：青と銀／後半段位：紫／皆伝：金）。
  * mark はバッジの中の文字、stars は同じグループの中で見分けるための星の数。
  */
 export const RANKS = Object.freeze([
   Object.freeze({ id: 'unranked', label: '未認定', min: 0, group: 'none', mark: '―', stars: 0 }),
-  ...[5, 4, 3, 2, 1].map((n, i) => Object.freeze({
-    id: `kyu-${n}`, label: `${n}級`, min: (i + 1) * RANK_POINT_STEP, group: 'kyu', mark: `${n}`, stars: i + 1,
+  // 9級〜1級（5〜45点）。星の数は 9〜6級が1〜4、5〜1級が1〜5
+  ...[9, 8, 7, 6, 5, 4, 3, 2, 1].map((n, i) => Object.freeze({
+    id: `kyu-${n}`, label: `${n}級`, min: (i + 1) * RANK_POINT_STEP, group: 'kyu', mark: `${n}`, stars: n >= 6 ? i + 1 : i - 3,
   })),
+  // 初段〜十段（50〜95点）
   ...[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => Object.freeze({
-    id: `dan-${n}`, label: `${KANJI[n]}段`, min: (n + 5) * RANK_POINT_STEP, group: n <= 5 ? 'dan-low' : 'dan-high', mark: KANJI[n], stars: n <= 5 ? n : n - 5,
+    id: `dan-${n}`, label: `${KANJI[n]}段`, min: (n + 9) * RANK_POINT_STEP, group: n <= 5 ? 'dan-low' : 'dan-high', mark: KANJI[n], stars: n <= 5 ? n : n - 5,
   })),
-  Object.freeze({ id: 'master', label: '皆伝', min: 16 * RANK_POINT_STEP, group: 'master', mark: '皆伝', stars: 5 }),
+  Object.freeze({ id: 'master', label: '皆伝', min: 20 * RANK_POINT_STEP, group: 'master', mark: '皆伝', stars: 5 }),
 ]);
 
 /** 段位の数（未認定は含めない） */
@@ -94,7 +103,7 @@ function minOf(rank, courseId) {
   return thresholdsFor(courseId)?.[rank.id] ?? rank.min;
 }
 
-/** 得点から段位（飛び級あり。80点より上も皆伝） */
+/** 得点から段位（飛び級あり。100点より上も皆伝） */
 export function rankForScore(score, courseId) {
   let result = RANKS[0];
   for (const r of RANKS) if (score >= minOf(r, courseId)) result = r;

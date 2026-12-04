@@ -164,7 +164,7 @@
 .rank-q__no { font-size: 0.8rem; color: var(--color-muted); font-weight: 700; }
 .rank-pass { margin-left: auto; }
 .rank-q__lead { margin: 0; font-size: 0.85rem; font-weight: 700; color: var(--rank-dark); }
-.rank-q__text { margin: 0; font-size: 1.02rem; font-weight: 700; color: var(--color-heading); line-height: 1.55; }
+.rank-q__text { margin: 0; font-size: 1.02rem; font-weight: 400; color: var(--color-heading); line-height: 1.55; }
 .rank-q__more { display: none; }
 .rank-q__instruction { margin: 0; font-size: 0.9rem; color: #4C1D95; background: var(--rank-soft); border-radius: 6px; padding: 2px 8px; }
 .rank-q__experiment { display: flex; justify-content: flex-start; max-height: 90px; overflow: hidden; }
@@ -243,6 +243,7 @@
 .rank-toast--master { background: linear-gradient(135deg, #B45309, #F59E0B); font-size: 1.3rem; }
 .rank-toast--soft { background: #B45309; white-space: normal; text-align: center; }
 .rank-toast--chance { background: #7F1D1D; }
+.rank-toast--bonus { background: #0E7490; }
 
 @keyframes rank-pop { from { transform: scale(1.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 @keyframes rank-toast { from { transform: translateY(-8px); opacity: 0; } to { transform: none; opacity: 1; } }
@@ -446,7 +447,7 @@
 .rank-review__head { display: flex; gap: 10px; align-items: baseline; }
 .rank-review__status { font-weight: 900; color: var(--rank-dark); }
 .rank-review__meta { font-size: 0.8rem; color: var(--color-muted); }
-.rank-review__question { margin: 0; font-weight: 700; }
+.rank-review__question { margin: 0; }
 .rank-review__instruction { margin: 0; font-size: 0.88rem; color: #4C1D95; }
 .rank-review__options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 8px; }
 .rank-review__options .rank-option__viewport { height: 220px; min-height: 180px; }

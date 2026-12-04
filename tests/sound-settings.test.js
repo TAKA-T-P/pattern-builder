@@ -62,6 +62,12 @@ test('正規化：範囲外の音量は 0〜100 に収め、壊れた値は初�
   assert.equal(masterGainFor(100), 1);
 });
 
+/** 移行後のチャレンジの記録（legacyData の 'junior2:probability-mixed:2' をまとめたもの） */
+function mergedChallenge(legacy) {
+  const r = legacy.challengeRecords['junior2:probability-mixed:2'];
+  return { 'junior2:probability-mixed': { ...r, starCount: 4, unlockedTitles: [] } };
+}
+
 test('Ver. 0.5.0 以前の保存データ：効果音の設定を補い、学習記録・称号・レッスン・設定はそのまま', async () => {
   const storage = new MemStorage();
   const legacy = legacyData();
@@ -72,7 +78,8 @@ test('Ver. 0.5.0 以前の保存データ：効果音の設定を補い、学習
   assert.deepEqual(store.data.settings.sound, { enabled: true, volume: 40 });
   assert.equal(store.data.settings.selectedGrade, 'junior2');
   assert.deepEqual(store.data.stats, legacy.stats);
-  assert.deepEqual(store.data.challengeRecords, legacy.challengeRecords);
+  // Ver. 0.6.3：チャレンジの記録は難易度ごとからコースごとにまとめる（回数はそのまま、★はパーフェクト回数 × 難易度）
+  assert.deepEqual(store.data.challengeRecords, mergedChallenge(legacy));
   assert.deepEqual(store.data.lessonProgress, legacy.lessonProgress);
   assert.deepEqual(store.data.recentSessions, legacy.recentSessions);
   assert.equal(store.data.profileId, legacy.profileId, '初期化しない');
@@ -81,7 +88,7 @@ test('Ver. 0.5.0 以前の保存データ：効果音の設定を補い、学習
   const again = new SaveStore({ storage, locks: null, now: fixedNow });
   again.load();
   assert.deepEqual(again.data.settings.sound, { enabled: false, volume: 70 });
-  assert.deepEqual(again.data.challengeRecords, legacy.challengeRecords);
+  assert.deepEqual(again.data.challengeRecords, mergedChallenge(legacy));
 });
 
 test('保存データの効果音の設定が壊れていても、記録は読み込める（設定だけ直す）', () => {
@@ -98,7 +105,7 @@ test('引継ぎコード：旧形式（効果音の設定なし）も読み込�
   assert.ok(oldCode.startsWith('PB1.'));
   const fromOld = await decodeTransferCode(oldCode);
   assert.deepEqual(fromOld.settings.sound, { enabled: true, volume: 40 }, '初期値を補う');
-  assert.deepEqual(fromOld.challengeRecords, legacy.challengeRecords);
+  assert.deepEqual(fromOld.challengeRecords, mergedChallenge(legacy));
   const current = createDefaultSaveData(fixedNow());
   current.settings.sound = { enabled: false, volume: 15 };
   const code = (await encodeTransferCode(current)).code;

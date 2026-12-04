@@ -128,13 +128,16 @@ export function rankScenarios(h) {
       assert(!text.includes('確率：'), '小6コースに確率検定が表示されている');
       assert(await page.locator('.title__main-menu .menu-card').count() === 4, '主要ボタンが4つでない');
     });
-    await check('段位認定：コース選択画面（小6は場合の数検定のみ・段位一覧16段階・遊び方）', async () => {
+    await check('段位認定：コース選択画面（小6は場合の数検定のみ・段位一覧20段階・遊び方・最高認定段位と平均得点の記録は出さない）', async () => {
       await page.locator('[data-action="rank"]').click();
       await page.waitForSelector('.rank-setup');
       assert(await page.locator('[data-rank-course]').count() === 1, 'コースの数');
-      assert(await page.locator('[data-rank-item]').count() === 16, '段位一覧が16段階でない');
+      assert(await page.locator('[data-rank-item]').count() === 20, '段位一覧が20段階でない');
       const body = await page.locator('.rank-setup').textContent();
-      for (const t of ['最高認定段位', '最高得点', '挑戦回数', '次の段位まで', 'STEP 1', 'STEP 2', '詳しいルール', '5級まで あと5点', '80点以上']) assert(body.includes(t), `「${t}」がない`);
+      for (const t of ['最高得点', '挑戦回数', '次の段位まで', 'STEP 1', 'STEP 2', '詳しいルール', '9級まで あと5点', '100点以上', '段位一覧（全20段階）', 'ノーミス']) assert(body.includes(t), `「${t}」がない`);
+      const status = `${await page.locator('.rank-status').textContent()} ${await page.locator('.rank-courses').textContent()}`;
+      for (const t of ['最高認定段位', '平均得点']) assert(!status.includes(t), `「${t}」の記録が表示されている`);
+      assert(await page.locator('.rank-status .rank-badge').count() === 1, '最高認定段位のバッジがない');
       await page.screenshot({ path: path.join(shotDir, 'rank-setup-1024x768.png') });
       await page.locator('[data-action="back"]').click();
       await page.waitForSelector('.title');
@@ -175,7 +178,13 @@ export function rankScenarios(h) {
       await waitStep(page, 'solve');
       assert((await rankState(page)).score === 5, 'みきわめるの正解で5点');
       assert((await page.locator('[data-rank-score]').textContent()) === '5', '得点の表示');
-      assert((await page.locator('[data-rank-current]').getAttribute('data-rank-current')) === 'kyu-5', '5点で5級');
+      assert((await page.locator('[data-rank-current]').getAttribute('data-rank-current')) === 'kyu-9', '5点で9級');
+      // 入力欄の上の問い：何の値を入れるかが分かる文（通常の問題と同じ）
+      const ask = await page.locator('[data-rank-ask]').textContent();
+      assert(/何.*？$/.test(ask) && ask !== '答えは何通り？', `問い: ${ask}`);
+      // 問題文は、問いの文だけを太字にする
+      const strong = await page.locator('[data-rank-question-text] strong').allTextContents();
+      assert(strong.length >= 1 && strong.every((x) => /か。$|なさい。$/.test(x)), `太字: ${JSON.stringify(strong)}`);
       assert(await page.locator('[data-action="rank-check"]').isDisabled(), '未入力で答え合わせできる');
       // メモ（樹形図の経路・表のマス）。正誤には使わない
       const memo = page.locator('.rank-solve__viewport .tree-node.is-leaf, .rank-solve__viewport button.tcell').first();
@@ -196,7 +205,8 @@ export function rankScenarios(h) {
       const s4 = await rankState(page);
       assert(s4.score === 10 && s4.questionId !== st.questionId, `得点: ${JSON.stringify(s4)}`);
       assert((await page.locator('[data-rank-score]').textContent()) === '10', '得点の表示');
-      assert((await page.locator('[data-rank-current]').getAttribute('data-rank-current')) === 'kyu-4', '10点で4級');
+      assert((await page.locator('[data-rank-current]').getAttribute('data-rank-current')) === 'kyu-8', '10点で8級');
+      assert(s4.penaltyMs === 9000, `誤答した問題では時間はふえない: ${JSON.stringify(s4)}`);
     });
     await check('段位認定：パス −5秒（STEP 1・STEP 2）', async () => {
       const st = await rankState(page);
@@ -247,22 +257,22 @@ export function rankScenarios(h) {
       await page.waitForSelector('[data-finish]');
       await page.waitForSelector('.rank-result', { timeout: 5000 });
       const text = await page.locator('.rank-result').textContent();
-      assert(text.includes('ロスタイムで正解！') && text.includes('NEW RECORD!') && text.includes('4級認定おめでとう！') && text.includes('+10点'), `結果: ${text.slice(0, 300)}`);
-      assert((await page.locator('[data-result-rank]').getAttribute('data-result-rank')) === 'kyu-4', '今回の段位');
+      assert(text.includes('ロスタイムで正解！') && text.includes('NEW RECORD!') && text.includes('8級認定おめでとう！') && text.includes('+10点'), `結果: ${text.slice(0, 300)}`);
+      assert((await page.locator('[data-result-rank]').getAttribute('data-result-rank')) === 'kyu-8', '今回の段位');
       assert((await page.locator('[data-result-score]').textContent()) === '10', '得点');
       const r = await rankRecord(page, 'counting');
-      assert(r.attempts === 1 && r.completedAttempts === 1 && r.bestScore === 10 && r.bestRank === 'kyu-4' && r.totalCorrect === 1, `記録: ${JSON.stringify(r)}`);
+      assert(r.attempts === 1 && r.completedAttempts === 1 && r.bestScore === 10 && r.bestRank === 'kyu-8' && r.totalCorrect === 1, `記録: ${JSON.stringify(r)}`);
       await page.screenshot({ path: path.join(shotDir, 'rank-result-1366x768.png') });
     });
     await check('段位認定：記録画面の段位認定・タイトルの最高段位', async () => {
       await page.locator('[data-action="rank-title"]').click();
       await page.waitForSelector('.title');
       const t = await page.locator('[data-action="rank"]').textContent();
-      assert(t.includes('場合の数：4級'), `タイトル: ${t}`);
+      assert(t.includes('場合の数：8級'), `タイトル: ${t}`);
       await page.evaluate(() => window.__patternBuilder.showRecords('rank'));
       await page.waitForSelector('[data-rec-rank]');
       const body = await page.locator('.records').textContent();
-      assert(body.includes('段位認定') && body.includes('4級') && body.includes('10点'), '記録画面に段位認定がない');
+      assert(body.includes('段位認定') && body.includes('8級') && body.includes('10点'), '記録画面に段位認定がない');
       const hist = await page.evaluate(() => window.__patternBuilder.store.data.recentSessions[0]);
       assert(hist.playMode === 'rank' && hist.score === 10, `学習履歴: ${JSON.stringify(hist)}`);
     });
@@ -279,7 +289,7 @@ export function rankScenarios(h) {
       await waitPlaying(page);
       await page.waitForSelector('.rank-result', { timeout: 12000 });
       const text = await page.locator('.rank-result').textContent();
-      assert(text.includes('未認定') && text.includes('まずは図を1つ見きわめて5級（5点）を目指そう！') && text.includes('ロスタイム：時間切れ'), `結果: ${text.slice(0, 300)}`);
+      assert(text.includes('未認定') && text.includes('まずは図を1つ見きわめて9級（5点）を目指そう！') && text.includes('ロスタイム：時間切れ'), `結果: ${text.slice(0, 300)}`);
       assert(await page.locator('[data-result-status="timeout"]').count() === 1, '△時間切れの問題がない');
       await page.locator('[data-action="rank-review"]').click();
       await page.waitForSelector('.modal--rank-review');
@@ -320,15 +330,24 @@ export function rankScenarios(h) {
       await page.locator(`[data-action="rank-choose"][data-option="${st.correct}"]`).click();
       await waitStep(page, 'solve');
       const before = await rankState(page);
+      const ask = await page.locator('[data-rank-ask]').textContent();
+      assert(/確率を求めよう。$/.test(ask) && ask !== '確率を求めよう。', `問い: ${ask}`);
       await enterAnswer(page, before.answer, { reduced: false, factor: 2 });
       await page.locator('[data-action="rank-check"]').click();
       await page.waitForSelector('[data-toast="soft"]');
       const soft = await rankState(page);
       assert(soft.softErrors === 1 && soft.penaltyMs === before.penaltyMs && soft.score === before.score, `約分不足: ${JSON.stringify(soft)}`);
       await page.locator('[data-action="fraction-reduce"]').click();
+      // 増える時間は「使った時間」までなので、開始から4秒以上たってから答え合わせする
+      await page.waitForTimeout(4200);
       await page.locator('[data-action="rank-check"]').click();
       await waitStep(page, 'choose-diagram');
-      assert((await rankState(page)).score === before.score + 5, '約分して正解にならない');
+      const after = await rankState(page);
+      assert(after.score === before.score + 5, '約分して正解にならない');
+      // ノーミス（約分不足は誤答に数えない）の正解：確率検定は残り時間が最大4秒ふえる
+      assert(after.penaltyMs === before.penaltyMs - 4000, `時間: ${before.penaltyMs} → ${after.penaltyMs}`);
+      await page.waitForSelector('[data-toast="bonus"]');
+      assert((await page.locator('[data-toast="bonus"]').last().textContent()).includes('ノーミス！ +4秒'), 'ノーミスの表示');
       await page.screenshot({ path: path.join(shotDir, 'rank-probability-1024x768.png') });
     });
     await page.context().close();

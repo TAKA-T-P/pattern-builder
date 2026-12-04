@@ -8,6 +8,7 @@
  * untimed：時間制限なしの確認（結果画面の「もう一度解く」、開発者確認画面の1問確認）。記録しない。
  */
 import { h, clearElement, prefersReducedMotion } from '../utils/helpers.js';
+import { renderQuestionText } from '../utils/question-text.js';
 import { sfx, soundManager } from '../audio/sound-manager.js';
 import {
   RANK_STATUS, RANK_STEPS, canSubmit, chooseOption, passQuestion, prefetchNext,
@@ -25,6 +26,7 @@ import { renderExperiment } from './experiment-view.js';
 import { renderSoundToggle } from './sound-toggle.js';
 import { renderRankBadge } from './rank-badge.js';
 import { createOptionFigure, observeFigure, renderUniform } from './rank-figure.js';
+import { rankAskText } from '../rank/rank-question-generator.js';
 
 /** 問題文と3つの図を横に並べてスクロールする画面（css/rank.css のスマホ縦と同じ条件） */
 const PORTRAIT_SLIDES_QUERY = '(orientation: portrait) and (max-width: 759px)';
@@ -36,6 +38,7 @@ export const UNTIMED_TIMING = Object.freeze({
   overtimeMs: 0,
   wrongPenaltyMs: 0,
   passPenaltyMs: 0,
+  noMissBonusMs: Object.freeze({ counting: 0, probability: 0 }),
   wrongLockMs: 300,
 });
 
@@ -377,7 +380,7 @@ export class RankPlayScreen {
     const isChoose = step === RANK_STEPS.CHOOSE;
     return [
       h('p', { class: 'rank-q__lead' }, isChoose ? '問題に合う正しい図を、3つの中から選ぼう！' : (q.answer.type === 'fraction' ? '確率を求めよう！' : '場合の数を求めよう！')),
-      h('p', { class: ['rank-q__text', this.questionExpanded ? 'is-expanded' : ''].join(' '), dataset: { rankQuestionText: '' } }, q.question),
+      h('p', { class: ['rank-q__text', this.questionExpanded ? 'is-expanded' : ''].join(' '), dataset: { rankQuestionText: '' } }, renderQuestionText(q.question)),
       q.instruction ? h('p', { class: 'rank-q__instruction' }, q.instruction) : null,
       q.base.experimentConfig ? h('div', { class: 'rank-q__experiment' }, renderExperiment(q.base, { size: 'sm' })) : null,
     ];
@@ -543,7 +546,7 @@ export class RankPlayScreen {
     const ok = canSubmit(q, this.input) && !this.ended;
     if (q.answer.type === 'integer') {
       this.inputBox.append(
-        h('p', { class: 'rank-solve__ask' }, `答えは何${q.countUnit === '通り' ? '通り' : q.countUnit}？`),
+        h('p', { class: 'rank-solve__ask', dataset: { rankAsk: '' } }, rankAskText(q)),
         renderNumberPad({
           value: this.input,
           unit: q.countUnit,
@@ -556,7 +559,7 @@ export class RankPlayScreen {
     } else {
       this.inputBox.append(
         h('div', { class: 'rank-solve__askrow' },
-          h('p', { class: 'rank-solve__ask' }, '確率を入力しよう（約分した分数か整数）'),
+          h('p', { class: 'rank-solve__ask', dataset: { rankAsk: '' } }, rankAskText(q)),
           h('button', {
             type: 'button',
             class: 'btn btn--primary rank-solve__check',
@@ -707,6 +710,8 @@ export class RankPlayScreen {
     else sfx(baseSound);
     const gain = timed && res.points ? `+${res.points}点` : '正解！';
     this.toast(parts.length ? `${gain} ${parts.join(' ／ ')}` : gain, res.master ? 'master' : parts.length ? 'up' : 'correct', parts.length ? 1400 : 700);
+    // ノーミスで「もとめる！」に正解：残り時間が増える
+    if (timed && res.bonusMs > 0) this.toast(`ノーミス！ +${res.bonusMs / 1000}秒`, 'bonus', 1100);
     this.updateHud();
   }
 

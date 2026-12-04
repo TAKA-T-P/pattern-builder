@@ -55,12 +55,12 @@ function simulate(n, { lessons = false, titlesAll = false } = {}) {
     for (const grade of ['elementary6', 'junior2']) {
       for (const c of courses.filter((x) => x.grades.includes(grade))) {
         for (const diff of [1, 2, 3]) {
-          const key = `${grade}:${c.id}:${diff}`;
+          const key = `${grade}:${c.id}`;
           for (let i = 0; i < 10; i += 1) {
             const a = newAttempt(key);
             recordChallengeStart(d, a);
             recordChallengeResult(d, {
-              attemptId: a.attemptId, challengeKey: key, perfect: true, completedAt: new Date(),
+              attemptId: a.attemptId, challengeKey: key, perfect: true, difficulty: diff, completedAt: new Date(),
             }, titles);
           }
         }

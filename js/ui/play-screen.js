@@ -31,6 +31,7 @@ import { applyFractionKey, reduceInput, renderFractionPad, switchFractionMode } 
 import { renderFraction, renderMathText, renderProbabilityInput } from './fraction-view.js';
 import { renderExperiment } from './experiment-view.js';
 import { h, clearElement } from '../utils/helpers.js';
+import { renderQuestionText } from '../utils/question-text.js';
 import { sfx } from '../audio/sound-manager.js';
 import { renderSoundToggle } from './sound-toggle.js';
 
@@ -160,7 +161,7 @@ export class PlayScreen {
               }, '×')),
             // レッスン：ページの説明文（短い文を1〜3個）。問題文は必要なページだけ表示する
             lessonCard ? (lessonCard.lines ?? []).map((line) => h('p', { class: 'qcard__lesson-text' }, renderMathText(line))) : null,
-            !lessonCard || lessonCard.showQuestion ? h('p', { class: `qcard__text${lessonCard ? ' qcard__text--sub' : ''}` }, q.question) : null,
+            !lessonCard || lessonCard.showQuestion ? h('p', { class: `qcard__text${lessonCard ? ' qcard__text--sub' : ''}` }, renderQuestionText(q.question)) : null,
             lessonCard?.extra ?? null,
             // 玉・くじ・ルーレットなどの題材の図（静的な図）
             q.experimentConfig ? renderExperiment(q, { size: 'sm' }) : null),
@@ -543,6 +544,11 @@ export class PlayScreen {
         disabled: Boolean(lessonPrimary.disabled) || this.ui.busy,
         dataset: { action: lessonPrimary.action ?? 'lesson-next' },
         onClick: () => lessonPrimary.onClick?.(),
+      });
+    } else if (this.opts.challenge?.isEnded?.()) {
+      // パーフェクトチャレンジ：まちがえてチャレンジが終わった（この問題で終了）
+      primary = btn('結果を見る', '▶', {
+        class: 'btn btn--primary action--next', disabled: this.ui.busy, dataset: { action: 'challenge-end' }, onClick: () => this.opts.challenge.onEnd(this),
       });
     } else if (editable) {
       primary = btn('答え合わせ', '✓', {
@@ -1264,7 +1270,7 @@ export class PlayScreen {
 
   onCheck() {
     const run = this.run;
-    if (this.ui.busy || !run.isEditable) return;
+    if (this.ui.busy || !run.isEditable || this.opts.challenge?.isEnded?.()) return;
     if (!this.lessonAllows({ type: 'check' })) return;
     const avail = run.getCheckAvailability();
     if (!avail.ok) {

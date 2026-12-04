@@ -2,7 +2,7 @@
  * 段位認定の記録（保存データ draft への記録と、表示用の集計）。DOM・localStorage には依存しない。
  *
  * 保存データ：rankRecords: { counting | probability: {
- *   scoreVersion（2 = 得点制。Ver. 0.6.1）, attempts, completedAttempts, abandonedAttempts,
+ *   scoreVersion（2 = 得点制・16段階。Ver. 0.6.1 ／ 3 = 得点制・20段階。Ver. 0.6.3）, attempts, completedAttempts, abandonedAttempts,
  *   bestScore（最高得点）, bestRank, totalScore（累計得点）, totalCorrect（両方のステップを正解した問題の累計）, totalPlayTime（秒）,
  *   totalWrongChoices, totalWrongAnswers, totalPasses, totalSoftErrors, totalTimeouts,
  *   errorKinds: { order, reuse, both, count, probability, soft, pass, timeout }（誤答の分類。原因を断定するものではない）,
@@ -11,6 +11,7 @@
  *
  * 場合の数検定は小6・中2で同じ記録（コースIDだけで管理する）。最高段位は最高得点から求めるので食い違わない。
  * Ver. 0.6.0 の記録（正解数制）は、migrateRankRecords で得点制に直す（正解数 × 10点）。
+ * Ver. 0.6.1〜0.6.2 の記録（16段階）は、得点はそのままで段位を20段階の基準で求め直す。
  * 段位認定の正解率は、通常のトレーニング・パーフェクトチャレンジの初回正解率やカテゴリ別の成績には入れない
  * （学習量：プレイ回数・解答数・プレイ時間・学習した日には含める）。
  */
@@ -35,8 +36,18 @@ export const RANK_ERROR_LABELS = Object.freeze({
   timeout: '時間切れ',
 });
 
-/** 得点制の記録の版（Ver. 0.6.0 の正解数制の記録にはない） */
-export const RANK_SCORE_VERSION = 2;
+/** 記録の版（Ver. 0.6.0 の正解数制の記録にはない。2 = 得点制・16段階、3 = 得点制・20段階） */
+export const RANK_SCORE_VERSION = 3;
+
+/** Ver. 0.6.1〜0.6.2（16段階）の段位の必要得点：5級〜1級が5〜25点、初段〜十段が30〜75点、皆伝が80点 */
+function v2RankMin(id) {
+  if (id === 'master') return 80;
+  const m = /^(kyu|dan)-(\d+)$/.exec(id);
+  if (!m) return null;
+  const n = Number(m[2]);
+  if (m[1] === 'kyu') return n >= 1 && n <= 5 ? (6 - n) * 5 : null;
+  return n >= 1 && n <= 10 ? (n + 5) * 5 : null;
+}
 
 export const RANK_COUNTER_FIELDS = Object.freeze([
   'attempts', 'completedAttempts', 'abandonedAttempts', 'bestScore', 'totalScore', 'totalCorrect', 'totalPlayTime',
@@ -221,9 +232,11 @@ export function averageScore(record) {
 }
 
 /**
- * Ver. 0.6.0（正解数制）の記録を得点制に直す。1問の正解は「みきわめる」「もとめる」の両方の正解なので 10点。
- * 最高段位は新しい基準で求め直し、届いた段位の認定日時は最高記録の日時で補う。学習履歴の段位認定の行も直す。
- * すでに得点制の記録（scoreVersion: 2）は変えない（何度呼んでも同じ）。
+ * 古い段位認定の記録を今の形に直す（何度呼んでも同じ）。
+ * - Ver. 0.6.0（正解数制・scoreVersion なし）：1問の正解は「みきわめる」「もとめる」の両方の正解なので 10点に直す。
+ * - Ver. 0.6.1〜0.6.2（scoreVersion: 2・16段階）：得点はそのまま。段位の認定日時を20段階の基準で付け直す
+ *   （古い段位で「その得点に届いた日時」を使う。分からないときは最高記録の日時で補う）。
+ * 最高段位は今の基準で求め直す。学習履歴の段位認定の行も直す。
  */
 export function migrateRankRecords(data) {
   const factor = 2 * STEP_POINTS;
@@ -232,17 +245,27 @@ export function migrateRankRecords(data) {
     for (const [course, r] of Object.entries(data.rankRecords)) {
       if (!isObject(r)) continue;
       if (r.scoreVersion !== RANK_SCORE_VERSION) {
-        if (Number.isInteger(r.bestScore) && r.bestScore >= 0) r.bestScore *= factor;
-        if (Number.isInteger(r.totalCorrect) && r.totalCorrect >= 0 && r.totalScore === undefined) r.totalScore = r.totalCorrect * factor;
+        const counted = r.scoreVersion !== 2;
+        if (counted) {
+          if (Number.isInteger(r.bestScore) && r.bestScore >= 0) r.bestScore *= factor;
+          if (Number.isInteger(r.totalCorrect) && r.totalCorrect >= 0 && r.totalScore === undefined) r.totalScore = r.totalCorrect * factor;
+        }
         r.scoreVersion = RANK_SCORE_VERSION;
-        if (Number.isInteger(r.bestScore) && r.bestScore > 0) {
-          const best = rankForScore(r.bestScore, course);
-          const at = r.bestRecordAt ?? r.lastPlayedAt ?? null;
-          if (at && isObject(r.rankAchievedAt)) {
-            for (const rank of RANKS) {
-              if (rank.id !== 'unranked' && rank.min <= best.min && !r.rankAchievedAt[rank.id]) r.rankAchievedAt[rank.id] = at;
-            }
+        if (isObject(r.rankAchievedAt)) {
+          // 古い段位ID → その段位の必要得点に届いた日時。今の段位は、その得点以上に届いたいちばん早い日時
+          const reached = Object.entries(r.rankAchievedAt)
+            .map(([id, at]) => ({ points: v2RankMin(id), at }))
+            .filter((x) => x.points !== null && typeof x.at === 'string');
+          const fallback = r.bestRecordAt ?? r.lastPlayedAt ?? null;
+          const best = Number.isInteger(r.bestScore) && r.bestScore > 0 ? rankForScore(r.bestScore, course) : RANKS[0];
+          const next = {};
+          for (const rank of RANKS) {
+            if (rank.id === 'unranked' || rank.min > best.min) continue;
+            const dates = reached.filter((x) => x.points >= rank.min).map((x) => x.at).sort();
+            const at = dates[0] ?? fallback;
+            if (at) next[rank.id] = at;
           }
+          r.rankAchievedAt = next;
         }
       }
       if (r.totalScore === undefined) r.totalScore = 0;
@@ -253,8 +276,10 @@ export function migrateRankRecords(data) {
     for (const x of data.recentSessions) {
       if (!isObject(x) || x.playMode !== RANK_PLAY_MODE || x.scoreVersion === RANK_SCORE_VERSION) continue;
       if (Number.isInteger(x.score)) {
-        x.correct = x.score;
-        x.score *= factor;
+        if (x.scoreVersion !== 2) {
+          x.correct = x.score;
+          x.score *= factor;
+        }
         if (x.rankCourse) x.rankId = rankForScore(x.score, x.rankCourse).id;
       }
       x.scoreVersion = RANK_SCORE_VERSION;

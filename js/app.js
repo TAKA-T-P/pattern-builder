@@ -397,7 +397,10 @@ function isChallenge(session) {
   return session?.playMode === PLAY_MODES.CHALLENGE;
 }
 
-/** パーフェクトチャレンジの差し込み口（ヘッダーの進捗・ヒントと正解を見るの確認・誤答で資格を失う） */
+/**
+ * パーフェクトチャレンジの差し込み口（ヘッダーの進捗・ヒントと正解を見るの確認・誤答で資格を失う）。
+ * 1〜4問目でまちがえたら、その問題でチャレンジを終了する（図や答えは固定し、「結果を見る」だけを置く）
+ */
 function challengeHooks(session) {
   const ch = session.challenge;
   const refresh = (play) => {
@@ -432,7 +435,21 @@ function challengeHooks(session) {
     },
     onCheck: (result, play) => {
       // 約分不足（isSoft）・分母0などは資格を失わない
-      if (!result.isCorrect && !result.isSoft) lose(FAILURE_REASONS.INCORRECT, play);
+      if (result.isCorrect || result.isSoft) return;
+      lose(FAILURE_REASONS.INCORRECT, play);
+      if (isLastQuestion(session)) return;
+      ch.endedEarly = true;
+      play.run.locked = true;
+      play.ui.hintOpen = false;
+      play.ui.notice = 'まちがえたので、チャレンジはここで終了！「結果を見る」で確かめよう。';
+      refresh(play);
+    },
+    isEnded: () => Boolean(ch.endedEarly),
+    onEnd: async (play) => {
+      // まちがえた問題も、途中までの結果として残す（まだ出題していない問題は記録しない）
+      recordQuestionResult(session, play.run.buildResult());
+      completeSession(session);
+      await finishChallenge(session);
     },
   };
 }
@@ -502,7 +519,7 @@ async function confirmQuit() {
     const ok = await app.screens.confirm({
       title: 'チャレンジを終了しますか？',
       message: record?.currentStreak > 0
-        ? 'チャレンジを終了すると、今回の連続パーフェクト記録が0になります。終了しますか？'
+        ? '途中で終了すると、今回のチャレンジはパーフェクトになりません（連続パーフェクトの記録はそのまま残ります）。終了しますか？'
         : '途中で終了すると、今回のチャレンジはパーフェクトになりません。終了しますか？',
       okLabel: '終了する',
       cancelLabel: 'チャレンジを続ける',
@@ -584,7 +601,9 @@ async function startChallenge(sel) {
   const course = challengeCourses().find((c) => c.id === sel.courseId);
   if (!course) return;
   const settings = challengeSettings(course, grade, sel.difficulty);
-  const key = challengeKey(grade, course.id, sel.difficulty);
+  const key = challengeKey(grade, course.id);
+  // 直前の5問は、コース・難易度ごとに覚えておく（記録はコースごとにまとめるが、出題は難易度で変わるため）
+  const recentKey = `${key}:${sel.difficulty}`;
   // 別のタブでチャレンジが進行中なら始めない
   if (await app.store.isChallengeActiveElsewhere() || !(await app.store.acquireChallengeLock())) {
     await app.screens.confirm({
@@ -592,7 +611,7 @@ async function startChallenge(sel) {
     });
     return;
   }
-  const questions = buildChallengeQuestions(app.bank, settings, undefined, app.lastChallengeSignatures[key] ?? []);
+  const questions = buildChallengeQuestions(app.bank, settings, undefined, app.lastChallengeSignatures[recentKey] ?? []);
   if (!questions) {
     app.store.releaseChallenge();
     await app.screens.confirm({
@@ -654,7 +673,7 @@ async function finishChallenge(session) {
     const course = app.challengeData.courses.find((c) => c.id === ch.courseId);
     const { result } = await app.store.update((d) => {
       const out = recordChallengeResult(d, {
-        attemptId: ch.attemptId, challengeKey: ch.key, perfect, completedAt: session.completedAt,
+        attemptId: ch.attemptId, challengeKey: ch.key, perfect, difficulty: ch.difficulty, completedAt: session.completedAt,
       }, app.titles);
       if (!out) return false;
       const notes = [];
@@ -665,12 +684,12 @@ async function finishChallenge(session) {
       return out;
     });
     session.challengeOutcome = result || {
-      newRecord: false, newTitles: [], record: app.store.data.challengeRecords[ch.key], previousBest: 0,
+      newRecord: false, newTitles: [], record: app.store.data.challengeRecords[ch.key], previousBest: 0, starsEarned: 0,
     };
     session.challengeOutcome.perfect = perfect;
   }
   app.store.releaseChallenge();
-  app.lastChallengeSignatures[ch.key] = session.questions.map((q) => signatureOf(app.bank, q));
+  app.lastChallengeSignatures[`${ch.key}:${ch.difficulty}`] = session.questions.map((q) => signatureOf(app.bank, q));
   showChallengeResult(session);
 }
 

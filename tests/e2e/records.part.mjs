@@ -97,7 +97,7 @@ export function recordsScenarios(h) {
       assert((await page.locator('[data-challenge-progress] .ch-dot').count()) === 5, '5問の進捗');
       assert((await page.locator('.ch-progress__status').textContent()) === 'パーフェクト継続中！', '資格の表示');
       const active = await page.evaluate(() => window.__patternBuilder.store.data.activeChallenge);
-      assert(active?.challengeKey === 'junior2:counting-tree:1', '開始を保存');
+      assert(active?.challengeKey === 'junior2:counting-tree', '開始を保存');
       await page.screenshot({ path: path.join(shotDir, 'challenge-play-1024x768.png') });
       for (let i = 0; i < 5; i += 1) await solveQuestion(page);
       await page.waitForSelector('.ch-result');
@@ -105,8 +105,8 @@ export function recordsScenarios(h) {
       assert(await page.locator('[data-new-title="perfect-title-01"]').count() === 1, '称号の獲得');
       assert(await page.locator('[data-new-record]').count() === 1, 'NEW RECORD!');
       await page.screenshot({ path: path.join(shotDir, 'challenge-result-1024x768.png'), fullPage: true });
-      const r = await record(page, 'junior2:counting-tree:1');
-      assert(r.currentStreak === 1 && r.bestStreak === 1 && r.perfectCount === 1 && r.attempts === 1, JSON.stringify(r));
+      const r = await record(page, 'junior2:counting-tree');
+      assert(r.currentStreak === 1 && r.bestStreak === 1 && r.perfectCount === 1 && r.starCount === 1 && r.attempts === 1, JSON.stringify(r));
       // 学習記録画面 → タイトル → 再読み込み
       await page.locator('[data-action="records"]').click();
       await page.waitForSelector('.records');
@@ -114,23 +114,57 @@ export function recordsScenarios(h) {
       assert(await page.locator('[data-title="perfect-title-01"][data-owned="true"]').count() === 1, '獲得した称号');
       await page.reload();
       await page.waitForSelector('.title');
-      assert((await page.locator('[data-title-best]').textContent()).includes('1回連続パーフェクト'), 'タイトルに自己ベスト');
-      const r2 = await record(page, 'junior2:counting-tree:1');
+      assert((await page.locator('[data-title-best]').textContent()).includes('パーフェクト累計 1回'), 'タイトルに累計');
+      const r2 = await record(page, 'junior2:counting-tree');
       assert(r2.currentStreak === 1, '再読み込み後も連続記録が残る');
     });
-    await check('チャレンジ：途中で「もどる」→ 連続記録が0になる確認 → 終了で連続記録0・最高記録は残る', async () => {
+    await check('チャレンジ：途中で「もどる」→ 確認 → 終了しても連続記録は0に戻らない', async () => {
       await toChallenge(page);
       await page.locator('[data-course="counting-tree"]').click();
       await page.locator('[data-action="challenge-start"]').click();
       await page.waitForSelector('[data-challenge-progress]');
       await page.locator('[data-action="quit"]').click();
       await page.waitForSelector('.modal--confirm');
-      assert((await page.locator('.modal--confirm').textContent()).includes('今回の連続パーフェクト記録が0になります'), '確認の文');
+      assert((await page.locator('.modal--confirm').textContent()).includes('連続パーフェクトの記録はそのまま残ります'), '確認の文');
       await page.locator('.modal--confirm [data-action="ok"]').click();
       await page.waitForSelector('.title');
-      const r = await record(page, 'junior2:counting-tree:1');
-      assert(r.currentStreak === 0 && r.bestStreak === 1 && r.abandonedAttempts === 1, JSON.stringify(r));
+      const r = await record(page, 'junior2:counting-tree');
+      assert(r.currentStreak === 1 && r.bestStreak === 1 && r.abandonedAttempts === 1, JSON.stringify(r));
       assert(await page.evaluate(() => window.__patternBuilder.store.data.activeChallenge) === null, '進行中の記録を消した');
+    });
+    await check('チャレンジ：2問目でまちがえると、その問題で終了（結果を見る）→ NICE TRY!・連続記録0・まだ出題していない問題は表示しない', async () => {
+      await page.evaluate(() => window.__patternBuilder.startChallengeWith({ courseId: 'counting-tree', difficulty: 1 }, ['tree-001', 'tree-002', 'tree-003', 'tree-004', 'tree-005']));
+      await page.waitForSelector('[data-challenge-progress]');
+      await solveQuestion(page);
+      // 2問目：かぞえるステップまで正しく進み、そこでまちがえる
+      for (let i = 0; i < 10; i += 1) {
+        await page.waitForFunction(() => !window.__patternBuilder.play.ui.busy);
+        const s = await state(page);
+        if (!s.editable) {
+          await page.locator('[data-action="next-step"]').click();
+          continue;
+        }
+        if (s.step === 'count-outcomes') break;
+        await fillCorrect(page);
+        await page.locator('[data-action="check"]').click();
+      }
+      await page.evaluate(() => { const { play } = window.__patternBuilder; play.run.answer.count = '99'; play.ui.countPadOpen = false; play.render(); });
+      await page.locator('[data-action="check"]').click();
+      await page.waitForSelector('[data-action="challenge-end"]');
+      assert(await page.locator('[data-action="check"]').count() === 0, '答え合わせはできない');
+      assert(await page.locator('[data-action="hint"]').isDisabled(), 'ヒントは使えない');
+      assert((await page.locator('.notice').textContent()).includes('チャレンジはここで終了'), '終了の案内');
+      assert(await page.evaluate(() => window.__patternBuilder.run.isEditable) === false, '解答を固定');
+      await page.screenshot({ path: path.join(shotDir, 'challenge-ended-1024x768.png') });
+      await page.locator('[data-action="challenge-end"]').click();
+      await page.waitForSelector('.ch-result');
+      assert((await page.locator('.ch-result__title').textContent()) === 'NICE TRY!', 'NICE TRY!');
+      assert((await page.locator('.ch-result__message').textContent()).includes('第2問でまちがえた'), 'メッセージ');
+      assert(await page.locator('.qresult').count() === 2, '出題した2問だけを表示');
+      assert(await page.locator('[data-action="challenge-review"]').textContent() === '間違えた問題を復習（1問）', '復習は1問');
+      const r = await record(page, 'junior2:counting-tree');
+      assert(r.currentStreak === 0 && r.bestStreak === 1 && r.perfectCount === 1 && r.completedAttempts === 2, JSON.stringify(r));
+      await page.screenshot({ path: path.join(shotDir, 'challenge-nicetry-1024x768.png'), fullPage: true });
     });
     await page.context().close();
   }
@@ -168,7 +202,7 @@ export function recordsScenarios(h) {
       assert((await page.locator('.ch-result__message').textContent()).includes('ヒントを使って最後まで解けたね'), '前向きなメッセージ');
       await assertNoHorizontalOverflow(page, '結果画面');
       await page.screenshot({ path: path.join(shotDir, 'challenge-result-390x844.png'), fullPage: true });
-      const before = await record(page, 'elementary6:counting-tree:1');
+      const before = await record(page, 'elementary6:counting-tree');
       assert(before.currentStreak === 0 && before.completedAttempts === 1, JSON.stringify(before));
       await page.locator('[data-action="challenge-review"]').click();
       await page.waitForSelector('.play');
@@ -176,7 +210,7 @@ export function recordsScenarios(h) {
       assert(await page.locator('[data-challenge-progress]').count() === 0, '復習ではチャレンジの表示をしない');
       await solveQuestion(page);
       await page.waitForSelector('.result');
-      const after = await record(page, 'elementary6:counting-tree:1');
+      const after = await record(page, 'elementary6:counting-tree');
       assert(JSON.stringify(after) === JSON.stringify(before), '復習はチャレンジの記録に加えない');
       const totals = await page.evaluate(() => window.__patternBuilder.store.data.stats.totals);
       assert(totals['elementary6|review']?.sessions === 1 && totals['elementary6|perfect-challenge']?.sessions === 1, JSON.stringify(totals));
@@ -186,22 +220,22 @@ export function recordsScenarios(h) {
 
   async function scenarioReloadAbandon(browser) {
     const page = await newPage(browser, { width: 1024, height: 768 });
-    await check('再読み込みで消えたチャレンジは、次の起動時に中断として一度だけ処理する（連続記録は0）', async () => {
+    await check('再読み込みで消えたチャレンジは、次の起動時に中断として一度だけ処理する（連続記録は0に戻さない）', async () => {
       // 先にパーフェクトを1回
       await page.evaluate(() => window.__patternBuilder.startChallengeWith({ courseId: 'counting-tree', difficulty: 1 }, ['tree-001', 'tree-002', 'tree-003', 'tree-004', 'tree-005']));
       await page.waitForSelector('[data-challenge-progress]');
       for (let i = 0; i < 5; i += 1) await solveQuestion(page);
       await page.waitForSelector('.ch-result');
-      assert((await record(page, 'elementary6:counting-tree:1')).currentStreak === 1, 'パーフェクト');
+      assert((await record(page, 'elementary6:counting-tree')).currentStreak === 1, 'パーフェクト');
       await page.locator('[data-action="challenge-again"]').click();
       await page.waitForSelector('[data-challenge-progress]');
       await page.reload();
       await page.waitForSelector('.title');
-      let r = await record(page, 'elementary6:counting-tree:1');
-      assert(r.currentStreak === 0 && r.abandonedAttempts === 1 && r.attempts === 2, JSON.stringify(r));
+      let r = await record(page, 'elementary6:counting-tree');
+      assert(r.currentStreak === 1 && r.abandonedAttempts === 1 && r.attempts === 2, JSON.stringify(r));
       await page.reload();
       await page.waitForSelector('.title');
-      r = await record(page, 'elementary6:counting-tree:1');
+      r = await record(page, 'elementary6:counting-tree');
       assert(r.abandonedAttempts === 1, '同じ中断を二度数えない');
     });
     await page.context().close();

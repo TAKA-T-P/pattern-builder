@@ -298,6 +298,8 @@
 .play-header__restore { display: flex; flex-wrap: nowrap; gap: 6px; }
 .play-header__restore-btn { min-height: 36px; padding: 2px 10px; font-size: 0.85rem; white-space: nowrap; border-radius: 999px; }
 .qcard__text { font-size: 1.05rem; line-height: 1.7; color: var(--color-heading); }
+/* 問題文のうち「答えるべきもの」を書いた文（〜何通りありますか。〜確率を求めなさい。など） */
+.q-ask { font-weight: 800; color: var(--color-heading); }
 
 .instruction {
   display: flex;

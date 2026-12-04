@@ -114,7 +114,7 @@ test('進行中のチャレンジ：Web Locks API がない環境では、最近
   let now = new Date('2026-12-03T10:00:00Z');
   const s = new SaveStore({ storage: new MemStorage(), locks: null, now: () => now, tabId: 'me' });
   s.load();
-  const active = { attemptId: 'a', challengeKey: 'junior2:all-mixed:1', startedAt: now.toISOString(), heartbeatAt: now.toISOString(), tabId: 'other' };
+  const active = { attemptId: 'a', challengeKey: 'junior2:all-mixed', startedAt: now.toISOString(), heartbeatAt: now.toISOString(), tabId: 'other' };
   assert.equal(await s.isChallengeActiveElsewhere(active), true);
   now = new Date('2026-12-03T10:01:00Z');
   assert.equal(await s.isChallengeActiveElsewhere(active), false, '30秒以上更新がなければ中断されたもの');
@@ -129,18 +129,23 @@ test('検証：必須項目・数値の範囲・矛盾・新しいバージョ�
   bad.stats.cells['junior2|dice|1|table|probability|training'] = { q: 2, first: 3, final: 1 };
   assert.ok(validateSaveData(bad).some((e) => e.includes('first')), '初回正解数が出題数より多い');
   const bad2 = structuredClone(ok);
-  bad2.challengeRecords['junior2:all-mixed:1'] = {
-    attempts: 1, completedAttempts: 1, abandonedAttempts: 0, perfectCount: 1, currentStreak: 2, bestStreak: 1, unlockedTitles: [],
+  bad2.challengeRecords['junior2:all-mixed'] = {
+    attempts: 1, completedAttempts: 1, abandonedAttempts: 0, perfectCount: 1, starCount: 1, currentStreak: 2, bestStreak: 1, unlockedTitles: [],
   };
   assert.ok(validateSaveData(bad2).some((e) => e.includes('連続記録')));
   const bad3 = structuredClone(ok);
   bad3.lessonProgress['lesson-01'] = { status: 'super', completedCount: 1, clearedCount: 0 };
   assert.ok(validateSaveData(bad3).some((e) => e.includes('状態')));
   const bad4 = structuredClone(ok);
-  bad4.challengeRecords['junior2:all-mixed:1'] = {
-    attempts: 1, completedAttempts: 1, abandonedAttempts: 0, perfectCount: 1, currentStreak: 1, bestStreak: 1, unlockedTitles: ['fake-title'],
+  bad4.challengeRecords['junior2:all-mixed'] = {
+    attempts: 1, completedAttempts: 1, abandonedAttempts: 0, perfectCount: 1, starCount: 1, currentStreak: 1, bestStreak: 1, unlockedTitles: ['fake-title'],
   };
   assert.ok(validateSaveData(bad4, { titleIds: ['perfect-title-01'] }).some((e) => e.includes('称号')));
+  const bad5 = structuredClone(ok);
+  bad5.challengeRecords['junior2:all-mixed'] = {
+    attempts: 2, completedAttempts: 2, abandonedAttempts: 0, perfectCount: 2, starCount: 7, currentStreak: 2, bestStreak: 2, unlockedTitles: [],
+  };
+  assert.ok(validateSaveData(bad5).some((e) => e.includes('★')), '★はパーフェクト1回につき3個まで');
 });
 
 test('概要：記録がないとき・あるとき', () => {

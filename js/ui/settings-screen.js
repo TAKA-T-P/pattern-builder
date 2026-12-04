@@ -173,6 +173,7 @@ export function renderSettingsScreen(container, o) {
         row('解答した問題', `${a.questions}問`, `${b.questions}問`),
         row('トレーニング完了', `${a.trainingSessions}回`, `${b.trainingSessions}回`),
         row('パーフェクト達成', `${a.perfectCount}回`, `${b.perfectCount}回`),
+        row('パーフェクトの★', `★${a.starCount}`, `★${b.starCount}`),
         row('最高連続パーフェクト', `${a.bestStreak}回`, `${b.bestStreak}回`),
         row('レッスンクリア', `${a.lessonsCleared}`, `${b.lessonsCleared}`)));
   };

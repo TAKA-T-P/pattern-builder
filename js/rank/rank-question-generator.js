@@ -39,6 +39,27 @@ export function countingAnswer(base) {
   return base.totalCount;
 }
 
+/**
+ * STEP 2「もとめる！」の入力欄の上に出す問い（通常の問題と同じく、何の値を入れるかが分かる文）。
+ * 例：「選び方は全部で何通りあるかな？」「偶数になる確率を求めよう。」
+ * 元の問題の最後の「かぞえる」「もとめる」ステップの指示から作る（段位認定では1から引くステップがないので、
+ * 「1から反対の場合の確率を引いて、」と「約分できるときは約分しよう。」は省く）。
+ */
+export function rankAskText(rq) {
+  const base = rq.base ?? {};
+  const steps = [...(base.steps ?? [])].reverse();
+  const probability = rq.answer?.type === 'fraction';
+  const step = probability
+    ? steps.find((s) => s.type === STEP_TYPES.CALCULATE_COMPLEMENT || (s.type === STEP_TYPES.CALCULATE_PROBABILITY && (s.probabilityTarget ?? 'target') === 'target'))
+    : steps.find((s) => s.type === STEP_TYPES.COUNT_OUTCOMES);
+  const text = String(step?.instruction ?? '')
+    .replace(/^1から反対の場合の確率を引いて、/, '')
+    .replace(/約分できるときは約分しよう。?$/, '')
+    .trim();
+  if (text) return text;
+  return probability ? '確率を求めよう。' : `答えは何${rq.countUnit ?? '通り'}？`;
+}
+
 function probabilityAnswer(base) {
   const f = base.correctProbability ?? reduceFraction(base.targetCount ?? base.totalCount, base.totalCount);
   return reduceFraction(f.numerator, f.denominator);

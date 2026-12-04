@@ -12,7 +12,7 @@
  * 終了したセッションに対する操作は何もしない（正解数の二重加算・二重の終了処理・終了後の出題を防ぐ）。
  */
 import {
-  RANK_TIMING, levelForScore, rankForScore, MAX_RANK_LEVEL, STEP_POINTS, wrongPenaltyFor,
+  RANK_TIMING, levelForScore, rankForScore, MAX_RANK_LEVEL, STEP_POINTS, wrongPenaltyFor, noMissBonusFor,
 } from './rank-config.js';
 import { RankClock } from './rank-timer.js';
 import { judgeProbability } from '../utils/probability.js';
@@ -85,6 +85,8 @@ export function createRankSession({
     wrongAnswers: 0,
     softErrors: 0,
     passes: 0,
+    // ノーミスの正解で増えた時間の合計（ミリ秒）
+    bonusMs: 0,
     overtimeUsed: false,
     overtimeResult: null,
     questionResults: [],
@@ -386,11 +388,25 @@ export function submitAnswer(session, input, now) {
   const gained = addPoints(session);
   c.solvePoints = STEP_POINTS;
   session.correct += 1;
-  closeCurrent(session, c.wrongChoices + c.wrongAnswers === 0 ? RANK_RESULT.FIRST_TRY : RANK_RESULT.RETRY, now);
+  const noMiss = c.wrongChoices + c.wrongAnswers === 0;
+  // ノーミスで正解したら残り時間が増える（ロスタイム中は、その正解で終了するので増やさない）
+  let bonusMs = 0;
+  if (noMiss && session.status !== RANK_STATUS.OVERTIME) {
+    // 制限時間（開始時の残り時間）より多くはしない（増やす時間は1秒単位）
+    const room = Math.floor(Math.max(0, session.clock.normalMs - session.clock.normalRemaining(now)) / 1000) * 1000;
+    bonusMs = Math.min(noMissBonusFor(session.course, session.timing), Math.round(room));
+    if (bonusMs > 0) {
+      session.clock.addPenalty(-bonusMs);
+      session.bonusMs += bonusMs;
+      c.bonusMs = bonusMs;
+    }
+  }
+  closeCurrent(session, noMiss ? RANK_RESULT.FIRST_TRY : RANK_RESULT.RETRY, now);
   const out = {
     accepted: true,
     correct: true,
     ...gained,
+    bonusMs,
     events: [...events, 'answer-correct'],
   };
   advance(session, now, out.events);
@@ -471,6 +487,7 @@ export function summarizeRank(session) {
     wrongAnswers: session.wrongAnswers,
     softErrors: session.softErrors,
     passes: session.passes,
+    bonusMs: session.bonusMs,
     overtimeUsed: session.overtimeUsed,
     overtimeResult: session.overtimeResult,
     endReason: session.endReason,

@@ -9,6 +9,7 @@ import {
   DIFFICULTIES, LEARNING_CONTENTS, MODES, learningContentOf,
 } from '../config.js';
 import { h, clearElement } from '../utils/helpers.js';
+import { renderQuestionText } from '../utils/question-text.js';
 import { createTreeFromOutcomes, createTreeFromSpec, getCompletedOutcomes } from '../builders/tree-builder.js';
 import { TreeView, findNodesByPaths } from '../builders/tree-renderer.js';
 import {
@@ -198,7 +199,7 @@ export function renderDeveloperDetail(el, o) {
 
   // ---------------------------------------------------------------- 5-2 問題文
   const statement = card('問題文', 'statement',
-    h('p', { class: 'dev-statement', dataset: { devStatement: '' } }, q.question),
+    h('p', { class: 'dev-statement', dataset: { devStatement: '' } }, renderQuestionText(q.question)),
     q.experimentConfig ? renderExperiment(q, { size: 'sm' }) : null);
 
   // ---------------------------------------------------------------- 5-3 図
