@@ -181,12 +181,14 @@
   background: var(--rank-dark); color: #fff; font-weight: 900;
 }
 .rank-option__mark { font-size: 0.8rem; font-weight: 800; color: var(--color-error-dark); }
-.rank-option__zoom { margin-left: auto; }
+/* 図の操作（＋・－・拡大）。＋・－はその図だけを拡大・縮小する（判定はしない） */
+.rank-option__tools { margin-left: auto; display: flex; align-items: center; gap: 4px; }
+.rank-option__scale { min-width: 40px; padding-left: 0; padding-right: 0; font-size: 1.1rem; font-weight: 900; }
 .rank-option__viewport {
   position: relative; flex: 1 1 auto; min-height: 220px; height: 34vh; overflow: auto;
   border-radius: var(--radius); background: var(--color-surface-alt); border: 1px solid #E2E8F0;
 }
-.rank-option__select { min-height: 48px; font-size: 1.05rem; background: var(--rank); border-color: var(--rank-dark); }
+.rank-option__select { min-height: 48px; font-size: 1.05rem; }
 .rank-option__select:disabled { opacity: 0.5; }
 .rank-option.is-correct { border-color: var(--color-success); box-shadow: 0 0 0 4px #BBF7D0; animation: rank-flash-ok 0.22s ease-out; }
 .rank-option.is-wrong { border-color: var(--color-error); box-shadow: 0 0 0 4px #FECACA; animation: rank-shake 0.35s ease-in-out; }
@@ -213,7 +215,7 @@
 .rank-solve__ask { margin: 0; font-weight: 800; color: var(--rank-dark); align-self: stretch; }
 .rank-solve__input .fpad, .rank-solve__askrow { align-self: stretch; }
 .rank-solve__askrow { display: flex; align-items: center; gap: 8px; justify-content: space-between; }
-.rank-solve__check, .rank-solve__input .numpad__confirm { white-space: nowrap; background: var(--rank); border-color: var(--rank-dark); min-height: 48px; }
+.rank-solve__check, .rank-solve__input .numpad__confirm { white-space: nowrap; min-height: 48px; }
 .rank-solve__check:disabled, .rank-solve__input .numpad__confirm:disabled { opacity: 0.45; }
 
 /* 拡大表示 */
@@ -355,7 +357,7 @@
   .rank-option { padding: 4px; gap: 4px; min-height: 0; border-width: 2px; }
   .rank-option__head { gap: 4px; }
   .rank-option__id { width: 24px; height: 24px; font-size: 0.85rem; }
-  .rank-option__zoom { min-height: 32px; padding-top: 0; padding-bottom: 0; }
+  .rank-option__zoom, .rank-option__scale { min-height: 32px; padding-top: 0; padding-bottom: 0; }
   .rank-option__viewport { flex: 1 1 0; height: auto; min-height: 110px; }
   .rank-option__select { min-height: 40px; }
   .rank-q__head { gap: 6px; }
@@ -381,7 +383,8 @@
   .rank-q__step-no { font-size: 0.72rem; }
   .rank-q__text { font-size: 0.8rem; line-height: 1.3; }
   .rank-option__head { min-height: 0; }
-  .rank-option__zoom { min-height: 28px; font-size: 0.8rem; }
+  .rank-option__zoom, .rank-option__scale { min-height: 28px; font-size: 0.8rem; }
+  .rank-option__scale { min-width: 32px; font-size: 1rem; }
   .rank-option__viewport { min-height: 80px; }
   .rank-option__select { min-height: 36px; font-size: 0.95rem; }
   .rank-solve__viewport { min-height: 90px; }

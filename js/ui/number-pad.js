@@ -28,7 +28,7 @@ export function keyFromKeyboard(event) {
 
 /**
  * @param {object} p { value, onKey(key), unit, showDisplay, disabled, label, compact,
- *                     confirm: { label, onClick, disabled } … 表示欄の横に置く決定ボタン }
+ *                     confirm: { label, onClick, disabled, className } … 表示欄の横に置く決定ボタン（答え合わせなら className: 'btn--check'） }
  */
 export function renderNumberPad(p) {
   // compact：4列×3行（表の空欄補充用。縦の高さを抑える）
@@ -44,7 +44,7 @@ export function renderNumberPad(p) {
   p.unit ? h('span', { class: 'numpad__unit' }, p.unit) : null,
   p.confirm ? h('button', {
     type: 'button',
-    class: 'btn btn--primary numpad__confirm',
+    class: ['btn btn--primary numpad__confirm', p.confirm.className ?? ''].join(' ').trim(),
     disabled: p.confirm.disabled,
     dataset: { panelAction: 'enter' },
     onClick: p.confirm.onClick,

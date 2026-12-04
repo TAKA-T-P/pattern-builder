@@ -114,7 +114,9 @@ export function recordsScenarios(h) {
       assert(await page.locator('[data-title="perfect-title-01"][data-owned="true"]').count() === 1, '獲得した称号');
       await page.reload();
       await page.waitForSelector('.title');
-      assert((await page.locator('[data-title-best]').textContent()).includes('パーフェクト累計 1回'), 'タイトルに累計');
+      // Ver. 0.7.5：タイトルのパーフェクトチャレンジのボタンには、累計・★・称号を出さない
+      const card = await page.locator('[data-action="challenge"]').textContent();
+      assert(!card.includes('パーフェクト累計') && !card.includes('★'), `タイトルに累計が表示されている ${card}`);
       const r2 = await record(page, 'junior2:counting-mixed');
       assert(r2.currentStreak === 1, '再読み込み後も連続記録が残る');
     });

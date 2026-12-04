@@ -17,7 +17,9 @@ import {
 } from './fraction-pad.js';
 import { renderZoomControl } from './zoom-control.js';
 import { renderExperiment } from './experiment-view.js';
-import { createOptionFigure, observeFigure, renderUniform } from './rank-figure.js';
+import {
+  createOptionFigure, figureZoomButtons, observeFigure, renderUniform,
+} from './rank-figure.js';
 import { rankAskText } from '../rank/rank-question-generator.js';
 import { JUDGE_STEPS, missionQuestionText } from '../quest/quest-missions.js';
 
@@ -118,6 +120,9 @@ export class QuestJudgeScreen {
     const q = this.run.question;
     const cards = q.options.map((opt) => {
       const viewport = h('div', { class: 'rank-option__viewport', 'aria-hidden': 'true' });
+      // 図は先に作る（「＋」「－」でその図だけ拡大・縮小する。3つの倍率は描くときにそろえる）
+      const fig = createOptionFigure(viewport, q.base, opt, { ariaLabel: `選択肢 ${opt.id} の図` });
+      this.figures.push(fig);
       const wrongBefore = this.run.wrongOptionIds.includes(opt.id);
       const card = h('article', {
         class: ['rank-option', wrongBefore ? 'was-wrong' : ''].join(' '),
@@ -127,22 +132,23 @@ export class QuestJudgeScreen {
       h('div', { class: 'rank-option__head' },
         h('span', { class: 'rank-option__id' }, opt.id),
         wrongBefore ? h('span', { class: 'rank-option__mark' }, '✕ ちがった') : null,
-        h('button', {
-          type: 'button',
-          class: 'btn btn--ghost btn--small rank-option__zoom',
-          'aria-label': `${opt.id} の図を拡大して見る`,
-          dataset: { action: 'rank-enlarge', option: opt.id, sfx: 'tap' },
-          onClick: () => this.openEnlarge(opt),
-        }, '🔍 拡大')),
+        h('div', { class: 'rank-option__tools' },
+          ...figureZoomButtons(fig, opt.id),
+          h('button', {
+            type: 'button',
+            class: 'btn btn--ghost btn--small rank-option__zoom',
+            'aria-label': `${opt.id} の図を拡大して見る`,
+            dataset: { action: 'rank-enlarge', option: opt.id, sfx: 'tap' },
+            onClick: () => this.openEnlarge(opt),
+          }, '🔍 拡大'))),
       viewport,
       h('button', {
         type: 'button',
-        class: 'btn btn--primary rank-option__select',
+        class: 'btn btn--primary btn--check rank-option__select',
         disabled: !this.editable || this.busy,
         dataset: { action: 'rank-choose', option: opt.id, sfx: 'none' },
         onClick: () => this.onChoose(opt.id),
       }, `${opt.id} を選ぶ`));
-      this.figures.push(createOptionFigure(viewport, q.base, opt, { ariaLabel: `選択肢 ${opt.id} の図` }));
       return card;
     });
     this.optionsEl = h('div', { class: 'rank-options quest-judge__options', dataset: { count: String(cards.length) } }, ...cards);
@@ -203,7 +209,9 @@ export class QuestJudgeScreen {
           label: '場合の数の入力',
           compact: true,
           onKey: (k) => this.onNumberKey(k),
-          confirm: { label: '答え合わせ', onClick: () => this.onSubmit(), disabled: !ok },
+          confirm: {
+            label: '答え合わせ', className: 'btn--check', onClick: () => this.onSubmit(), disabled: !ok,
+          },
         }),
       );
     } else {
@@ -211,7 +219,7 @@ export class QuestJudgeScreen {
         h('div', { class: 'rank-solve__askrow' },
           h('p', { class: 'rank-solve__ask', dataset: { rankAsk: '' } }, rankAskText(q)),
           h('button', {
-            type: 'button', class: 'btn btn--primary rank-solve__check', disabled: !ok, dataset: { action: 'rank-check', sfx: 'none' }, onClick: () => this.onSubmit(),
+            type: 'button', class: 'btn btn--primary btn--check rank-solve__check', disabled: !ok, dataset: { action: 'rank-check', sfx: 'none' }, onClick: () => this.onSubmit(),
           }, '答え合わせ')),
         renderFractionPad({
           input: this.input,

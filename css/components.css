@@ -593,6 +593,10 @@
 .btn--tool .btn__icon { font-size: 1.1rem; line-height: 1.2; }
 .btn--tool-hint { border-color: #FCD34D; color: var(--color-hint-dark); }
 .btn--tool-hint.is-on { background: var(--color-hint-light); border-color: var(--color-hint); }
+/* 正誤判定をするボタン（答え合わせ・みきわめるの「○を選ぶ」）は赤。進むボタン（次の問題へ など）の緑と区別する。
+   段位認定・クエストの色の上書きより優先する（button 要素の指定で強くする） */
+button.btn.btn--check { background: #DC2626; border-color: #991B1B; color: #fff; box-shadow: 0 3px 0 #991B1B; }
+button.btn.btn--check:hover:not(:disabled) { background: #B91C1C; }
 .action--check,
 .action--next { min-height: 52px; padding: 6px 10px; font-size: 1.05rem; white-space: nowrap; }
 

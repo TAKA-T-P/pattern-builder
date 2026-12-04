@@ -139,7 +139,6 @@ export function renderChallengeResult(container, o) {
   const perfectCount = results.filter((r) => isPerfectResult(r)).length;
   const firstCount = results.filter((r) => r?.isFirstTryCorrect).length;
   const finalCount = results.filter((r) => r?.isFinalCorrect).length;
-  const hintCount = results.reduce((s, r) => s + (r?.hintCount ?? 0), 0);
   const elapsed = (session.completedAt ?? Date.now()) - session.startedAt;
   const record = outcome.record;
   const current = titleForRecord(titles, record);
@@ -181,10 +180,8 @@ export function renderChallengeResult(container, o) {
         h('div', { class: 'ch-streak__value' }, current ? `${current.icon} ${current.name}` : '―'),
         h('div', { class: 'ch-streak__next' }, next ? `次の「${next.name}」まで ${shortfallText(next, record)}` : '最高の称号を獲得！ 連続記録の更新を目指そう！'))),
     h('div', { class: 'result__substats ch-result__stats' },
-      stat('パーフェクト対象の正解', `${perfectCount} / 5`),
       stat('初回正解', `${firstCount} / 5`),
       endedEarly ? stat('解いた問題', `${asked} / 5`) : stat('最終正解', `${finalCount} / 5`),
-      stat('ヒント使用', `${hintCount}回`),
       stat('プレイ時間', formatDuration(elapsed))),
     !outcome.perfect && failure ? h('p', { class: 'ch-result__reason' }, `今回パーフェクトにならなかった理由：第${failure.questionIndex + 1}問で${FAILURE_LABELS[failure.reason] ?? ''}`) : null,
     h('div', { class: 'result__actions' },

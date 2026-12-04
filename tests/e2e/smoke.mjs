@@ -257,7 +257,7 @@ async function scenarioTitleSetupHelp(browser) {
     await page.locator('[data-course="elementary6"]').click();
     assert(await bodyBg() === elementaryBg && elementaryBg !== 'rgb(224, 242, 254)', `小6以上で元の背景に戻る ${await bodyBg()}`);
     assert((await page.locator('.title__footer').textContent()).includes('©2026 T.TAKEMOTO / KEC Glows'), 'クレジット');
-    assert((await page.locator('.title__footer').textContent()).includes('Ver. 0.7.4'), 'バージョン');
+    assert((await page.locator('.title__footer').textContent()).includes('Ver. 0.7.5'), 'バージョン');
   });
   await check('あそびかた：25ページのスライド（前へ・次へ・閉じる・ページ番号）', async () => {
     await page.locator('[data-action="help"]').click();

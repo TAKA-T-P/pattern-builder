@@ -326,6 +326,8 @@ export function createQuestFlow(ctx) {
         noReveal: true,
         hideExplain: true,
         memo: item.mission === 'answer',
+        // アンサーミッションなど、最初から数・確率を入力する問題でも入力パネルは閉じて始める（問題文を先に読めるように）
+        padClosedAtStart: true,
         buildHeader: ({ restoreEl }) => header(session, { restoreEl }),
         checkSound: (result, p) => {
           if (result.isSoft) return false;
@@ -599,6 +601,7 @@ export function createQuestFlow(ctx) {
         isLastQuestion: true,
         extraClass: 'play--quest-practice',
         memo: item.mission === 'answer',
+        padClosedAtStart: true,
         headerExtra: () => h('span', { class: 'quest-practice-badge' }, '練習（記録なし）'),
         onQuit: onDone,
         onQuestionComplete: () => {},

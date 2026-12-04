@@ -25,7 +25,9 @@ import { renderZoomControl } from './zoom-control.js';
 import { renderExperiment } from './experiment-view.js';
 import { renderSoundToggle } from './sound-toggle.js';
 import { renderRankBadge } from './rank-badge.js';
-import { createOptionFigure, observeFigure, renderUniform } from './rank-figure.js';
+import {
+  createOptionFigure, figureZoomButtons, observeFigure, renderUniform,
+} from './rank-figure.js';
 import { rankAskText } from '../rank/rank-question-generator.js';
 
 /** 問題文と3つの図を横に並べてスクロールする画面（css/rank.css のスマホ縦と同じ条件） */
@@ -401,6 +403,9 @@ export class RankPlayScreen {
     const locked = this.now() < this.session.lockUntil;
     const cards = q.options.map((opt) => {
       const viewport = h('div', { class: 'rank-option__viewport', 'aria-hidden': 'true' });
+      // 図は先に作る（「＋」「－」でその図だけ拡大・縮小する。3つの倍率は描くときにそろえる）
+      const fig = createOptionFigure(viewport, q.base, opt, { ariaLabel: `選択肢 ${opt.id} の図` });
+      this.figures.push(fig);
       const flash = this.flash?.optionId === opt.id ? this.flash.kind : '';
       const wrongBefore = c.wrongOptionIds.includes(opt.id);
       const card = h('article', {
@@ -411,23 +416,23 @@ export class RankPlayScreen {
       h('div', { class: 'rank-option__head' },
         h('span', { class: 'rank-option__id' }, opt.id),
         wrongBefore ? h('span', { class: 'rank-option__mark' }, '✕ ちがった') : null,
-        h('button', {
-          type: 'button',
-          class: 'btn btn--ghost btn--small rank-option__zoom',
-          'aria-label': `${opt.id} の図を拡大して見る`,
-          dataset: { action: 'rank-enlarge', option: opt.id, sfx: 'tap' },
-          onClick: () => this.openEnlarge(opt),
-        }, '🔍 拡大')),
+        h('div', { class: 'rank-option__tools' },
+          ...figureZoomButtons(fig, opt.id),
+          h('button', {
+            type: 'button',
+            class: 'btn btn--ghost btn--small rank-option__zoom',
+            'aria-label': `${opt.id} の図を拡大して見る`,
+            dataset: { action: 'rank-enlarge', option: opt.id, sfx: 'tap' },
+            onClick: () => this.openEnlarge(opt),
+          }, '🔍 拡大'))),
       viewport,
       h('button', {
         type: 'button',
-        class: 'btn btn--primary rank-option__select',
+        class: 'btn btn--primary btn--check rank-option__select',
         disabled: locked || this.busy,
         dataset: { action: 'rank-choose', option: opt.id, sfx: 'none' },
         onClick: () => this.onChoose(opt.id),
       }, `${opt.id} を選ぶ`));
-      const fig = createOptionFigure(viewport, q.base, opt, { ariaLabel: `選択肢 ${opt.id} の図` });
-      this.figures.push(fig);
       return card;
     });
     // スマホ縦：問題文も「問題」「A」「B」「C」と横に並べ、左右にスクロールする（図の高さを広げる）
@@ -553,7 +558,9 @@ export class RankPlayScreen {
           label: '場合の数の入力',
           compact: true,
           onKey: (k) => this.onNumberKey(k),
-          confirm: { label: '答え合わせ', onClick: () => this.onSubmit(), disabled: !ok },
+          confirm: {
+            label: '答え合わせ', className: 'btn--check', onClick: () => this.onSubmit(), disabled: !ok,
+          },
         }),
       );
     } else {
@@ -562,7 +569,7 @@ export class RankPlayScreen {
           h('p', { class: 'rank-solve__ask', dataset: { rankAsk: '' } }, rankAskText(q)),
           h('button', {
             type: 'button',
-            class: 'btn btn--primary rank-solve__check',
+            class: 'btn btn--primary btn--check rank-solve__check',
             disabled: !ok,
             dataset: { action: 'rank-check', sfx: 'none' },
             onClick: () => this.onSubmit(),

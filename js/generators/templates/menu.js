@@ -197,7 +197,8 @@ function buildMenuCondition(rng, difficulty, kinds = null) {
     const b = pick(rng, groups[1].items);
     return {
       rule: { type: 'excludePair', items: [a.id, b.id] },
-      text: `${a.full}と${b.full}の組み合わせをふくまない`,
+      // 「AとBの組み合わせをふくまない」は「AもBもふくまない」とも読めるので、除くものをはっきり書く
+      text: `${a.full}と${b.full}を両方とも選ぶ組み合わせ以外の`,
       condition: {
         logic: 'or',
         conditions: [

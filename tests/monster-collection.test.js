@@ -25,6 +25,7 @@ import { recordQuestResult, recordQuestStart } from '../js/quest/quest-records.j
 import { createDefaultSaveData, migrateSaveData, validateSaveData } from '../js/storage/save-schema.js';
 import { decodeTransferCode, encodeTransferCode } from '../js/storage/transfer-code.js';
 import { getTemplate } from '../js/generators/template-registry.js';
+import { createRng } from '../js/utils/random.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const readJson = (f) => JSON.parse(fs.readFileSync(path.join(root, f), 'utf8'));
@@ -414,4 +415,34 @@ test('Ver. 0.7.0 の保存データ：WORLD 01 のスター・撃破を維持し
   const { code: oldCode } = await encodeTransferCode(old);
   const oldBack = await decodeTransferCode(oldCode);
   assert.equal(worldStatus(catalog, oldBack.questRecords, 'world-02'), 'open');
+});
+
+test('問題文：「AとBの組み合わせをふくまない」は使わない（クエストは「〜を選ばない」、トレーニングは「両方とも選ぶ組み合わせ以外」）', () => {
+  // クエストのステージでは、組み合わせを除く条件（exclude）を出さない
+  for (const s of stagesJson.stages) {
+    for (const d of s.questions) assert.ok(!(d.params?.conditionKinds ?? []).includes('exclude'), `${s.id} に exclude`);
+  }
+  // トレーニング（★★★）で出るときも、除くものをはっきり書く
+  const t = getTemplate('menu-condition');
+  for (let seed = 1; seed <= 20; seed += 1) {
+    for (const type of ['tree', 'table']) {
+      const q = t.generate({ type, difficulty: 3, rng: createRng(seed), pools, params: { conditionKinds: ['exclude'] } });
+      if (!q) continue;
+      assert.ok(!q.question.includes('の組み合わせをふくまない'), q.question);
+      assert.match(q.question, /を両方とも選ぶ組み合わせ以外の選び方/);
+    }
+  }
+});
+
+test('クエスト：すべての場合のマスをタップするだけのステップ（数えるマスを選ぶ）は出さない', () => {
+  for (const id of ['03-3', '03-4', '04-1', '02-1']) {
+    for (let seed = 1; seed <= 20; seed += 1) {
+      const p = prepareStageQuestions({ stage: catalog.stage(id), pools, seed, grade: 'junior2' });
+      assert.ok(p.ok, `${id} seed ${seed}`);
+      for (const item of p.items) {
+        if (item.kind === 'judge') continue;
+        assert.ok(!item.question.steps.some((st) => st.type === 'mark-valid-cells'), `${id} seed ${seed} ${item.question.templateId}`);
+      }
+    }
+  }
 });

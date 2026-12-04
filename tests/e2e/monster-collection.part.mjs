@@ -185,7 +185,8 @@ export function collectionScenarios(hp) {
       await page.locator('[data-monster="enemy-002"]').click();
       await page.waitForSelector('[data-monster-detail="enemy-002"]');
       const text = await page.locator('.modal--monster-detail').textContent();
-      for (const t of ['No.002', 'ファッションラビット', 'WORLD 01「はじまりの村」', 'STAGE 2「おしゃれの小道」', '通常のモンスター', 'おしゃれが大好き', '学習テーマ', '遭遇回数', '撃破回数', '初めて倒した日時']) assert(text.includes(t), `${t}：${text}`);
+      for (const t of ['No.002', 'ファッションラビット', 'WORLD 01「はじまりの村」', 'STAGE 2「おしゃれの小道」', '通常のモンスター', 'おしゃれが大好き', '学習テーマ', '撃破回数']) assert(text.includes(t), `${t}：${text}`);
+      for (const t of ['遭遇回数', '初めて倒した日時', '最後に倒した日時']) assert(!text.includes(t), `「${t}」が表示されている`);
       await page.screenshot({ path: path.join(shotDir, 'collection-detail-1366x768.png') });
       await page.locator('.modal--monster-detail [data-action="fight"]').click();
       await page.waitForSelector('[data-quest-info="01-2"]');

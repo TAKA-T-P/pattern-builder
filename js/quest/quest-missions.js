@@ -5,6 +5,8 @@
  *   使わない前のステップ（例：サーチ・アンサーの「つくる」）は、既存の autoSolve で正しい状態にしてから始める
  *   （＝完成した樹形図・表を最初から表示する）。元の問題オブジェクトは変更しない（浅い複製を作る）。
  * - アンサーミッションでは、前のステップで選ばれた結果・マスを消す（条件に合う場合を強調して答えを教えないように）。
+ * - 表の「数えるマスを選ぶ」ステップ（mark-valid-cells。「並べ方を表すマスをすべてタップして選ぼう」など、
+ *   すべての場合のマスをタップするだけのステップ）は、クエストでは使わない（ステップから取り除く）。
  * - ジャッジ・ジャッジ＆アンサーは、段位認定の3択（rank-question-generator.js）をそのまま使い、
  *   JudgeRun（このファイル）で時間・得点なしの2ステップとして進める。正誤の判定は段位認定と同じ処理。
  */
@@ -18,17 +20,24 @@ import { MISSIONS } from './quest-config.js';
 const BUILD_STEPS = LEARNING_PHASES.find((p) => p.id === 'build').steps;
 const SELECT_STEPS = [STEP_TYPES.SELECT_OUTCOMES, STEP_TYPES.SELECT_CELLS];
 const ANSWER_STEPS = [STEP_TYPES.COUNT_OUTCOMES, ...PROBABILITY_STEPS];
+// クエストでは出さないステップ（すべての場合のマスをタップするだけになるもの）
+const SKIPPED_STEPS = [STEP_TYPES.MARK_VALID_CELLS];
+
+/** クエストで使うステップ（取り除くステップを除いた、元の問題の steps） */
+export function questSteps(question) {
+  return (question?.steps ?? []).filter((s) => !SKIPPED_STEPS.includes(s.type));
+}
 
 export function missionOf(id) {
   return MISSIONS[id] ?? null;
 }
 
 /**
- * ミッションで使うステップの範囲（元の問題の steps の添字。end を含む）。使えない問題なら null。
+ * ミッションで使うステップの範囲（questSteps の添字。end を含む）。使えない問題なら null。
  * @returns {{ start:number, end:number } | null}
  */
 export function missionStepRange(question, missionId) {
-  const steps = question?.steps ?? [];
+  const steps = questSteps(question);
   if (!steps.length) return null;
   const last = steps.length - 1;
   switch (missionId) {
@@ -102,7 +111,7 @@ export function adaptForMission(base, missionId) {
   const question = {
     ...base,
     question: missionQuestionText(base, missionId),
-    steps: base.steps.slice(0, range.end + 1),
+    steps: questSteps(base).slice(0, range.end + 1),
     questMission: missionId,
     questStartStep: range.start,
     // 解説・ふりかえりでは元の問題（すべてのステップ・元の問題文）を使う

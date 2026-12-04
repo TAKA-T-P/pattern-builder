@@ -14,28 +14,14 @@
   --quest-boss: #7C3AED;
 }
 
-/* ---------- タイトル：LEARNING・CHALLENGE・ADVENTURE ---------- */
+/* ---------- タイトル：主要なモードの3つのまとまり（Ver. 0.7.5 で見出しをなくした） ---------- */
 .title__main-menu--grouped { display: flex; flex-direction: column; gap: 10px; }
 .title__group { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-.title__group-label {
-  margin: 0 0 -2px;
-  font: 900 0.72rem var(--font-number);
-  letter-spacing: 0.16em;
-  text-align: left;
-  color: var(--color-muted);
-}
-.title__group--learning .title__group-label { color: #1D4ED8; }
-.title__group--challenge .title__group-label { color: #B45309; }
-.title__group--adventure .title__group-label { color: var(--quest); }
 .menu-card--quest {
   background: linear-gradient(135deg, var(--quest-dark), var(--quest) 55%, #15803D);
   box-shadow: 0 5px 0 #0F3D21, var(--shadow);
 }
 .menu-card--quest:active { box-shadow: 0 3px 0 #0F3D21; }
-.menu-card__english { font: 800 0.72rem var(--font-number); letter-spacing: 0.14em; opacity: 0.85; }
-.menu-card__quest { display: flex; flex-direction: column; gap: 0; }
-.menu-card__quest-progress { display: flex; flex-wrap: wrap; gap: 0 10px; }
-.menu-card__stars { color: #FEF3C7; }
 @media (min-width: 1000px) and (min-height: 700px) {
   .title__menu { width: min(1120px, 100%); }
   .title__main-menu.title__main-menu--grouped { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; align-items: stretch; }
@@ -248,8 +234,6 @@ button.quest-stage--boss { box-shadow: 0 5px 0 #C4B5FD; }
 .quest-judge .rank-q { border-color: #BBF7D0; }
 .quest-judge .rank-q__step-no { background: var(--quest); }
 .quest-judge .rank-q__step-name, .quest-judge .rank-q__lead { color: var(--quest-dark); }
-.quest-judge .rank-option__select { background: var(--quest); border-color: var(--quest-dark); }
-.quest-judge .rank-solve__check, .quest-judge .rank-solve__input .numpad__confirm { background: var(--quest); border-color: var(--quest-dark); }
 .quest-judge .rank-solve__figure, .quest-judge .rank-solve__input { border-color: #BBF7D0; }
 .quest-judge__notice { margin: 4px 0 0; padding: 4px 10px; border-radius: 6px; background: #FEF2F2; color: #B91C1C; font-weight: 700; font-size: 0.9rem; }
 .quest-judge__hints { margin-top: 4px; }
@@ -373,12 +357,10 @@ button.quest-stage--boss { box-shadow: 0 5px 0 #C4B5FD; }
 @media (orientation: landscape) and (max-height: 500px) {
   .title__main-menu--grouped { gap: 4px; }
   .title__group { gap: 4px; }
-  .title__group-label { font-size: 0.62rem; }
   .title__main-menu--grouped .menu-card { min-height: 46px; padding: 4px 10px; gap: 8px; }
   .title__main-menu--grouped .menu-card__icon { width: 30px; height: 30px; font-size: 1.05rem; }
   .title__main-menu--grouped .menu-card__title { font-size: 1rem; }
   .title__main-menu--grouped .menu-card__desc { display: none; }
-  .title__main-menu--grouped .menu-card__english { display: none; }
   /* メニューが画面の上から始まるので、右上のミュートのボタンと学習コースのボタンが重ならないようにする */
   .title__courses { margin-right: 48px; }
   .quest-topbar { padding-top: calc(4px + var(--safe-top)); padding-bottom: 4px; }

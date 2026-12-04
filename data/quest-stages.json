@@ -18,7 +18,7 @@
       "id": "01-3", "worldId": "world-01", "number": 3, "name": "ふしぎなレストラン", "enemyId": "enemy-003", "isBoss": false, "implemented": true, "playerHp": 3, "difficultyLabel": "★★", "prerequisiteStageIds": ["01-2"],
       "questions": [
         {"mission": "search", "learningContent": "counting", "categoryGroup": "menu", "templateId": "menu-condition", "format": "tree", "difficulty": 2, "depth": 2, "params": {"themeIds": ["meal", "snack", "bento", "icecream"], "conditionKinds": ["chosen"]}},
-        {"mission": "search", "learningContent": "counting", "categoryGroup": "menu", "templateId": "menu-condition", "format": "table", "difficulty": 2, "depth": 2, "params": {"themeIds": ["meal", "snack", "bento", "icecream"], "conditionKinds": ["notChosen", "exclude"]}}
+        {"mission": "search", "learningContent": "counting", "categoryGroup": "menu", "templateId": "menu-condition", "format": "table", "difficulty": 2, "depth": 2, "params": {"themeIds": ["meal", "snack", "bento", "icecream"], "conditionKinds": ["notChosen"]}}
       ]
     },
     {
@@ -31,7 +31,7 @@
       "id": "01-boss", "worldId": "world-01", "number": 5, "name": "村の守り神", "enemyId": "enemy-005", "isBoss": true, "implemented": true, "playerHp": 3, "difficultyLabel": "★★", "prerequisiteStageIds": ["01-1", "01-2", "01-3", "01-4"],
       "questions": [
         {"mission": "build", "learningContent": "counting", "categoryGroup": "menu", "templateId": "menu-two-groups", "format": "tree", "difficulty": 2, "depth": 2},
-        {"mission": "search", "learningContent": "counting", "categoryGroup": "menu", "templateId": "menu-condition", "format": "table", "difficulty": 2, "depth": 2, "params": {"conditionKinds": ["chosen", "notChosen", "exclude"]}},
+        {"mission": "search", "learningContent": "counting", "categoryGroup": "menu", "templateId": "menu-condition", "format": "table", "difficulty": 2, "depth": 2, "params": {"conditionKinds": ["chosen", "notChosen"]}},
         {"mission": "answer", "learningContent": "counting", "categoryGroup": "menu", "templateId": "menu-three-groups", "format": "tree", "difficulty": 2, "depth": 3}
       ]
     },

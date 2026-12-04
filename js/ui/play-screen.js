@@ -69,6 +69,7 @@ export class PlayScreen {
    *   memo … 「かぞえる」「もとめる」で図をタップしてメモできる（答え合わせには使わない）
    *   checkSound(result, play) … 答え合わせの音を差し替える（true を返したら通常の音は鳴らさない）
    *   extraClass … .play に付けるクラス
+   *   padClosedAtStart … 最初のステップが「かぞえる」「もとめる」でも、入力パネルを開かずに始める（スマホで問題文を先に読めるように）
    */
   constructor(root, opts) {
     this.root = root;
@@ -79,6 +80,7 @@ export class PlayScreen {
     this.question = this.run.question;
     this.items = this.run.itemContext.itemsById;
     this.ui = freshUi();
+    if (opts.padClosedAtStart) this.ui.countPadOpen = false;
     this.timers = [];
     this.build();
     this.render();
@@ -568,7 +570,7 @@ export class PlayScreen {
       });
     } else if (editable) {
       primary = btn('答え合わせ', '✓', {
-        class: 'btn btn--primary action--check', disabled: !avail.ok || this.ui.busy, dataset: { action: 'check' }, onClick: () => this.onCheck(),
+        class: 'btn btn--primary btn--check action--check', disabled: !avail.ok || this.ui.busy, dataset: { action: 'check' }, onClick: () => this.onCheck(),
       });
     } else if (run.isComplete) {
       primary = btn(this.opts.isLastQuestion ? '結果を見る' : '次の問題へ', '▶', {

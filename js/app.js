@@ -50,7 +50,7 @@ import {
 } from './records/statistics.js';
 import { recommendReview } from './records/review-recommend.js';
 import {
-  FAILURE_REASONS, bestForGrade, buildChallengeQuestions, canStartChallenge, challengeKey, challengeSettings, coursesForGrade,
+  FAILURE_REASONS, buildChallengeQuestions, canStartChallenge, challengeKey, challengeSettings, coursesForGrade,
   createEligibility, loseEligibility, newAttempt, parseChallengeKey, recordChallengeAbandon, recordChallengeResult,
   recordChallengeStart, recordEligibilityLoss, signatureOf, titlesFor,
 } from './challenge/challenge.js';
@@ -267,10 +267,8 @@ function showTitle() {
       warning: app.warning,
       saveWarning: saveWarning(),
       grade: app.settings.grade,
-      challengeBest: bestForGrade(app.store.data, app.settings.grade, app.titles, challengeCourses().map((c) => c.id)),
       onRank: showRankSetup,
       onQuest: app.quest ? () => app.quest.showWorlds() : null,
-      questProgress: app.quest?.progress() ?? null,
       // 学習コースを変えたら、そのコースの学習内容の初期値・出題できるカテゴリすべてに戻す
       onGrade: (grade) => {
         app.settings = {

@@ -238,8 +238,10 @@ export function verifyItem(item) {
   if (q.questMission === 'build') {
     const incomplete = q.type === 'tree' ? getBlankNodeIds(run.answer.tree).length > 0 || getCompletedOutcomes(run.answer.tree).length < q.totalCount
       : getUnfilledCellKeys(run.model, run.answer.table).length > 0 || startType !== STEP_TYPES.FILL_TABLE;
-    if (!incomplete && startType !== STEP_TYPES.MARK_VALID_CELLS) errors.push('ビルドミッションの図が最初から完成しています');
+    if (!incomplete) errors.push('ビルドミッションの図が最初から完成しています');
   }
+  // すべての場合のマスをタップするだけのステップは出さない
+  if (q.steps.some((st) => st.type === STEP_TYPES.MARK_VALID_CELLS)) errors.push('「数えるマスを選ぶ」ステップが残っています');
   if (['search', 'answer', 'reverse'].includes(q.questMission)) {
     if (q.type === 'tree' && getCompletedOutcomes(run.answer.tree).length !== q.totalCount) errors.push('完成した樹形図が用意されていません');
     if (q.type === 'table' && getUnfilledCellKeys(run.model, run.answer.table).length > 0) errors.push('完成した表が用意されていません');

@@ -104,12 +104,13 @@ export function questScenarios(hp) {
   async function scenarioFlow(browser) {
     const vp = { width: 1024, height: 768 };
     const page = await newPage(browser, vp);
-    await check('クエスト：タイトルに LEARNING・CHALLENGE・ADVENTURE と、クエストのボタン（⭐ 0 / 60）', async () => {
-      for (const g of ['learning', 'challenge', 'adventure']) assert(await page.locator(`.title__group--${g}`).count() === 1, g);
+    await check('クエスト：タイトルのクエストのボタン（見出し・PATTERN QUEST・進み具合は出さない）', async () => {
+      const titleText = await page.locator('.title__main-menu').textContent();
+      for (const t of ['LEARNING', 'CHALLENGE', 'ADVENTURE']) assert(!titleText.includes(t), `「${t}」が表示されている`);
       const card = page.locator('[data-action="quest"]');
       const text = await card.textContent();
-      assert(text.includes('パターン・クエスト') && text.includes('PATTERN QUEST') && text.includes('モンスターを倒して'), text);
-      assert(text.includes('WORLD 01') && text.includes('⭐ 0 / 60'), `進捗 ${text}`);
+      assert(text.includes('パターン・クエスト') && text.includes('モンスターを倒して'), text);
+      for (const t of ['PATTERN QUEST', 'WORLD 01', '⭐']) assert(!text.includes(t), `「${t}」が表示されている ${text}`);
       for (const a of ['lessons', 'training', 'challenge', 'rank', 'records', 'help', 'settings']) assert(await page.locator(`[data-action="${a}"]`).count() === 1, a);
     });
     await check('クエスト：ワールド選択（小6は CHAPTER 1 の WORLD 01〜04、02〜04 は未解放と解放条件・図鑑 0 / 20）', async () => {
@@ -205,6 +206,12 @@ export function questScenarios(hp) {
       await page.evaluate(() => window.__patternBuilder.startQuestStage('01-2', { seed: 11 }));
       await waitBattle(page);
       assert(await page.locator('[data-quest-mission="answer"]').count() === 1, 'アンサーミッション');
+      // 入力パネルは閉じて始める（スマホで問題文を先に読めるように）。開くボタンがある
+      assert(await page.locator('.play-actions .numpad').count() === 0, '最初から入力パネルが開いている');
+      assert(await page.locator('[data-action="count-open"]').count() === 1, '「数を入力」のボタン');
+      // 正誤判定をするボタン（答え合わせ）は赤
+      const checkBg = await page.locator('[data-action="check"]').evaluate((el) => getComputedStyle(el).backgroundColor);
+      assert(checkBg === 'rgb(220, 38, 38)', `答え合わせのボタンの色 ${checkBg}`);
       await wrongCount(page);
       assert((await battle(page)).hp === 2, 'ハート2');
       assert(await page.locator('[data-quest-hearts]').getAttribute('data-quest-hearts') === '2', '表示2');
@@ -322,9 +329,9 @@ export function questScenarios(hp) {
       await page.waitForSelector('.quest-worlds');
       assert(await page.locator('[data-quest-world="world-01"]').getAttribute('data-status') === 'complete', 'COMPLETE!');
       assert(await page.locator('[data-quest-world="world-02"]').getAttribute('data-status') === 'open', 'WORLD 02 が解放');
-      await page.locator('[data-action="quest-back"]').click();
-      const title = await page.locator('[data-action="quest"]').textContent();
-      assert(title.includes('⭐ 15 / 60'), title);
+      // Ver. 0.7.5：タイトルのカードにはスター数を出さないので、ワールドマップの合計で確かめる
+      const stars = await page.locator('[data-quest-total-stars]').getAttribute('data-quest-total-stars');
+      assert(stars === '15/60', `合計スター ${stars}`);
     });
     await page.context().close();
   }

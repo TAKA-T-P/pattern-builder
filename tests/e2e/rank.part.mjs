@@ -160,6 +160,27 @@ export function rankScenarios(h) {
       await page.locator('.modal--rank-enlarge [data-action="close"]').click();
       const st = await rankState(page);
       assert(st.step === 'choose-diagram' && st.wrongChoices === 0, '拡大表示で判定された');
+      // 「＋」「－」：その図だけを拡大・縮小する（判定しない・ほかの図は変わらない）
+      const figSize = (id) => page.locator(`[data-rank-option="${id}"] .rank-option__viewport`).evaluate((vp) => {
+        // 図そのもの（樹形図の SVG・表のグリッド）。外側のラッパーは表示領域の幅より小さくならないので使わない
+        const el = vp.querySelector('svg') ?? vp.querySelector('.ptable-wrap > *');
+        return el ? el.getBoundingClientRect().width : 0;
+      });
+      const a0 = await figSize('A');
+      const b0 = await figSize('B');
+      await page.locator('[data-action="rank-figure-zoom-in"][data-option="A"]').click();
+      const a1 = await figSize('A');
+      assert(a1 > a0 * 1.2, `A が大きくならない ${a0} → ${a1}`);
+      assert(Math.abs((await figSize('B')) - b0) < 1, 'B の大きさが変わった');
+      await page.locator('[data-action="rank-figure-zoom-out"][data-option="A"]').click();
+      await page.locator('[data-action="rank-figure-zoom-out"][data-option="A"]').click();
+      await page.locator('[data-action="rank-figure-zoom-out"][data-option="A"]').click();
+      assert(await page.locator('[data-action="rank-figure-zoom-out"][data-option="A"]').isDisabled(), 'いちばん小さいと「－」は押せない');
+      assert((await figSize('A')) < a0, 'A が小さくならない');
+      const st2 = await rankState(page);
+      assert(st2.step === 'choose-diagram' && st2.wrongChoices === 0, '＋・－で判定された');
+      const chooseBg = await page.locator('[data-action="rank-choose"][data-option="A"]').evaluate((el) => getComputedStyle(el).backgroundColor);
+      assert(chooseBg === 'rgb(220, 38, 38)', `選ぶボタンの色 ${chooseBg}`);
       await page.screenshot({ path: path.join(shotDir, 'rank-step1-1024x768.png') });
     });
     await check('段位認定：STEP 1 の不正解（1回目の誤答は −3秒・同じ並びで選び直し）', async () => {
