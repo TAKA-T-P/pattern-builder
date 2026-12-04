@@ -258,7 +258,11 @@ export function rankScenarios(h) {
       await page.waitForSelector('[data-finish]');
       await page.waitForSelector('.rank-result', { timeout: 5000 });
       const text = await page.locator('.rank-result').textContent();
-      assert(text.includes('ロスタイムで正解！') && text.includes('NEW RECORD!') && text.includes('8級認定おめでとう！') && text.includes('+10点'), `結果: ${text.slice(0, 300)}`);
+      // 結果画面には「これまでの最高」「パス」「約分の注意」「ロスタイム」「次の段位まで」を表示しない
+      const statLabels = await page.locator('.rank-result__stats dt').allTextContents();
+      for (const t of ['これまでの最高', 'パス', '約分の注意', 'ロスタイム', '次の段位まで']) assert(!statLabels.includes(t), `結果画面に「${t}」がある`);
+      assert(!text.includes('ロスタイムで正解！'), 'ロスタイムの結果を表示している');
+      assert(text.includes('NEW RECORD!') && text.includes('8級認定おめでとう！') && text.includes('+10点'), `結果: ${text.slice(0, 300)}`);
       assert((await page.locator('[data-result-rank]').getAttribute('data-result-rank')) === 'kyu-8', '今回の段位');
       assert((await page.locator('[data-result-score]').textContent()) === '10', '得点');
       const r = await rankRecord(page, 'counting');
@@ -290,7 +294,7 @@ export function rankScenarios(h) {
       await waitPlaying(page);
       await page.waitForSelector('.rank-result', { timeout: 12000 });
       const text = await page.locator('.rank-result').textContent();
-      assert(text.includes('未認定') && text.includes('まずは図を1つ見きわめて9級（5点）を目指そう！') && text.includes('ロスタイム：時間切れ'), `結果: ${text.slice(0, 300)}`);
+      assert(text.includes('未認定') && text.includes('まずは図を1つ見きわめて9級（5点）を目指そう！') && !text.includes('ロスタイム'), `結果: ${text.slice(0, 300)}`);
       assert(await page.locator('[data-result-status="timeout"]').count() === 1, '△時間切れの問題がない');
       await page.locator('[data-action="rank-review"]').click();
       await page.waitForSelector('.modal--rank-review');

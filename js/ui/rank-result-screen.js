@@ -5,7 +5,7 @@
 import { h, clearElement } from '../utils/helpers.js';
 import { renderQuestionText } from '../utils/question-text.js';
 import { sfx } from '../audio/sound-manager.js';
-import { nextRank, rankById, levelInfo, rankCourse } from '../rank/rank-config.js';
+import { rankById, levelInfo, rankCourse } from '../rank/rank-config.js';
 import { RANK_RESULT, RANK_RESULT_LABELS, RANK_RESULT_MARKS } from '../rank/rank-session.js';
 import { renderRankBadge } from './rank-badge.js';
 import { createOptionFigure, renderUniform } from './rank-figure.js';
@@ -13,12 +13,6 @@ import { buildExplanation } from './explanation-view.js';
 import { renderFraction } from './fraction-view.js';
 
 const FORMAT_LABELS = { tree: '樹形図', table: '表' };
-
-const OVERTIME_TEXT = {
-  cleared: 'ロスタイムで正解！',
-  timeout: 'ロスタイム：時間切れ',
-  passed: 'ロスタイム：パス',
-};
 
 /** 確認が必要な問題（誤答・パス・時間切れがあった問題） */
 export function reviewTargets(results) {
@@ -53,7 +47,6 @@ export function renderRankResult(container, o) {
   const isMaster = rank.id === 'master';
   const record = outcome?.record ?? null;
   const bestRank = record ? rankById(record.bestRank) : rank;
-  const next = nextRank(record ? record.bestScore : summary.score, summary.course);
 
   const messages = [];
   if (summary.score === 0) messages.push(h('p', { class: 'rank-result__msg' }, 'まずは図を1つ見きわめて9級（5点）を目指そう！'));
@@ -94,15 +87,10 @@ export function renderRankResult(container, o) {
           h('p', { class: 'rank-result__sub' }, `正解した問題 ${summary.correct ?? summary.answered}問`),
           ...messages)),
       h('dl', { class: 'rank-result__stats' },
-        record ? stat('これまでの最高', `${outcome.previousBest}点`) : null,
         record ? stat('最高認定段位', bestRank.label, { bestRank: bestRank.id }) : null,
         record ? stat('最高得点', `${record.bestScore}点`) : null,
         stat('図の選びまちがい', `${summary.wrongChoices}回`),
-        stat('答えのまちがい', `${summary.wrongAnswers}回`),
-        stat('パス', `${summary.passes}回`),
-        stat('約分の注意', `${summary.softErrors}回`),
-        stat('ロスタイム', summary.overtimeUsed ? (OVERTIME_TEXT[summary.overtimeResult] ?? 'あり') : 'なし'),
-        stat('次の段位まで', next ? `${next.rank.label}まで あと${next.remaining}点` : '最高段位「皆伝」獲得済み！')),
+        stat('答えのまちがい', `${summary.wrongAnswers}回`)),
       h('section', { class: 'rank-result__list' },
         h('h2', { class: 'setup__label' }, '問題ごとの結果'),
         h('p', { class: 'setup__note' }, '◎ 誤答なしで正解 ／ ○ 誤答後に正解 ／ ― パス ／ △ 時間切れ'),
