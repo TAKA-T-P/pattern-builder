@@ -103,7 +103,9 @@ export function recordsScenarios(h) {
       await page.waitForSelector('.ch-result');
       assert((await page.locator('.ch-result__title').textContent()) === 'PERFECT!', 'PERFECT!');
       assert(await page.locator('[data-new-title="perfect-title-01"]').count() === 1, '称号の獲得');
-      assert(await page.locator('[data-new-record]').count() === 1, 'NEW RECORD!');
+      // Ver. 0.7.5：連続パーフェクトの記録（NEW RECORD!・連続○回・最高○回）は画面に出さない（記録は保存データに残す）
+      assert(await page.locator('[data-new-record], [data-current-streak]').count() === 0, '連続記録を表示しない');
+      assert(!(await page.locator('.ch-result').textContent()).includes('連続'), '結果画面に「連続」がない');
       await page.screenshot({ path: path.join(shotDir, 'challenge-result-1024x768.png'), fullPage: true });
       const r = await record(page, 'junior2:counting-mixed');
       assert(r.currentStreak === 1 && r.bestStreak === 1 && r.perfectCount === 1 && r.starCount === 1 && r.attempts === 1, JSON.stringify(r));
@@ -112,6 +114,7 @@ export function recordsScenarios(h) {
       await page.waitForSelector('.records');
       assert(await page.locator('[data-record-tab="challenge"][aria-selected="true"]').count() === 1, 'チャレンジのタブ');
       assert(await page.locator('[data-title="perfect-title-01"][data-owned="true"]').count() === 1, '獲得した称号');
+      assert(!(await page.locator('.rec-ch-list').textContent()).includes('連続'), '学習記録に連続記録を表示しない');
       await page.reload();
       await page.waitForSelector('.title');
       // Ver. 0.7.5：タイトルのパーフェクトチャレンジのボタンには、累計・★・称号を出さない
@@ -127,7 +130,7 @@ export function recordsScenarios(h) {
       await page.waitForSelector('[data-challenge-progress]');
       await page.locator('[data-action="quit"]').click();
       await page.waitForSelector('.modal--confirm');
-      assert((await page.locator('.modal--confirm').textContent()).includes('連続パーフェクトの記録はそのまま残ります'), '確認の文');
+      assert((await page.locator('.modal--confirm').textContent()).includes('途中で終了すると、今回のチャレンジはパーフェクトになりません。'), '確認の文');
       await page.locator('.modal--confirm [data-action="ok"]').click();
       await page.waitForSelector('.title');
       const r = await record(page, 'junior2:counting-mixed');
@@ -399,5 +402,6 @@ export function recordsScenarios(h) {
 
   return {
     scenarioChallengePerfect, scenarioChallengeHint, scenarioReloadAbandon, scenarioRecordsAndTransfer, scenarioCorruptSave, scenarioResponsive,
+    solveQuestion,
   };
 }

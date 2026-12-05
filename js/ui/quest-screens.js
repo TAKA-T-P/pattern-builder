@@ -111,8 +111,8 @@ export function renderQuestWorldMap(container, o) {
         h('span', { class: 'quest-summary__label' }, 'スター'), `⭐ ${progress.stars} / ${progress.maxStars}`),
       h('span', { class: 'quest-summary__item', dataset: { questWorldsCleared: `${progress.clearedWorlds}/${progress.playableWorlds}` } },
         h('span', { class: 'quest-summary__label' }, 'ワールド'), `${progress.clearedWorlds} / ${progress.playableWorlds} 攻略`),
-      h('span', { class: 'quest-summary__item' }, h('span', { class: 'quest-summary__label' }, 'ステージ'), `${progress.clearedStages} / ${progress.totalStages} クリア`),
-      h('span', { class: 'quest-summary__item' }, h('span', { class: 'quest-summary__label' }, 'モンスター'), `${progress.defeatedEnemies} / ${progress.totalEnemies}`)),
+      h('span', { class: 'quest-summary__item' }, h('span', { class: 'quest-summary__label' }, 'ステージ'), `${progress.clearedStages} / ${progress.totalStages} クリア`)),
+    // モンスターの数は下の「モンスター図鑑」ボタンに表示する（Ver. 0.7.5 で重複していた「モンスター ○ / ○」を削除）
     o.onCollection ? h('button', {
       type: 'button', class: 'btn btn--secondary quest-collection-link', dataset: { action: 'quest-collection', questCollectionCount: `${progress.defeatedEnemies}/${progress.totalEnemies}` }, onClick: o.onCollection,
     }, h('span', { 'aria-hidden': 'true' }, '📖 '), 'モンスター図鑑', h('span', { class: 'quest-collection-link__count' }, `${progress.defeatedEnemies} / ${progress.totalEnemies}`)) : null,

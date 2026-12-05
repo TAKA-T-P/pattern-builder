@@ -116,7 +116,7 @@ export function buildExplanation(question) {
   } else {
     const model = buildTableModel(question);
     const state = createTableState(model);
-    const usesSelection = question.steps.some((s) => [STEP_TYPES.SELECT_CELLS, STEP_TYPES.MARK_VALID_CELLS].includes(s.type));
+    const usesSelection = question.markCellsSkipped || question.steps.some((s) => [STEP_TYPES.SELECT_CELLS, STEP_TYPES.MARK_VALID_CELLS].includes(s.type));
     if (usesSelection) {
       let keys = question.condition ? model.targetOutcomeKeys : model.validOutcomeKeys;
       if (isComplement) keys = model.complementOutcomeKeys;

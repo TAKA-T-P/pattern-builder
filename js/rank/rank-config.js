@@ -13,7 +13,7 @@ export const RANK_TIMING = Object.freeze({
   wrongPenaltyMs: 3000,
   passPenaltyMs: 5000,
   // ノーミス（その問題で図の選びまちがいも答えのまちがいもなし）で「もとめる！」に正解したときに増える時間（Ver. 0.6.3）
-  noMissBonusMs: Object.freeze({ counting: 1000, probability: 4000 }),
+  noMissBonusMs: Object.freeze({ counting: 1000, probability: 3000 }),  // Ver. 0.7.5 で確率検定を +4秒 → +3秒
   countdownSteps: Object.freeze(['3', '2', '1', 'START!']),
   countdownStepMs: 700,
   // 不正解のとき、連打で誤って判定しないよう選択を止める時間

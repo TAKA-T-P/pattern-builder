@@ -7,6 +7,8 @@
  * タイトル → パターン・クエスト（ワールド → ステージ → 敵の出現 → バトル → 結果 → ふりかえり）。ui/quest-flow.js
  * タイトル → 学習記録（まとめ・得意と苦手・チャレンジ・レッスン・学習履歴） → おすすめのレッスン・トレーニング
  * タイトル → 設定・データ管理（引継ぎコード・学習記録の削除・設定の初期化）
+ * エンディング（Ver. 0.7.6）：クエストの WORLD 04・10 の攻略、チャレンジの最高称号で初めて自動で流す → 結果画面。
+ *   一度見たら、タイトル画面の👑から見返せる（ending/endings.js・ui/ending-screen.js）
  *
  * 学習記録は storage/save-store.js が localStorage に保存する（画面から直接 localStorage は使わない）。
  * 完了したセッション・レッスン・チャレンジを、セッションのIDで一度だけ集計してから結果画面を表示する。
@@ -74,6 +76,11 @@ import { QUEST_DATA_FILES } from './quest/quest-config.js';
 import { createQuestCatalog } from './quest/quest-catalog.js';
 import { recordQuestAbandon } from './quest/quest-records.js';
 import { createQuestFlow } from './ui/quest-flow.js';
+import { withoutMarkCellsStep } from './core/step-filter.js';
+import {
+  endingItems, findEnding, hasTopChallengeTitle, isEndingSeen, markEndingSeen, seenEndings,
+} from './ending/endings.js';
+import { openEndingPicker, playEnding } from './ui/ending-screen.js';
 
 const app = {
   bank: null,
@@ -188,6 +195,8 @@ function questContext() {
     lessons: () => (app.lessons ? lessonsForGrade(app.lessons, app.settings.grade) : []),
     showTitle,
     startLesson: (id) => startLesson(id),
+    isEndingSeen: (id) => isEndingSeen(app.store.data, id),
+    playEnding: (id, onDone) => startEnding(id, onDone),
     applyCourseTheme: () => {
       app.session = null;
       app.trainingDraft = null;
@@ -269,6 +278,8 @@ function showTitle() {
       grade: app.settings.grade,
       onRank: showRankSetup,
       onQuest: app.quest ? () => app.quest.showWorlds() : null,
+      // 一度でも見たエンディングがあれば👑を出す（押すと見返すエンディングを選ぶ）
+      onEnding: seenEndings(app.store.data).length ? openEndings : null,
       // 学習コースを変えたら、そのコースの学習内容の初期値・出題できるカテゴリすべてに戻す
       onGrade: (grade) => {
         app.settings = {
@@ -283,6 +294,33 @@ function showTitle() {
     const credit = el.querySelector('[data-credit]');
     return credit ? attachDeveloperTrigger(credit, openDeveloper) : undefined;
   });
+}
+
+// ------------------------------------------------------------------ エンディング（Ver. 0.7.6）
+/**
+ * エンディングを流す。流し始めたときに見たことを記録する（途中で再読み込みしても👑は出る）。
+ * @param {string} id エンディングID
+ * @param {function} [onDone] 終わった・スキップしたあとに呼ぶ（既定はタイトル画面）
+ * @param {object} [o] { record: false なら記録しない（開発者確認） }
+ */
+function startEnding(id, onDone = showTitle, o = {}) {
+  const ending = findEnding(id);
+  const items = ending ? endingItems(ending, { catalog: app.questCatalog, titles: app.titles }) : [];
+  if (!ending || !items.length) {
+    onDone();
+    return;
+  }
+  if (o.record !== false && app.store) app.store.update((d) => markEndingSeen(d, id));
+  app.ending = playEnding({ ending, items, onDone: () => { app.ending = null; onDone(); } });
+}
+
+function openEndings() {
+  const endings = seenEndings(app.store.data);
+  if (endings.length === 1) {
+    startEnding(endings[0].id, showTitle);
+    return;
+  }
+  openEndingPicker(app.screens, { endings, onPlay: (id) => startEnding(id, showTitle) });
 }
 
 // ------------------------------------------------------------------ 開発者確認画面
@@ -307,6 +345,8 @@ async function openDeveloper() {
       // パターン・クエスト：開発者モードのプレイは記録しない（quest-flow の developer）
       quest: app.quest,
       questCatalog: app.questCatalog,
+      // エンディングのプレビュー（見たことは記録しない）
+      playEnding: (id, onDone) => startEnding(id, onDone, { record: false }),
       version: APP_INFO.version,
       onExit: () => {
         app.developer = null;
@@ -438,7 +478,8 @@ function startSession(questions, settings, options = {}) {
   if (questions.length === 0) return;
   sfx('start');
   applyCourseTheme(settings.grade);
-  app.session = createSession(settings, questions, options);
+  // 表の「数えるマスを選ぶ」ステップは出さない（Ver. 0.7.5。js/core/step-filter.js）
+  app.session = createSession(settings, questions.map(withoutMarkCellsStep), options);
   showQuestion();
 }
 
@@ -568,7 +609,7 @@ async function confirmQuit() {
     const ok = await app.screens.confirm({
       title: 'チャレンジを終了しますか？',
       message: record?.currentStreak > 0
-        ? '途中で終了すると、今回のチャレンジはパーフェクトになりません（連続パーフェクトの記録はそのまま残ります）。終了しますか？'
+        ? '途中で終了すると、今回のチャレンジはパーフェクトになりません。終了しますか？'
         : '途中で終了すると、今回のチャレンジはパーフェクトになりません。終了しますか？',
       okLabel: '終了する',
       cancelLabel: 'チャレンジを続ける',
@@ -727,7 +768,7 @@ async function finishChallenge(session) {
       if (!out) return false;
       const notes = [];
       if (perfect) notes.push('PERFECT!');
-      if (out.newRecord) notes.push('自己ベスト');
+      // 連続パーフェクトの記録は画面に出さない（Ver. 0.7.5。記録は保存データに残す）
       for (const t of out.newTitles) notes.push(`称号「${t.name}」`);
       recordSession(d, sessionRecord(session, { label: course?.name, notes }));
       return out;
@@ -739,6 +780,11 @@ async function finishChallenge(session) {
   }
   app.store.releaseChallenge();
   app.lastChallengeSignatures[`${ch.key}:${ch.difficulty}`] = session.questions.map((q) => signatureOf(app.bank, q));
+  // いずれかのコースで最高の称号に届いていて、まだエンディングを見ていなければ、先にエンディングを流す
+  if (perfect && hasTopChallengeTitle(app.store.data.challengeRecords, app.titles) && !isEndingSeen(app.store.data, 'challenge')) {
+    startEnding('challenge', () => showChallengeResult(session));
+    return;
+  }
   showChallengeResult(session);
 }
 
@@ -769,7 +815,8 @@ function showChallengeResult(session) {
 
 /**
  * チャレンジの結果の音。複数の演出を同時に鳴らさない（優先：NEW TITLE! → NEW RECORD! → PERFECT! → 完了）。
- * パーフェクトのジングルのあとに、短くした称号獲得音（または自己ベストの音）を続ける（全体で約2秒）。
+ * パーフェクトのジングルのあとに、称号を獲得したときは短くした称号獲得音を続ける（全体で約2秒）。
+ * 連続パーフェクトの自己ベストは画面に出さないので、自己ベストの音も鳴らさない（Ver. 0.7.5）。
  * 結果画面を離れると、続きの音の予約は取り消す（ScreenManager.show）。
  */
 function playChallengeFanfare(outcome) {
@@ -778,7 +825,6 @@ function playChallengeFanfare(outcome) {
     return;
   }
   if (outcome.newTitles?.length) soundManager.sequence([{ id: 'perfect', at: 0 }, { id: 'titleUnlock', at: 1.15, opts: { tempo: 0.75 } }]);
-  else if (outcome.newRecord) soundManager.sequence([{ id: 'perfect', at: 0 }, { id: 'newRecord', at: 1.15 }]);
   else sfx('perfect');
 }
 
@@ -1105,6 +1151,9 @@ if (new URLSearchParams(window.location.search).has('test')) {
     /** ステージを始める（ステージ情報の「バトル開始」と同じ。seed・developer を指定できる） */
     startQuestStage(stageId, opt) { return app.quest.startStage(stageId, opt); },
     showTitle() { showTitle(); },
+    /** エンディング（Ver. 0.7.6）：流れているエンディング・流す（record: false で見たことを記録しない） */
+    get ending() { return app.ending; },
+    startEnding(id, o = {}) { startEnding(id, o.onDone ?? showTitle, o); },
     /** 固定問題のID、または問題オブジェクトを指定して出題する */
     startQuestions(list, settings = { ...app.settings, questionCount: list.length }) {
       startSession(list.map((x) => (typeof x === 'string' ? app.bank.getById(x) : x)), settings);

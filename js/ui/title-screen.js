@@ -8,6 +8,7 @@
  * Ver. 0.7.5：まとまりの見出し（LEARNING・CHALLENGE・ADVENTURE）と、パーフェクトチャレンジの累計・★・称号、
  * クエストの「PATTERN QUEST」・攻略中のワールド・スター数の表示をなくした。並びは上から
  * レッスン・トレーニング・パターン・クエスト・段位認定・パーフェクトチャレンジ（広い画面では3列）。
+ * Ver. 0.7.6：エンディングを一度でも見たら、右上（効果音のボタンの左）に👑を出す（押すと見返せる）。
  */
 import { APP_INFO, TITLE_COURSES } from '../config.js';
 import { h, s } from '../utils/helpers.js';
@@ -47,7 +48,7 @@ export function buildLogo() {
 
 export function renderTitleScreen(container, {
   onTraining, onHelp, onLessons, onChallenge, onRecords, onSettings, lessonsAvailable = true, warning, saveWarning = null,
-  grade = 'elementary6', onGrade, onRank = null, onQuest = null,
+  grade = 'elementary6', onGrade, onRank = null, onQuest = null, onEnding = null,
 }) {
   const course = TITLE_COURSES.find((c) => c.id === grade) ?? TITLE_COURSES[0];
   const menuCard = ({ action, icon, title, desc, onClick, cls = '', extra = null, disabled = false }) => h('button', {
@@ -67,6 +68,14 @@ export function renderTitleScreen(container, {
     h('div', { class: 'title' },
       // クイックミュート（効果音の ON/OFF）。タイトル画面を表示しただけでは音は鳴らない
       renderSoundToggle('title__sound'),
+      onEnding ? h('button', {
+        type: 'button',
+        class: 'btn btn--ghost btn--icon title__ending',
+        dataset: { action: 'ending' },
+        'aria-label': 'エンディングを見る',
+        title: 'エンディングを見る',
+        onClick: onEnding,
+      }, '👑') : null,
       h('div', { class: 'title__hero' },
         buildLogo(),
         h('h1', { class: 'title__name', 'data-autofocus': '' }, APP_INFO.name),

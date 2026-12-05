@@ -217,7 +217,7 @@ test('誤答の減点：1回のプレイで n 回目の誤答は 3秒 × n（図
   assert.equal(chooseOption(s, 'A', 8000).penaltyMs, 15000, '5回目');
 });
 
-test('ノーミスの正解：場合の数検定は +1秒、確率検定は +4秒（誤答があった問題・時間なしでは増えない）', () => {
+test('ノーミスの正解：場合の数検定は +1秒、確率検定は +3秒（誤答があった問題・時間なしでは増えない）', () => {
   const s = started();
   chooseOption(s, 'B', 10000);
   const ok = submitAnswer(s, '6', 11000);
@@ -235,13 +235,13 @@ test('ノーミスの正解：場合の数検定は +1秒、確率検定は +4�
   chooseOption(p, 'B', 20000);
   const pok = submitAnswer(p, { mode: 'fraction', numerator: '1', denominator: '6', integer: '' }, 21000);
   assert.equal(pok.correct, true);
-  assert.equal(pok.bonusMs, 4000);
-  assert.equal(remainingTime(p, 21000).ms, 103000);
+  assert.equal(pok.bonusMs, 3000);
+  assert.equal(remainingTime(p, 21000).ms, 102000);
   // 約分不足は誤答に数えないので、そのあと正解しても増える
   const p2 = started({ course: 'probability', fraction: true });
   chooseOption(p2, 'B', 5000);
   assert.equal(submitAnswer(p2, { mode: 'fraction', numerator: '2', denominator: '12', integer: '' }, 6000).soft, true);
-  assert.equal(submitAnswer(p2, { mode: 'fraction', numerator: '1', denominator: '6', integer: '' }, 7000).bonusMs, 4000);
+  assert.equal(submitAnswer(p2, { mode: 'fraction', numerator: '1', denominator: '6', integer: '' }, 7000).bonusMs, 3000);
   // 制限時間より多くはならない（開始直後の正解）
   const q = started({ course: 'probability', fraction: true });
   chooseOption(q, 'B', 0);

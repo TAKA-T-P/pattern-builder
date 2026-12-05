@@ -365,16 +365,20 @@ export function rankScenarios(h) {
       const soft = await rankState(page);
       assert(soft.softErrors === 1 && soft.penaltyMs === before.penaltyMs && soft.score === before.score, `約分不足: ${JSON.stringify(soft)}`);
       await page.locator('[data-action="fraction-reduce"]').click();
-      // 増える時間は「使った時間」までなので、開始から4秒以上たってから答え合わせする
+      // 増える時間は「使った時間」までなので、開始から3秒以上たってから答え合わせする
       await page.waitForTimeout(4200);
       await page.locator('[data-action="rank-check"]').click();
       await waitStep(page, 'choose-diagram');
       const after = await rankState(page);
       assert(after.score === before.score + 5, '約分して正解にならない');
-      // ノーミス（約分不足は誤答に数えない）の正解：確率検定は残り時間が最大4秒ふえる
-      assert(after.penaltyMs === before.penaltyMs - 4000, `時間: ${before.penaltyMs} → ${after.penaltyMs}`);
+      // ノーミス（約分不足は誤答に数えない）の正解：確率検定は残り時間が最大3秒ふえる（Ver. 0.7.5 で +4秒 → +3秒）
+      assert(after.penaltyMs === before.penaltyMs - 3000, `時間: ${before.penaltyMs} → ${after.penaltyMs}`);
       await page.waitForSelector('[data-toast="bonus"]');
-      assert((await page.locator('[data-toast="bonus"]').last().textContent()).includes('ノーミス！ +4秒'), 'ノーミスの表示');
+      const bonus = page.locator('.rank-timer__row [data-toast="bonus"]').last();
+      assert((await bonus.textContent()).includes('ノーミス！ +3秒'), 'ノーミスの表示');
+      // Ver. 0.7.5：残り時間の右に表示する
+      const [vBox, bBox] = [await page.locator('[data-rank-timer]').boundingBox(), await bonus.boundingBox()];
+      assert(bBox.x >= vBox.x + vBox.width - 1 && Math.abs((bBox.y + bBox.height / 2) - (vBox.y + vBox.height / 2)) < vBox.height, `位置 ${JSON.stringify({ vBox, bBox })}`);
       await page.screenshot({ path: path.join(shotDir, 'rank-probability-1024x768.png') });
     });
     await page.context().close();

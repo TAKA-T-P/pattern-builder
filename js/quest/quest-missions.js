@@ -12,6 +12,7 @@
  */
 import { LEARNING_PHASES, PROBABILITY_STEPS, STEP_STATUS, STEP_TYPES } from '../config.js';
 import { QuestionRun } from '../core/game-manager.js';
+import { withoutMarkCellsStep } from '../core/step-filter.js';
 import { judgeProbability } from '../utils/probability.js';
 import { splitQuestionText } from '../utils/question-text.js';
 import { RANK_RULES } from '../rank/rank-options.js';
@@ -20,12 +21,10 @@ import { MISSIONS } from './quest-config.js';
 const BUILD_STEPS = LEARNING_PHASES.find((p) => p.id === 'build').steps;
 const SELECT_STEPS = [STEP_TYPES.SELECT_OUTCOMES, STEP_TYPES.SELECT_CELLS];
 const ANSWER_STEPS = [STEP_TYPES.COUNT_OUTCOMES, ...PROBABILITY_STEPS];
-// クエストでは出さないステップ（すべての場合のマスをタップするだけになるもの）
-const SKIPPED_STEPS = [STEP_TYPES.MARK_VALID_CELLS];
 
 /** クエストで使うステップ（取り除くステップを除いた、元の問題の steps） */
 export function questSteps(question) {
-  return (question?.steps ?? []).filter((s) => !SKIPPED_STEPS.includes(s.type));
+  return withoutMarkCellsStep(question)?.steps ?? [];
 }
 
 export function missionOf(id) {

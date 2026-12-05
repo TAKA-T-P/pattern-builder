@@ -43,8 +43,12 @@ export function collectionScenarios(hp) {
     await page.locator('[data-action="quest"]').click();
     await page.waitForSelector('.quest-worlds');
   }
-  /** ステージを最後まで正しく解いて結果画面を出す */
+  /**
+   * ステージを最後まで正しく解いて結果画面を出す。
+   * Ver. 0.7.6：WORLD 04・10 の攻略で初めてのときはエンディングが先に流れるので、流れたID（page.lastEnding）を残してスキップする
+   */
   async function clearStage(page, stageId, seed = 7) {
+    page.lastEnding = null;
     await page.evaluate(({ id, s }) => window.__patternBuilder.startQuestStage(id, { seed: s }), { id: stageId, s: seed });
     await waitBattle(page);
     const n = await page.evaluate(() => window.__patternBuilder.quest.state.session.items.length);
@@ -53,7 +57,12 @@ export function collectionScenarios(hp) {
       await solveQuestion(page);
       await page.locator('.action--next').click();
     }
-    await page.waitForSelector('[data-quest-result="clear"]');
+    await page.waitForSelector('[data-quest-result="clear"], .ending');
+    if (await page.locator('.ending').count()) {
+      page.lastEnding = await page.locator('.ending').getAttribute('data-ending');
+      await page.locator('[data-action="ending-skip"]').click();
+      await page.waitForSelector('[data-quest-result="clear"]');
+    }
     return page.locator('.quest-result').textContent();
   }
 
@@ -71,6 +80,7 @@ export function collectionScenarios(hp) {
       assert((await page.locator('[data-quest-world="world-10"]').textContent()).includes('WORLD 09「運命の塔」を攻略すると解放'), 'WORLD 10 は 09 だけ');
       assert(await page.locator('[data-quest-total-stars]').getAttribute('data-quest-total-stars') === '0/150', '0 / 150');
       assert(await page.locator('[data-quest-collection-count]').getAttribute('data-quest-collection-count') === '0/50', '図鑑 0 / 50');
+      assert(!(await page.locator('.quest-summary').textContent()).includes('モンスター'), 'まとめにモンスターの数を出さない（図鑑のボタンだけ）');
       assert(await page.locator('[data-quest-world="world-05"][data-world-theme="world-05"]').count() === 1, 'ワールドのテーマ');
       await page.screenshot({ path: path.join(shotDir, 'collection-worlds-junior2-1366x768.png'), fullPage: true });
     });
@@ -95,6 +105,7 @@ export function collectionScenarios(hp) {
         });
         await clearSounds(page);
         const text = await clearStage(page, '04-boss', 21);
+        assert(page.lastEnding === 'quest-chapter1', `20秒のエンディングが先に流れる：${page.lastEnding}`);
         for (const t of ['BOSS CLEAR!', 'CHAPTER CLEAR!', '場合の数編を攻略した', 'COLLECTION COMPLETE!', '場合の数編のモンスター図鑑完成', 'NEW MONSTER!']) assert(text.includes(t), `${t}：${text}`);
         assert(await page.locator('[data-quest-achieve="chapter-1"].is-top').count() === 1, 'CHAPTER CLEAR! がいちばん大きい');
         const stats = await page.locator('[data-quest-achieve="chapter-1"] .quest-achieve__stats').textContent();
@@ -129,6 +140,7 @@ export function collectionScenarios(hp) {
       await setBest(page, bestMap(all, 3));
       await clearSounds(page);
       const text = await clearStage(page, '10-boss', 33);
+      assert(page.lastEnding === 'quest-all', `100秒のエンディングが先に流れる：${page.lastEnding}`);
       for (const t of ['PERFECT QUEST COMPLETE!', 'ALL WORLD CLEAR!', 'CHAPTER CLEAR!', '確率編を攻略した', 'ALL MONSTERS COMPLETE!', 'WORLD COMPLETE!']) assert(text.includes(t), `${t}：${text}`);
       assert(await page.locator('[data-quest-achieve="perfect-quest"].is-top').count() === 1, '完全攻略がいちばん大きい');
       const stats = await page.locator('[data-quest-achieve="perfect-quest"] .quest-achieve__stats').textContent();
@@ -336,5 +348,6 @@ export function collectionScenarios(hp) {
 
   return {
     scenarioChapters, scenarioChapterClear, scenarioAllClear, scenarioCollection, scenarioOldSave, scenarioDeveloper, scenarioResponsive,
+    clearStage, setGrade, setBest, bestMap, stagesOf,
   };
 }

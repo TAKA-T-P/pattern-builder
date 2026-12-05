@@ -282,7 +282,6 @@ export function renderRecordsScreen(container, o) {
             record?.attempts ? h('div', { class: 'rec-ch__nums' },
               h('span', {}, `パーフェクト累計 ${record.perfectCount}回`),
               h('span', {}, `★${record.starCount ?? 0}`),
-              h('span', {}, `連続 ${record.currentStreak}回（最高 ${record.bestStreak}回）`),
               h('span', {}, `達成率 ${Math.round((record.perfectCount / record.attempts) * 100)}%（${record.attempts}回中）`))
               : h('div', { class: 'rec-ch__nums is-empty' }, 'まだ挑戦していないよ'),
             h('div', { class: 'rec-ch__title' }, best ? `${best.icon} ${best.name}` : '称号なし',

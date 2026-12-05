@@ -16,7 +16,7 @@ function recordLine(record, titles) {
   if (!record || record.attempts === 0) return h('span', { class: 'ch-course__record is-empty' }, 'まだ挑戦していないよ');
   const title = titleForRecord(titles, record);
   return h('span', { class: 'ch-course__record' },
-    `パーフェクト累計 ${record.perfectCount}回 ／ ★${record.starCount ?? 0} ／ 連続 ${record.currentStreak}回`,
+    `パーフェクト累計 ${record.perfectCount}回 ／ ★${record.starCount ?? 0}`,
     title ? h('span', { class: 'ch-course__title' }, ` ${title.icon} ${title.name}`) : null);
 }
 
@@ -149,7 +149,7 @@ export function renderChallengeResult(container, o) {
   const diff = DIFFICULTIES[o.difficulty];
 
   let message;
-  if (outcome.perfect) message = `5問すべて初回正解！ ★${starsForDifficulty(o.difficulty)}個ゲット！${outcome.newRecord ? ' 連続記録も自己ベスト更新！' : ''}`;
+  if (outcome.perfect) message = `5問すべて初回正解！ ★${starsForDifficulty(o.difficulty)}個ゲット！`;
   else if (endedEarly) message = `第${asked}問でまちがえたので、チャレンジ終了！ 解説で確かめて、もう一度挑戦しよう。`;
   else if (failure?.reason === 'hint-used') message = `ヒントを使って最後まで解けたね。次は自分の力で挑戦してみよう！（パーフェクト正解 ${perfectCount}問）`;
   else if (perfectCount >= CHALLENGE_QUESTION_COUNT - 1) message = `5問中${perfectCount}問をパーフェクト正解！ あと少しだね。`;
@@ -160,7 +160,6 @@ export function renderChallengeResult(container, o) {
     h('header', { class: 'result__head' },
       outcome.perfect ? h('div', { class: 'ch-result__burst', 'aria-hidden': 'true' }, ['★', '★', '★', '★', '★'].map((s, i) => h('span', { style: { animationDelay: `${i * 80}ms` } }, s))) : null,
       h('h1', { class: 'result__title ch-result__title', 'data-autofocus': '' }, outcome.perfect ? 'PERFECT!' : (endedEarly ? 'NICE TRY!' : 'CHALLENGE COMPLETE!')),
-      outcome.newRecord ? h('p', { class: 'ch-result__new', dataset: { newRecord: '' } }, 'NEW RECORD!') : null,
       h('p', { class: 'result__meta' }, `${o.course.icon} ${o.course.name}　${diff.stars} ${diff.label}`),
       h('p', { class: 'ch-result__message' }, message)),
     newTitle ? h('section', { class: 'ch-newtitle', role: 'status', dataset: { newTitle: newTitle.id } },
@@ -172,13 +171,10 @@ export function renderChallengeResult(container, o) {
       h('div', { class: 'ch-streak__item' }, h('div', { class: 'ch-streak__label' }, '★の数'),
         h('div', { class: 'ch-streak__value', dataset: { starCount: String(record.starCount ?? 0) } }, `★${record.starCount ?? 0}`,
           outcome.starsEarned ? h('span', { class: 'ch-streak__gain' }, ` +${outcome.starsEarned}`) : null)),
-      h('div', { class: 'ch-streak__item' }, h('div', { class: 'ch-streak__label' }, '連続パーフェクト'),
-        h('div', { class: 'ch-streak__value', dataset: { currentStreak: String(record.currentStreak), bestStreak: String(record.bestStreak) } }, `${record.currentStreak}回`),
-        h('div', { class: 'ch-streak__next' }, `最高 ${record.bestStreak}回`)),
       h('div', { class: 'ch-streak__item ch-streak__item--title' },
         h('div', { class: 'ch-streak__label' }, '称号'),
         h('div', { class: 'ch-streak__value' }, current ? `${current.icon} ${current.name}` : '―'),
-        h('div', { class: 'ch-streak__next' }, next ? `次の「${next.name}」まで ${shortfallText(next, record)}` : '最高の称号を獲得！ 連続記録の更新を目指そう！'))),
+        h('div', { class: 'ch-streak__next' }, next ? `次の「${next.name}」まで ${shortfallText(next, record)}` : '最高の称号を獲得！'))),
     h('div', { class: 'result__substats ch-result__stats' },
       stat('初回正解', `${firstCount} / 5`),
       endedEarly ? stat('解いた問題', `${asked} / 5`) : stat('最終正解', `${finalCount} / 5`),

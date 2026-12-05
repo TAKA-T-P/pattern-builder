@@ -21,6 +21,7 @@ import { RANK_LEVELS } from '../rank/rank-config.js';
 import { TEMPLATES, templateContents } from '../generators/template-registry.js';
 import { newSeed, parseSeed } from '../developer/developer-generator.js';
 import { copyWithToast } from '../developer/developer-io.js';
+import { ENDINGS } from '../ending/endings.js';
 
 const FORMAT_LABELS = { tree: '樹形図', table: '表' };
 
@@ -292,6 +293,11 @@ export function renderQuestTab(panel, m) {
           ['world-unlock', '新ワールド解放'], ['new-monster', 'NEW MONSTER!'], ['perfect-defeat', 'PERFECT DEFEAT!'], ['chapter1-clear', 'CHAPTER CLEAR!（場合の数編）'], ['chapter2-clear', 'CHAPTER CLEAR!（確率編）'],
           ['all-world-clear', 'ALL WORLD CLEAR!'], ['collection-complete', 'COLLECTION COMPLETE!'], ['all-monsters', 'ALL MONSTERS COMPLETE!'], ['perfect-quest', 'PERFECT QUEST COMPLETE!']]
           .map(([k, l]) => btn(l, `dev-quest-effect-${k}`, () => quest.previewResult(k, { onExit: back }))))),
+    m.ctx.playEnding ? h('section', { class: 'dev-card', dataset: { devSection: 'quest-endings' } },
+      h('h2', { class: 'dev-card__title' }, 'エンディングのプレビュー（記録しない）'),
+      h('p', { class: 'dev-note' }, 'エンディング演出を流します。見たことは記録しないので、タイトル画面の👑は出ません。Esc・「スキップ」で戻ります。'),
+      h('div', { class: 'dev-actions' },
+        ENDINGS.map((e) => btn(`${e.icon} ${e.label}（${e.seconds}秒）`, `dev-ending-${e.id}`, () => m.ctx.playEnding(e.id, () => m.showHome()))))) : null,
     h('section', { class: 'dev-card', dataset: { devSection: 'quest-collection' } },
       h('h2', { class: 'dev-card__title' }, 'モンスター図鑑のプレビュー（一時的な記録・保存しない）'),
       h('p', { class: 'dev-note' }, '一時的な記録で図鑑を表示します。保存データ・学習記録は変わりません。対象の体数は、いまの学習コースに合わせます（小6以上：20体、中2以上：50体）。'),

@@ -97,11 +97,13 @@ export class RankPlayScreen {
     this.timerLabelEl = h('span', { class: 'rank-timer__label' }, '残り時間');
     this.timerValueEl = h('span', { class: 'rank-timer__value', dataset: { rankTimer: '' } }, formatClock(this.session.clock.normalMs));
     this.timerStateEl = h('span', { class: 'rank-timer__state' });
+    // ノーミスの時間ボーナスは、残り時間の右に表示する（Ver. 0.7.5）
+    this.timerBonusEl = h('span', { class: 'rank-timer__bonus', 'aria-live': 'polite' });
     this.gaugeFillEl = h('span', { class: 'rank-gauge__fill' });
     this.timerEl = h('div', {
       class: 'rank-timer', role: 'timer', 'aria-label': '残り時間', dataset: { phase: 'normal' },
     },
-    h('div', { class: 'rank-timer__row' }, this.timerLabelEl, this.timerValueEl, this.timerStateEl),
+    h('div', { class: 'rank-timer__row' }, this.timerLabelEl, this.timerValueEl, this.timerBonusEl, this.timerStateEl),
     h('div', { class: 'rank-gauge', 'aria-hidden': 'true' }, this.gaugeFillEl));
     if (this.untimed) {
       this.timerEl = h('div', { class: 'rank-timer rank-timer--untimed', dataset: { phase: 'untimed' } },
@@ -311,6 +313,14 @@ export class RankPlayScreen {
     this.ended = true;
     clearInterval(this.interval);
     this.interval = null;
+  }
+
+  /** ノーミスの時間ボーナス：残り時間の右に少しの間だけ表示する */
+  showTimeBonus(text, ms = 1400) {
+    const el = h('span', { class: 'rank-timer__bonus-badge', dataset: { toast: 'bonus' } }, text);
+    this.timerBonusEl.replaceChildren(el);
+    this.later(() => el.remove(), ms);
+    return el;
   }
 
   toast(text, kind = 'info', ms = 900) {
@@ -718,7 +728,7 @@ export class RankPlayScreen {
     const gain = timed && res.points ? `+${res.points}点` : '正解！';
     this.toast(parts.length ? `${gain} ${parts.join(' ／ ')}` : gain, res.master ? 'master' : parts.length ? 'up' : 'correct', parts.length ? 1400 : 700);
     // ノーミスで「もとめる！」に正解：残り時間が増える
-    if (timed && res.bonusMs > 0) this.toast(`ノーミス！ +${res.bonusMs / 1000}秒`, 'bonus', 1100);
+    if (timed && res.bonusMs > 0) this.showTimeBonus(`ノーミス！ +${res.bonusMs / 1000}秒`);
     this.updateHud();
   }
 

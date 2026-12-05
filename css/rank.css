@@ -125,6 +125,14 @@
 .rank-timer__label { font-size: 0.78rem; font-weight: 800; color: var(--color-muted); }
 .rank-timer__value { font-family: var(--font-number); font-size: 1.6rem; font-weight: 900; color: var(--rank-dark); font-variant-numeric: tabular-nums; line-height: 1; }
 .rank-timer__state { font-size: 0.78rem; font-weight: 800; }
+/* ノーミスの時間ボーナス（残り時間の右。Ver. 0.7.5） */
+.rank-timer__bonus { display: inline-flex; align-self: center; min-width: 0; }
+.rank-timer__bonus-badge {
+  padding: 1px 8px; border-radius: 99px; background: #0E7490; color: #fff; font-size: 0.78rem; font-weight: 900; line-height: 1.5;
+  white-space: nowrap; animation: rank-bonus 0.25s ease-out;
+}
+@keyframes rank-bonus { from { transform: translateX(-6px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .rank-timer__bonus-badge { animation: none; } }
 .rank-gauge { height: 8px; border-radius: 99px; background: #E2E8F0; overflow: hidden; }
 .rank-gauge__fill { display: block; height: 100%; width: 100%; background: var(--rank); border-radius: 99px; transition: width 0.1s linear; }
 .rank-timer.is-warn .rank-timer__value, .rank-timer.is-warn .rank-timer__state { color: var(--rank-warn); }

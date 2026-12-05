@@ -30,6 +30,7 @@ import {
   chapterProgress, previewQuestRecords, questAchievements, questSnapshot,
 } from '../quest/monster-collection.js';
 import { openMonsterCollection } from './monster-collection-screen.js';
+import { endingForWorld } from '../ending/endings.js';
 
 export const QUEST_BUSY_MESSAGE = '別のタブでパターン・ビルダーのチャレンジ・段位認定・クエストが使用されています。1つのタブでプレイしてください。';
 const LAST_HEART_MESSAGE = 'あと1つ！ 落ち着いて考えよう。';
@@ -493,6 +494,13 @@ export function createQuestFlow(ctx) {
       grade: ctx.grade(),
       nextStage: next && (session.isDeveloperMode ? cat.isPlayableStage(next.id) : canPlayStage(cat, recs, next.id)) ? next : null,
     };
+    // エンディング（Ver. 0.7.6）：WORLD 04・WORLD 10 のボスを倒して攻略していて、まだ見ていなければ、先に流す
+    const ending = session.persistResults && summary.cleared && session.isBoss && isWorldCleared(cat, recs, session.worldId)
+      ? endingForWorld(session.world?.number ?? 0) : null;
+    if (ending && ctx.playEnding && !ctx.isEndingSeen?.(ending.id)) {
+      ctx.playEnding(ending.id, () => showResult(false));
+      return;
+    }
     showResult(false);
   }
 

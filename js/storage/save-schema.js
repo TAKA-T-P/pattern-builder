@@ -22,7 +22,8 @@
  *   rankRecords: { counting | probability: { attempts, completedAttempts, abandonedAttempts, bestScore, bestRank, … } }（Ver. 0.6.0 段位認定）,
  *   activeRank: null | { attemptId, course, startedAt, tabId, heartbeatAt }（段位認定のプレイ中）,
  *   questRecords: { stages: { [ステージID]: {…} }, enemies: { [敵ID]: {…} } }（Ver. 0.7.0 パターン・クエスト）,
- *   activeQuest: null | { attemptId, stageId, enemyId, startedAt, tabId }（クエストの挑戦中）
+ *   activeQuest: null | { attemptId, stageId, enemyId, startedAt, tabId }（クエストの挑戦中）,
+ *   endings: { [エンディングID]: 初めて見た日時 }（Ver. 0.7.6 エンディング演出）
  * }
  * 学年・カテゴリ・難易度・形式・学習内容・学習モードを複合キーで集計するので、複数の条件での絞り込みができる。
  * 問題文・正解・プレイ途中の解答状態・操作履歴・個人情報は保存しない。
@@ -35,6 +36,7 @@ import { mergeLegacyChallengeRecords, migrateChallengeKey } from '../challenge/c
 import {
   emptyQuestRecords, migrateQuestRecords, questTotals, validateQuestRecords,
 } from '../quest/quest-records.js';
+import { migrateEndings, validateEndings } from '../ending/endings.js';
 
 export const APP_ID = 'pattern-builder';
 export const SCHEMA_VERSION = 1;
@@ -82,6 +84,7 @@ export function createDefaultSaveData(now = new Date()) {
     activeRank: null,
     questRecords: emptyQuestRecords(),
     activeQuest: null,
+    endings: {},
   };
 }
 
@@ -112,6 +115,8 @@ export function migrateSaveData(data) {
   // ほかの記録はそのまま。形式の互換を保てるので schemaVersion は 1 のまま
   if (out.questRecords === undefined || out.questRecords === null || isObj(out.questRecords)) migrateQuestRecords(out);
   if (out.activeQuest === undefined) out.activeQuest = null;
+  // Ver. 0.7.6：見たエンディング（endings）。Ver. 0.7.5 以前の記録には無いので空にする（schemaVersion は 1 のまま）
+  migrateEndings(out);
   return out;
 }
 
@@ -247,6 +252,7 @@ export function validateSaveData(data, o = {}) {
   if (data.activeRank !== null && data.activeRank !== undefined && !isObj(data.activeRank)) errors.push('activeRank が不正です');
   validateQuestRecords(data.questRecords, errors);
   if (data.activeQuest !== null && data.activeQuest !== undefined && !isObj(data.activeQuest)) errors.push('activeQuest が不正です');
+  validateEndings(data.endings, errors);
   return errors;
 }
 

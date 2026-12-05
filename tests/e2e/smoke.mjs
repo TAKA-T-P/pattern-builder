@@ -22,6 +22,7 @@ import { developerScenarios } from './developer.part.mjs';
 import { rankScenarios } from './rank.part.mjs';
 import { questScenarios } from './quest.part.mjs';
 import { collectionScenarios } from './monster-collection.part.mjs';
+import { endingScenarios } from './ending.part.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const shotDir = path.join(root, 'tests', 'e2e', 'screenshots');
@@ -194,6 +195,15 @@ async function setQuestionCount(page, n) {
   }, n);
 }
 
+/** 「かぞえる」でまちがえてから正しい数を入れる（まちがえると入力は消える） */
+async function wrongThenCount(page, wrong, right) {
+  await countStep(page, wrong);
+  await page.waitForSelector('.feedback--error');
+  if (await page.locator('.play-actions .panel .numpad').count() === 0) await page.locator('[data-action="count-open"]').click();
+  await countStep(page, right);
+  await page.waitForSelector('.feedback--success');
+}
+
 async function countStep(page, value) {
   for (const ch of String(value)) await page.locator(`.numpad__key[data-key="${ch}"]`).click();
   // テンキーは画面下のパネル。閉じると「答え合わせ」が出る
@@ -257,7 +267,7 @@ async function scenarioTitleSetupHelp(browser) {
     await page.locator('[data-course="elementary6"]').click();
     assert(await bodyBg() === elementaryBg && elementaryBg !== 'rgb(224, 242, 254)', `小6以上で元の背景に戻る ${await bodyBg()}`);
     assert((await page.locator('.title__footer').textContent()).includes('©2026 T.TAKEMOTO / KEC Glows'), 'クレジット');
-    assert((await page.locator('.title__footer').textContent()).includes('Ver. 0.7.5'), 'バージョン');
+    assert((await page.locator('.title__footer').textContent()).includes('Ver. 0.7.6'), 'バージョン');
   });
   await check('あそびかた：25ページのスライド（前へ・次へ・閉じる・ページ番号）', async () => {
     await page.locator('[data-action="help"]').click();
@@ -874,43 +884,23 @@ async function scenarioTable(browser) {
     st = await getRunState(page);
     assert(st.questionId === 'table-005', st.questionId);
   });
-  await check('[844x390] table-005：対角線の無効マスは選べない・左下は「右上を使う」指示に従い不正解', async () => {
+  // Ver. 0.7.5：トレーニングでは表の「数えるマスを選ぶ」ステップを出さない（すぐに「かぞえる」）
+  await check('[844x390] table-005：数えるマスを選ぶステップを出さず「かぞえる」から・ヒントは数え方', async () => {
     let st = await getRunState(page);
-    const key = (r, c) => st.model.cellOrder.find((k) => st.model.cells[k].rowValue === r && st.model.cells[k].columnValue === c);
-    assert(await page.locator(`[data-cell="${key('A', 'A')}"]`).count() === 0, '無効マスはボタンでない');
-    for (const [r, c] of [['B', 'A'], ['A', 'C'], ['A', 'D'], ['B', 'C'], ['B', 'D'], ['C', 'D']]) {
-      await page.locator(`[data-cell="${key(r, c)}"]`).click();
-    }
-    await page.locator('[data-action="check"]').click();
-    await page.waitForSelector('.feedback--error');
-    assert((await page.locator('.feedback--error').textContent()).includes('右上'), '右上の指示');
-    await page.locator(`[data-cell="${key('B', 'A')}"]`).click();
-    await page.locator(`[data-cell="${key('A', 'B')}"]`).click();
-    await page.locator('[data-action="check"]').click();
-    await page.waitForSelector('.feedback--success');
-    await waitReady(page);
-    await page.locator('[data-action="next-step"]').click();
-    await countStep(page, 6);
+    assert(!st.question.steps.some((x) => x.type === 'mark-valid-cells'), 'マスを選ぶステップがない');
+    assert(st.question.steps.at(-1).hints.every((x) => !x.text.includes('選んだマス')), 'ヒントに「選んだマス」がない');
+    await page.waitForSelector('.count-card');
+    assert((await page.locator('.phase-badge').textContent()) === 'かぞえる', 'かぞえるから始まる');
+    await wrongThenCount(page, 12, 6);
     await waitReady(page);
     await page.locator('[data-action="next-question"]').click();
     st = await getRunState(page);
     assert(st.questionId === 'table-009', st.questionId);
   });
-  await check('[844x390] table-009：ABとBAの両方を選ぶと重複、片方なら正解', async () => {
-    const st = await getRunState(page);
-    const key = (r, c) => st.model.cellOrder.find((k) => st.model.cells[k].rowValue === r && st.model.cells[k].columnValue === c);
-    const pairs = [['B', 'A'], ['A', 'C'], ['A', 'D'], ['A', 'E'], ['B', 'C'], ['B', 'D'], ['B', 'E'], ['C', 'D'], ['C', 'E'], ['E', 'D']];
-    for (const [r, c] of [...pairs, ['A', 'B']]) await page.locator(`[data-cell="${key(r, c)}"]`).click();
-    await page.locator('[data-action="check"]').click();
-    await page.waitForSelector('.feedback--error');
-    assert((await page.locator('.feedback--error').textContent()).includes('同じ試合を2回'), '重複の指摘');
-    await page.locator('[data-action="undo"]').click();
-    await page.locator('[data-action="check"]').click();
-    await page.waitForSelector('.feedback--success');
-    await waitReady(page);
-    await page.locator('[data-action="next-step"]').click();
+  await check('[844x390] table-009：マスを選ばずに試合の数を数える（単位「試合」）', async () => {
+    await page.waitForSelector('.count-card');
     assert((await page.locator('.numpad__unit').textContent()) === '試合', '単位');
-    await countStep(page, 10);
+    await wrongThenCount(page, 20, 10);
     await waitReady(page);
     await page.locator('[data-action="next-question"]').click();
     await page.waitForSelector('.result');
@@ -1041,10 +1031,11 @@ async function scenarioStage2(browser, viewport, tag) {
 /** 表の「対角線に×」：対角線のマスに×をまとめて付ける・消す（最初から×がある問題・対角線のない表では出さない） */
 async function scenarioDiagonal(browser) {
   const page = await newPage(browser, { width: 390, height: 844 });
-  await startQuestions(page, ['table-010']);
+  // Ver. 0.7.5：table-010 は「数えるマスを選ぶ」ステップを出さなくなったので、マスを選ぶ「さがす」がある table-024 で確かめる
+  await startQuestions(page, ['table-024']);
   await page.waitForSelector('.play');
-  await check('[390x844] table-010：「対角線に×」で×を付ける・1つ戻す・「×を消す」', async () => {
-    assert((await page.locator('.phase-badge').textContent()) === 'つくる', 'バッジ');
+  await check('[390x844] table-024：「対角線に×」で×を付ける・1つ戻す・「×を消す」', async () => {
+    assert((await page.locator('.phase-badge').textContent()) === 'さがす', 'バッジ');
     const btn = page.locator('[data-action="diagonal-cross"]');
     assert((await btn.textContent()) === '対角線に×', 'ボタンの文字');
     assert((await page.locator('.work-toolbar').boundingBox()).height <= 38, 'ツールバーが1行');
@@ -1056,7 +1047,7 @@ async function scenarioDiagonal(browser) {
     let st = await getRunState(page);
     assert(!st.table.cells['r1:c1'].isSelected, '×を付けたマスの選択は解除');
     assert(await page.locator('button[data-cell="r1:c1"]').count() === 0, '×のマスは選べない');
-    await page.screenshot({ path: path.join(shotDir, 'table010-diagonal-390x844.png') });
+    await page.screenshot({ path: path.join(shotDir, 'table024-diagonal-390x844.png') });
     await page.locator('[data-action="undo"]').click();
     st = await getRunState(page);
     assert(!st.table.diagonalCrossed && st.table.cells['r1:c1'].isSelected, '1つ戻すで×を消して選択も戻る');
@@ -1080,7 +1071,7 @@ async function scenarioStage2Tables(browser) {
   const page = await newPage(browser, { width: 844, height: 390 });
   await startQuestions(page, ['table-019']);
   await page.waitForSelector('.play');
-  await check('[844x390] table-019：十の位が0の行は×、整数をテンキーで入れる → 2けたの整数のマスを選ぶ', async () => {
+  await check('[844x390] table-019：十の位が0の行は×、整数をテンキーで入れる → マスを選ばずに数える', async () => {
     const st = await getRunState(page);
     const zeroRow = Object.values(st.model.cells).filter((c) => c.rowValue === 0);
     assert(zeroRow.every((c) => c.kind === 'invalid'), '十の位0は無効');
@@ -1096,10 +1087,9 @@ async function scenarioStage2Tables(browser) {
     await page.waitForSelector('.feedback--success');
     await waitReady(page);
     await page.locator('[data-action="next-step"]').click();
-    // ×（無効マス）は選べないので、有効なマスを1つずつ選ぶ
-    const keys = st.model.validOutcomeKeys.map((k) => st.model.canonicalCellByOutcome[k]);
-    for (const k of keys) await page.locator(`[data-cell="${k}"]`).click();
-    await page.locator('[data-action="check"]').click();
+    // Ver. 0.7.5：「2けたの整数になるマスを選ぶ」ステップは出さず、すぐに数える
+    await page.waitForSelector('.count-card');
+    await countStep(page, st.model.validOutcomeKeys.length);
     await page.waitForSelector('.feedback--success');
     await page.screenshot({ path: path.join(shotDir, 'stage2-number-table-844x390.png') });
   });
@@ -1465,6 +1455,17 @@ try {
     await collection.scenarioOldSave(browser);
     await collection.scenarioDeveloper(browser);
     if (!process.env.PB_QUICK) await collection.scenarioResponsive(browser);
+  }
+  const ending = endingScenarios({
+    newPage, check, assert, assertInViewport, assertNoHorizontalOverflow, shotDir, solveQuestion: quest.solveQuestion, waitBattle: quest.waitBattle,
+    solveChallengeQuestion: recs.solveQuestion, collection,
+  });
+  if (!only || only === 'ending') {
+    console.log('■ Ver. 0.7.6（エンディング演出）');
+    await ending.scenarioQuestEnding(browser);
+    await ending.scenarioChallengeEnding(browser);
+    await ending.scenarioPicker(browser);
+    if (!process.env.PB_QUICK) await ending.scenarioResponsive(browser);
   }
   if (only) throw new Error(`PB_ONLY=${only} のため、ほかの確認は省略しました`);
   console.log('■ タイトル・設定・あそびかた');
