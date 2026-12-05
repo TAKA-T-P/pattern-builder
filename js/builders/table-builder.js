@@ -160,7 +160,8 @@ export function createTableState(model) {
     cells[key] = { inputValue: null, isSelected: false };
   }
   // diagonalCrossed：生徒が「対角線に×」で、対角線のマス（左上から右下）に×を付けたか
-  return { cells, diagonalCrossed: false };
+  // lowerCrossed：さらに「下半分に×」で、対角線より左下のマスにも×を付けたか（Ver. 0.7.7）
+  return { cells, diagonalCrossed: false, lowerCrossed: false };
 }
 
 /** 対角線（左上から右下）のマス。行と列が同じ並びの正方形の表だけ */
@@ -184,24 +185,56 @@ export function canCrossDiagonal(model) {
   return keys.every((k) => model.cells[k].kind === CELL_KINDS.INVALID);
 }
 
-/** 生徒が付けた×のマスか（空欄補充の対象のマスには×を付けない） */
-export function isCellCrossed(model, state, key) {
-  if (!state?.diagonalCrossed) return false;
-  const cell = model.cells[key];
-  if (!cell || cell.isBlankTarget) return false;
-  return getDiagonalCellKeys(model).includes(key);
+/**
+ * 「対角線に×」ボタンの段階（Ver. 0.7.7）
+ *   none（×なし。ボタンは「対角線に×」）→ diagonal（対角線に×。ボタンは「下半分に×」）
+ *   → lower（対角線とその左下のマスに×。ボタンは「×を消す」）→ none
+ */
+export const CROSS_STAGES = Object.freeze(['none', 'diagonal', 'lower']);
+export const CROSS_BUTTON_LABELS = Object.freeze({ none: '対角線に×', diagonal: '下半分に×', lower: '×を消す' });
+
+export function getCrossStage(state) {
+  if (!state?.diagonalCrossed) return 'none';
+  return state.lowerCrossed ? 'lower' : 'diagonal';
 }
 
-/** 対角線の×を付ける・消す。付けるときは、対角線の選択中のマスを解除する */
-export function setDiagonalCross(model, state, on) {
-  if (!canCrossDiagonal(model) || Boolean(state.diagonalCrossed) === on) return false;
-  state.diagonalCrossed = on;
-  if (on) {
-    for (const key of getDiagonalCellKeys(model)) {
-      if (isCellCrossed(model, state, key)) state.cells[key].isSelected = false;
-    }
+/** ボタンを押したときの次の段階 */
+export function nextCrossStage(stage) {
+  return CROSS_STAGES[(CROSS_STAGES.indexOf(stage) + 1) % CROSS_STAGES.length];
+}
+
+/** 対角線より左下（行の番号 ＞ 列の番号）のマス。対角線のある表だけ */
+export function getLowerCellKeys(model) {
+  if (getDiagonalCellKeys(model).length === 0) return [];
+  const keys = [];
+  model.rows.forEach((r, ri) => model.columns.forEach((c, ci) => { if (ri > ci) keys.push(cellKey(r.id, c.id)); }));
+  return keys;
+}
+
+/** 生徒が付けた×のマスか（空欄補充の対象のマスには×を付けない） */
+export function isCellCrossed(model, state, key) {
+  const stage = getCrossStage(state);
+  if (stage === 'none') return false;
+  const cell = model.cells[key];
+  if (!cell || cell.isBlankTarget) return false;
+  if (getDiagonalCellKeys(model).includes(key)) return true;
+  return stage === 'lower' && getLowerCellKeys(model).includes(key);
+}
+
+/** ×の段階を変える。×を付けたマスで選択中のものは選択を解除する */
+export function setCrossStage(model, state, stage) {
+  if (!canCrossDiagonal(model) || !CROSS_STAGES.includes(stage) || getCrossStage(state) === stage) return false;
+  state.diagonalCrossed = stage !== 'none';
+  state.lowerCrossed = stage === 'lower';
+  for (const key of model.cellOrder) {
+    if (state.cells[key].isSelected && isCellCrossed(model, state, key)) state.cells[key].isSelected = false;
   }
   return true;
+}
+
+/** 対角線の×を付ける・消す（付けるときは「対角線に×」の段階、消すときはすべての×を消す） */
+export function setDiagonalCross(model, state, on) {
+  return setCrossStage(model, state, on ? 'diagonal' : 'none');
 }
 
 export function getBlankCellKeys(model) {

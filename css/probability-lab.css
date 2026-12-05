@@ -1,0 +1,289 @@
+/* =========================================================
+   確率実験室（PROBABILITY LAB・Ver. 0.8.0）
+   テーマカラーは水色・シアン系。実験結果は青（#2563EB）、理論上の確率はオレンジ（#D97706）。
+   既存モードの作業エリア44%などの配置には影響しない（.lab の中だけ）。
+   ========================================================= */
+:root {
+  --lab: #0891B2;
+  --lab-dark: #155E75;
+  --lab-soft: #CFFAFE;
+  --lab-obs: #2563EB;
+  --lab-theory: #D97706;
+  --lab-muted: #64748B;
+}
+
+/* ---------- タイトル画面：確率実験室のカード（主要5モードより少しコンパクト。発展学習と横に並べられる） ---------- */
+.title__extra-menu {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 10px;
+}
+.menu-card--lab {
+  background: linear-gradient(135deg, var(--lab-dark), var(--lab) 60%, #06B6D4);
+  box-shadow: 0 4px 0 #0E4A5C, var(--shadow);
+}
+.menu-card--lab:active { box-shadow: 0 2px 0 #0E4A5C; }
+.menu-card--compact { min-height: 60px; padding: 8px 14px; }
+.menu-card--compact .menu-card__icon { width: 38px; height: 38px; font-size: 1.3rem; }
+@media (min-width: 1000px) and (min-height: 700px) {
+  .title__extra-menu { width: min(560px, 100%); margin: 0 auto; }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .menu-card--compact { min-height: 46px; padding: 4px 10px; }
+  .menu-card--compact .menu-card__icon { width: 30px; height: 30px; font-size: 1.05rem; }
+  .menu-card--compact .menu-card__desc { display: none; }
+}
+
+/* ---------- 共通の枠 ---------- */
+.lab { display: flex; flex-direction: column; min-height: 100dvh; background: linear-gradient(180deg, #ECFEFF, transparent 320px); }
+.lab-topbar__title { color: var(--lab-dark); }
+.lab-topbar__en { font-size: 0.72em; letter-spacing: 0.08em; color: var(--lab); font-weight: 800; }
+.lab-topbar__tools { display: flex; justify-content: flex-end; gap: 4px; }
+/* 狭い画面で題名を折り返せるように（ボタンが画面の外に出ない） */
+.lab-topbar { grid-template-columns: minmax(auto, 88px) minmax(0, 1fr) auto; }
+.lab-topbar__title { min-width: 0; overflow-wrap: anywhere; }
+.lab-panel {
+  background: var(--color-surface); border: 2px solid #A5F3FC; border-radius: var(--radius); padding: 10px 12px; min-width: 0;
+}
+.lab-panel__title { font-size: 1rem; color: var(--lab-dark); margin: 0 0 6px; }
+
+/* ---------- 実験選択画面 ---------- */
+.lab-select__body { width: min(900px, 100%); margin: 0 auto; padding: 14px 14px calc(24px + var(--safe-bottom)); display: flex; flex-direction: column; gap: 12px; }
+.lab-select__lead { font-weight: 700; color: var(--lab-dark); text-align: center; }
+.lab-select__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 12px; }
+.lab-card {
+  display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; min-height: 96px; padding: 12px 16px; text-align: left;
+  border: 3px solid var(--lab); border-radius: var(--radius); background: #fff; color: var(--color-text); cursor: pointer;
+  box-shadow: 0 4px 0 #0E7490;
+}
+.lab-card:active { transform: translateY(2px); box-shadow: 0 2px 0 #0E7490; }
+.lab-card__icon { font-size: 2.4rem; }
+.lab-card__body { display: flex; flex-direction: column; gap: 2px; }
+.lab-card__name { font-weight: 900; font-size: 1.2rem; color: var(--lab-dark); }
+.lab-card__desc { font-size: 0.9rem; color: var(--lab-muted); }
+.lab-card__arrow { font-size: 1.6rem; color: var(--lab); }
+.lab-select__soon-title { font-size: 0.85rem; color: var(--lab-muted); margin: 6px 0 0; letter-spacing: 0.04em; }
+.lab-select__soon { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 6px; }
+.lab-soon {
+  display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 10px; border: 2px dashed var(--color-border);
+  background: var(--color-surface-alt); color: var(--color-subtle); font-size: 0.88rem;
+}
+.lab-soon__icon { filter: grayscale(1); opacity: 0.6; }
+.lab-soon__tag { margin-left: auto; font-size: 0.68rem; font-weight: 800; letter-spacing: 0.05em; }
+
+/* ---------- 実験画面の配置 ---------- */
+.lab-play__intro { margin: 8px auto 0; padding: 0 14px; width: min(1360px, 100%); color: var(--lab-dark); font-weight: 700; font-size: 0.92rem; }
+.lab-play__grid {
+  display: grid; grid-template-columns: 1fr; gap: 10px; width: min(1360px, 100%); margin: 0 auto;
+  padding: 8px 12px calc(20px + var(--safe-bottom));
+}
+.lab-play__left, .lab-play__right { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+@media (min-width: 900px) and (orientation: landscape), (min-width: 1000px) {
+  .lab-play__grid { grid-template-columns: minmax(300px, 400px) 1fr; align-items: start; }
+  /* 広い画面では、実験の道具と実験ボタンを左の列の上に置き、左の列だけでスクロールできるようにする（ボタンが画面外に出ない） */
+  .lab-play__left { position: sticky; top: 64px; max-height: calc(100dvh - 72px); overflow-y: auto; overscroll-behavior: contain; }
+  .lab-play__left .lab-stage { order: -1; }
+}
+
+/* ---------- 実験設定 ---------- */
+.lab-field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; }
+.lab-field__label { font-size: 0.8rem; font-weight: 800; color: var(--lab-muted); }
+.lab-seg { display: flex; gap: 4px; flex-wrap: nowrap; }
+.lab-seg--wrap { flex-wrap: wrap; }
+.lab-seg__btn {
+  flex: 1 1 auto; min-height: 40px; padding: 4px 10px; border-radius: 10px; border: 2px solid #A5F3FC; background: #fff;
+  color: var(--lab-dark); font-weight: 700; font-size: 0.88rem; cursor: pointer;
+}
+.lab-seg__btn.is-selected { background: var(--lab); border-color: var(--lab); color: #fff; }
+.lab-seg__btn:disabled { opacity: 0.5; cursor: default; }
+.lab-seg--small .lab-seg__btn { min-height: 34px; font-size: 0.8rem; padding: 2px 8px; }
+.lab-target { display: flex; gap: 6px; flex-wrap: wrap; }
+.lab-select-input {
+  flex: 1 1 180px; min-height: 40px; padding: 4px 8px; border-radius: 10px; border: 2px solid #A5F3FC; background: #fff; font: inherit; font-size: 0.9rem;
+}
+.lab-select-input--param { flex: 0 1 110px; }
+.lab-predict { border-top: 1px dashed #A5F3FC; padding-top: 6px; }
+.lab-predict summary { cursor: pointer; font-weight: 800; color: var(--lab-dark); min-height: 36px; display: flex; align-items: center; }
+.lab-predict__note { font-size: 0.78rem; color: var(--lab-muted); margin: 2px 0 6px; }
+.lab-predict__q { font-size: 0.88rem; font-weight: 700; margin: 6px 0 4px; }
+.lab-predict__slider { display: flex; align-items: center; gap: 8px; }
+.lab-predict__slider input[type="range"] { flex: 1; min-height: 40px; accent-color: var(--lab); }
+.lab-predict__ratio { min-width: 3.6em; font-weight: 800; color: var(--lab-dark); }
+.lab-predict__value { font-weight: 700; color: var(--lab-dark); margin: 0; }
+
+/* ---------- 実験エリア ---------- */
+.lab-stage { display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
+.lab-apparatus { display: flex; justify-content: center; gap: 14px; min-height: 96px; }
+.lab-part { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.lab-part__name { font-size: 0.78rem; font-weight: 800; color: var(--lab-muted); }
+.lab-coin { width: 76px; height: 76px; }
+.lab-coin__svg { width: 100%; height: 100%; }
+.lab-coin__rim { fill: #B45309; }
+.lab-coin__svg.is-head .lab-coin__rim { fill: #B45309; }
+.lab-coin__svg.is-head .lab-coin__face { fill: #FBBF24; stroke: #FDE68A; stroke-width: 3; }
+.lab-coin__svg.is-tail .lab-coin__rim { fill: #64748B; }
+.lab-coin__svg.is-tail .lab-coin__face { fill: #CBD5E1; stroke: #F1F5F9; stroke-width: 3; }
+.lab-coin__svg.is-unknown .lab-coin__rim { fill: #94A3B8; }
+.lab-coin__svg.is-unknown .lab-coin__face { fill: #E2E8F0; }
+.lab-coin__mark { fill: #FEF3C7; stroke: #B45309; stroke-width: 2; }
+.lab-coin__text { font-size: 30px; font-weight: 900; fill: #1F2937; }
+.lab-coin__svg.is-head .lab-coin__text { font-size: 20px; fill: #78350F; }
+.lab-die { width: 72px; height: 72px; }
+.lab-die .lv-die { width: 100%; height: 100%; }
+.lab-part--1 .lab-die .lv-die__body { fill: #E0F2FE; stroke: #0369A1; }
+.lab-die__q { font-size: 44px; font-weight: 900; fill: #94A3B8; }
+.lab-apparatus.is-rolling .lab-coin { animation: lab-flip 0.3s linear infinite; }
+.lab-apparatus.is-rolling .lab-die { animation: lab-roll 0.24s ease-in-out infinite; }
+@keyframes lab-flip { 0% { transform: scaleX(1); } 50% { transform: scaleX(0.1); } 100% { transform: scaleX(1); } }
+@keyframes lab-roll { 0% { transform: rotate(-14deg) translateY(0); } 50% { transform: rotate(14deg) translateY(-6px); } 100% { transform: rotate(-14deg) translateY(0); } }
+@media (prefers-reduced-motion: reduce) {
+  .lab-apparatus.is-rolling .lab-coin, .lab-apparatus.is-rolling .lab-die { animation: none; opacity: 0.6; }
+}
+.lab-last { display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; min-height: 3.2em; }
+.lab-last__label { font-size: 0.78rem; color: var(--lab-muted); font-weight: 700; }
+.lab-last__main { font-size: 1.4rem; font-weight: 900; color: var(--lab-dark); }
+.lab-last__parts { font-size: 0.85rem; }
+.lab-last__calc { font-size: 1.05rem; font-weight: 800; color: var(--lab-obs); }
+.lab-count { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 4px 8px; }
+.lab-count__label { font-size: 0.85rem; font-weight: 700; color: var(--lab-muted); }
+.lab-count__value { font-size: 1.6rem; font-weight: 900; color: var(--lab-dark); font-variant-numeric: tabular-nums; }
+.lab-count__sub { font-size: 0.75rem; color: var(--lab-muted); }
+.lab-count__synthetic { font-size: 0.75rem; font-weight: 800; color: #fff; background: #7C3AED; border-radius: 999px; padding: 1px 8px; }
+.lab-recent { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: center; }
+.lab-recent__label { font-size: 0.72rem; color: var(--lab-muted); }
+.lab-recent__list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 3px; justify-content: center; }
+.lab-recent__chip { padding: 0 6px; border-radius: 6px; background: var(--lab-soft); color: var(--lab-dark); font-size: 0.78rem; font-weight: 700; }
+.lab-streak { margin: 0; text-align: center; font-weight: 800; color: #7C3AED; }
+.lab-run__buttons { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.lab-run__buttons:has(> :nth-child(5)) { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.lab-run__btn { min-height: 48px; padding: 4px; font-weight: 900; }
+.lab-run__btn.btn--primary { background: var(--lab); border-color: var(--lab); }
+.lab-run__foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 4px; }
+.lab-run__note { font-size: 0.75rem; color: var(--lab-muted); }
+.lab-run__reset { min-height: 40px; white-space: nowrap; flex-shrink: 0; }
+
+/* ---------- 結果エリア（グラフ・度数表） ---------- */
+.lab-toolbar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 6px; }
+.lab-toolbar__zoom { margin-left: auto; min-height: 36px; }
+.lab-tabs { display: flex; gap: 4px; margin-bottom: 6px; }
+.lab-tabs__tab {
+  flex: 1; min-height: 40px; border: 2px solid #A5F3FC; border-radius: 10px 10px 0 0; background: #F0FDFF; font-weight: 800; color: var(--lab-dark); cursor: pointer;
+}
+.lab-tabs__tab.is-active { background: var(--lab); border-color: var(--lab); color: #fff; }
+.lab-results__panel { display: none; }
+.lab-results[data-tab="bar"] .lab-results__panel--bar,
+.lab-results[data-tab="line"] .lab-results__panel--line,
+.lab-results[data-tab="table"] .lab-results__panel--table { display: block; }
+/* 広い画面では、棒グラフ・折れ線グラフ・度数表をすべて表示する（タブなし） */
+@media (min-width: 1000px) and (min-height: 600px) {
+  .lab-tabs { display: none; }
+  .lab-results .lab-results__panel { display: block; margin-top: 10px; }
+}
+.lab-chart__title { font-size: 0.92rem; margin: 4px 0; color: var(--color-heading); }
+.lab-chart__scroll { overflow-x: auto; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; }
+.lab-chart__svg { display: block; }
+.lab-line { width: 100%; height: auto; max-height: 320px; }
+.lab-chart__grid { stroke: #E2E8F0; stroke-width: 1; }
+.lab-chart__axis { stroke: #94A3B8; stroke-width: 1.5; }
+.lab-chart__tick { font-size: 11px; fill: var(--lab-muted); }
+.lab-chart__label { font-size: 12px; font-weight: 700; fill: #334155; }
+.lab-chart__axis-title { font-size: 11px; fill: var(--lab-muted); font-weight: 700; }
+.lab-chart__empty { font-size: 14px; fill: var(--color-subtle); }
+.lab-bar__hit { fill: transparent; cursor: pointer; }
+.lab-bar__group:focus { outline: none; }
+.lab-bar__group:focus-visible .lab-bar__hit, .lab-bar__group.is-selected .lab-bar__hit { fill: rgba(8, 145, 178, 0.1); }
+.lab-bar__group.is-selected .lab-chart__label { fill: var(--lab-dark); text-decoration: underline; }
+.lab-bar__predict { font-size: 10px; font-weight: 800; fill: #7C3AED; }
+.lab-line__obs { fill: none; stroke-width: 2; stroke-linejoin: round; }
+.lab-line__theory { stroke-width: 2; stroke-dasharray: 6 4; }
+.lab-line__predict { stroke: #7C3AED; stroke-width: 1.5; stroke-dasharray: 2 4; }
+.lab-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 0.78rem; color: var(--color-text); }
+.lab-legend__item { display: inline-flex; align-items: center; gap: 4px; }
+.lab-legend__key { display: inline-block; width: 14px; height: 12px; border-radius: 3px; }
+.lab-legend__key.is-obs { background: var(--lab-obs); }
+.lab-legend__key.is-theory { background: repeating-linear-gradient(45deg, #FDE7C2 0 3px, var(--lab-theory) 3px 5px); border: 1.5px solid var(--lab-theory); }
+.lab-legend__key.is-obs-line { height: 0; border-top: 3px solid var(--lab-obs); border-radius: 0; width: 20px; }
+.lab-legend__key.is-theory-line { height: 0; border-top: 3px dashed var(--lab-theory); border-radius: 0; width: 20px; }
+.lab-legend__key.is-predict-line { height: 0; border-top: 2px dotted #7C3AED; border-radius: 0; width: 20px; }
+.lab-barinfo { display: flex; flex-wrap: wrap; gap: 2px 12px; margin: 4px 0 0; padding: 6px 10px; border-radius: 10px; background: #F0FDFF; font-size: 0.85rem; }
+.lab-barinfo.is-empty { color: var(--lab-muted); font-size: 0.78rem; }
+.lab-freq__wrap { overflow-x: auto; }
+.lab-freq { width: 100%; border-collapse: collapse; font-size: 0.88rem; font-variant-numeric: tabular-nums; }
+.lab-freq caption { text-align: left; font-size: 0.78rem; color: var(--lab-muted); padding-bottom: 4px; }
+.lab-freq th, .lab-freq td { padding: 4px 8px; border-bottom: 1px solid #E2E8F0; text-align: right; white-space: nowrap; }
+.lab-freq th[scope="row"], .lab-freq thead th:first-child { text-align: left; }
+.lab-freq thead th { background: #ECFEFF; color: var(--lab-dark); }
+.lab-freq tfoot th, .lab-freq tfoot td { font-weight: 800; border-top: 2px solid #A5F3FC; }
+.lab-freq__note { font-size: 0.72rem; color: var(--lab-muted); margin: 4px 0 0; }
+
+/* ---------- 理論・発見 ---------- */
+.lab-theory-panel__head { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.lab-theory-panel__head .lab-panel__title { margin: 0 auto 0 0; }
+.lab-theory-toggle { min-height: 36px; }
+.lab-theory-toggle.btn--primary { background: var(--lab-theory); border-color: var(--lab-theory); }
+.lab-target-card { margin-top: 8px; padding: 8px 10px; border-radius: 10px; background: #F0FDFF; }
+.lab-target-card__title { margin: 0 0 4px; font-weight: 800; color: var(--lab-dark); }
+.lab-target-card__list { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; margin: 0; font-size: 0.88rem; }
+.lab-target-card__list dt { color: var(--lab-muted); }
+.lab-target-card__list dd { margin: 0; font-weight: 800; font-variant-numeric: tabular-nums; }
+.lab-compare { margin: 6px 0 0; font-size: 0.85rem; font-weight: 700; color: #6D28D9; }
+.lab-comments { margin: 8px 0 0; padding-left: 1.2em; font-size: 0.86rem; line-height: 1.6; }
+.lab-discovery { margin: 6px 0 0; padding: 6px 10px; border-radius: 10px; background: #FFF7ED; border: 1px solid #FED7AA; font-size: 0.86rem; }
+.lab-theory-hidden { margin: 6px 0 0; font-size: 0.8rem; color: var(--lab-muted); }
+
+/* ---------- なぜこの確率になるの？（理論の図） ---------- */
+.modal--lab-theory { width: min(1100px, 96vw); max-height: 94dvh; }
+.lab-theory__lead { margin: 0 0 6px; font-weight: 700; }
+.lab-theory__switch { display: flex; gap: 6px; margin-bottom: 6px; }
+.lab-theory__main { display: grid; grid-template-columns: 1fr; gap: 10px; }
+@media (min-width: 760px) { .lab-theory__main { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); } }
+.lab-theory__zoom { display: flex; justify-content: flex-end; margin-bottom: 4px; }
+.lab-theory__viewport { height: min(56dvh, 460px); overflow: auto; border: 1px solid var(--color-border); border-radius: 10px; background: #fff; }
+.lab-theory__explain p { margin: 4px 0; }
+.lab-theory__formula { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-weight: 700; }
+.lab-theory__note { font-size: 0.85rem; color: var(--lab-muted); }
+.lab-theory__table { border-collapse: collapse; font-size: 0.85rem; margin-top: 4px; }
+.lab-theory__table th, .lab-theory__table td { padding: 2px 8px; border-bottom: 1px solid #E2E8F0; text-align: center; }
+
+/* ---------- グラフの拡大（授業での実演） ---------- */
+.modal--lab-zoom { width: 98vw; max-width: none; height: 96dvh; max-height: none; display: flex; flex-direction: column; }
+.modal--lab-zoom .modal__body { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.modal--lab-zoom:fullscreen { width: 100vw; height: 100vh; background: #fff; }
+.lab-zoom { flex: 1; display: flex; flex-direction: column; gap: 6px; min-height: 0; }
+.lab-zoom__info { display: flex; flex-wrap: wrap; gap: 4px 20px; align-items: baseline; font-weight: 800; }
+.lab-zoom__name { font-size: 1.25rem; color: var(--lab-dark); }
+.lab-zoom__trials { font-size: 1.6rem; color: var(--lab-dark); font-variant-numeric: tabular-nums; }
+.lab-zoom__last { font-size: 1.1rem; }
+.lab-zoom__controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.lab-zoom__chart { flex: 1; min-height: 0; overflow: auto; display: flex; align-items: flex-start; justify-content: center; }
+.lab-zoom__chart .lab-bar { width: auto; height: 100%; max-height: 62dvh; min-height: 200px; }
+.lab-zoom__chart .lab-line { width: 100%; max-height: 62dvh; }
+.lab-zoom .lab-chart__tick, .lab-zoom .lab-chart__label { font-size: 13px; }
+.lab-run--zoom .lab-run__btn { min-height: 52px; font-size: 1.1rem; }
+
+/* ---------- スマートフォン ---------- */
+@media (orientation: portrait) and (max-width: 599px) {
+  .lab-topbar__en { display: none; }
+  .lab-play__intro { font-size: 0.82rem; }
+  .lab-panel { padding: 8px 10px; }
+  .lab-coin, .lab-die { width: 60px; height: 60px; }
+  .lab-apparatus { min-height: 70px; }
+  .lab-toolbar__zoom { margin-left: 0; }
+  .lab-zoom__name { font-size: 1rem; }
+  .lab-zoom__trials { font-size: 1.2rem; }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .lab-play__intro { display: none; }
+  .lab-play__grid { grid-template-columns: minmax(250px, 320px) 1fr; align-items: start; }
+  .lab-play__left { position: static; }
+  /* 横向きのスマートフォンも、実験の道具と実験ボタンを左の列の上に置く */
+  .lab-play__left .lab-stage { order: -1; }
+  .lab-coin, .lab-die { width: 52px; height: 52px; }
+  .lab-apparatus { min-height: 60px; }
+  .lab-seg__btn { min-height: 36px; }
+  .lab-run__btn { min-height: 42px; }
+  .lab-count__value { font-size: 1.3rem; }
+  .lab-last__main { font-size: 1.15rem; }
+  .lab-line { max-height: 220px; }
+  .modal--lab-zoom .modal__title { display: none; }
+  .lab-zoom__chart .lab-bar, .lab-zoom__chart .lab-line { max-height: 52dvh; }
+  .lab-run--zoom .lab-run__btn { min-height: 40px; font-size: 0.95rem; }
+}

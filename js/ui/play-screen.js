@@ -18,7 +18,7 @@ import { GHOST_ID, TreeView, findNodesByPaths } from '../builders/tree-renderer.
 import { TableView } from '../builders/table-renderer.js';
 import {
   canCrossDiagonal, findCellKeyByValues, getFillChoices, getFillInputType, getUnfilledCellKeys,
-  isCellCrossed, setCellInput, setDiagonalCross, toggleCellSelection, CELL_KINDS,
+  isCellCrossed, setCellInput, setCrossStage, getCrossStage, nextCrossStage, toggleCellSelection, CELL_KINDS, CROSS_BUTTON_LABELS,
 } from '../builders/table-builder.js';
 import { renderSelectionPanel } from './selection-panel.js';
 import { applyNumberKey, keyFromKeyboard, renderNumberPad } from './number-pad.js';
@@ -348,16 +348,18 @@ export class PlayScreen {
     }, phase.label, complementStep ? h('span', { class: 'phase-badge__tag', 'aria-hidden': 'true' }, '反対の場合') : null)];
     // 反対の場合を選んだ結果・マスは、通常の選択（青）と区別してオレンジ色で表示する
     this.workEl.classList.toggle('is-complement', this.showsComplementSelection());
-    // 表：対角線（左上から右下）のマスに×をまとめて付ける・消す（最初から対角線に×がある問題では出さない）
+    // 表：×をまとめて付ける・消す（最初から対角線に×がある問題では出さない）。
+    // 「対角線に×」→「下半分に×」（対角線より左下にも×）→「×を消す」の順に切り替わる（Ver. 0.7.7）
     if (!isTree && this.run.isEditable && this.stepType !== STEP_TYPES.COUNT_OUTCOMES && canCrossDiagonal(this.run.model)) {
-      const on = Boolean(this.run.answer.table.diagonalCrossed);
+      const stage = getCrossStage(this.run.answer.table);
+      const on = stage !== 'none';
       toolbar.push(h('button', {
         type: 'button',
         class: `btn btn--small ${on ? 'btn--primary' : 'btn--secondary'} diag-toggle`,
         'aria-pressed': String(on),
-        dataset: { action: 'diagonal-cross' },
-        onClick: () => this.onDiagonalCross(!on),
-      }, on ? '×を消す' : '対角線に×'));
+        dataset: { action: 'diagonal-cross', crossStage: stage },
+        onClick: () => this.onDiagonalCross(nextCrossStage(stage)),
+      }, CROSS_BUTTON_LABELS[stage]));
     }
     const zoom = zoomPrefs[this.question.type];
     const view = isTree ? this.treeView : this.tableView;
@@ -1165,12 +1167,13 @@ export class PlayScreen {
     this.render();
   }
 
-  /** 対角線のマスに×を付ける・消す（「1つ戻す」で取り消せる） */
-  onDiagonalCross(on) {
-    if (!this.lessonAllows({ type: 'diagonal', on })) return;
+  /** ×の段階を変える（none・diagonal・lower。「1つ戻す」で取り消せる） */
+  onDiagonalCross(stage) {
+    const on = stage !== 'none';
+    if (!this.lessonAllows({ type: 'diagonal', on, stage })) return;
     const model = this.run.model;
     // まとめて×を付けても、音は1回だけ
-    if (this.run.mutate((a) => setDiagonalCross(model, a.table, on))) sfx(on ? 'confirm' : 'erase');
+    if (this.run.mutate((a) => setCrossStage(model, a.table, stage))) sfx(on ? 'confirm' : 'erase');
     this.ui.notice = null;
     if (on && this.ui.activeCellKey && isCellCrossed(model, this.run.answer.table, this.ui.activeCellKey)) this.ui.activeCellKey = null;
     this.render();

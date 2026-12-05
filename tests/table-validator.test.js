@@ -199,3 +199,47 @@ test('「対角線に×」：行と列が同じ表だけで使え、×のマス�
   assert.equal(setDiagonalCross(model, state, false), true);
   assert.equal(toggleCellSelection(model, state, diag[1]), true, '×を消すと選べる');
 });
+
+test('「対角線に×」→「下半分に×」→「×を消す」：3つの段階（Ver. 0.7.7）', async () => {
+  const {
+    CROSS_BUTTON_LABELS, getCrossStage, getDiagonalCellKeys, getLowerCellKeys, isCellCrossed, nextCrossStage, setCrossStage,
+  } = await import('../js/builders/table-builder.js');
+  assert.equal(nextCrossStage('none'), 'diagonal');
+  assert.equal(nextCrossStage('diagonal'), 'lower');
+  assert.equal(nextCrossStage('lower'), 'none');
+  assert.deepEqual(CROSS_BUTTON_LABELS, { none: '対角線に×', diagonal: '下半分に×', lower: '×を消す' });
+
+  const { model, state } = setup('table-010'); // 4×4
+  const diag = getDiagonalCellKeys(model);
+  const lower = getLowerCellKeys(model);
+  assert.equal(lower.length, 6, '4×4 の対角線より左下は6マス');
+  const upper = model.cellOrder.filter((k) => !diag.includes(k) && !lower.includes(k));
+  assert.equal(upper.length, 6);
+  // 左下のマス（行の番号 ＞ 列の番号）
+  for (const k of lower) {
+    const c = model.cells[k];
+    assert.ok(model.rows.findIndex((r) => r.id === c.rowId) > model.columns.findIndex((col) => col.id === c.columnId), k);
+  }
+  toggleCellSelection(model, state, lower[0]);
+  toggleCellSelection(model, state, upper[0]);
+  assert.equal(getCrossStage(state), 'none');
+  assert.equal(setCrossStage(model, state, 'diagonal'), true);
+  assert.ok(diag.every((k) => isCellCrossed(model, state, k)));
+  assert.ok(lower.every((k) => !isCellCrossed(model, state, k)), '対角線だけ');
+  assert.equal(state.cells[lower[0]].isSelected, true, '左下のマスはまだ選べる');
+  assert.equal(setCrossStage(model, state, 'lower'), true);
+  assert.equal(getCrossStage(state), 'lower');
+  assert.ok([...diag, ...lower].every((k) => isCellCrossed(model, state, k)), '対角線と左下に×');
+  assert.ok(upper.every((k) => !isCellCrossed(model, state, k)), '右上には付けない');
+  assert.equal(state.cells[lower[0]].isSelected, false, '×を付けたマスの選択は解除');
+  assert.equal(state.cells[upper[0]].isSelected, true, '右上の選択はそのまま');
+  assert.equal(toggleCellSelection(model, state, lower[1]), false, '左下の×のマスは選べない');
+  assert.equal(setCrossStage(model, state, 'none'), true);
+  assert.ok(model.cellOrder.every((k) => !isCellCrossed(model, state, k)), 'すべての×が消える');
+  assert.equal(state.diagonalCrossed, false);
+  assert.equal(state.lowerCrossed, false);
+  // 対角線に×を付けられない表では何もしない
+  const dice = setup('table-001');
+  assert.equal(setCrossStage(dice.model, dice.state, 'lower'), false);
+  assert.deepEqual(getLowerCellKeys(setup('table-004').model), [], '行と列が違う表には左下がない');
+});

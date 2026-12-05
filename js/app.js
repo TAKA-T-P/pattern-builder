@@ -81,6 +81,12 @@ import {
   endingItems, findEnding, hasTopChallengeTitle, isEndingSeen, markEndingSeen, seenEndings,
 } from './ending/endings.js';
 import { openEndingPicker, playEnding } from './ui/ending-screen.js';
+import { isLabAvailable } from './lab/lab-config.js';
+import { getExperiment } from './lab/lab-registry.js';
+import { createLabSession } from './lab/lab-session.js';
+import { renderLabSelect } from './ui/lab-select-screen.js';
+import { LabPlayScreen } from './ui/lab-play-screen.js';
+import { createRng, randomSeed } from './utils/random.js';
 
 const app = {
   bank: null,
@@ -278,6 +284,8 @@ function showTitle() {
       grade: app.settings.grade,
       onRank: showRankSetup,
       onQuest: app.quest ? () => app.quest.showWorlds() : null,
+      // 確率実験室（中学2年生以上だけ）
+      onLab: isLabAvailable(app.settings.grade) ? showLabSelect : null,
       // 一度でも見たエンディングがあれば👑を出す（押すと見返すエンディングを選ぶ）
       onEnding: seenEndings(app.store.data).length ? openEndings : null,
       // 学習コースを変えたら、そのコースの学習内容の初期値・出題できるカテゴリすべてに戻す
@@ -323,6 +331,50 @@ function openEndings() {
   openEndingPicker(app.screens, { endings, onPlay: (id) => startEnding(id, showTitle) });
 }
 
+// ------------------------------------------------------------------ 確率実験室（Ver. 0.8.0）
+/**
+ * 確率実験室の実験選択画面。実験結果は保存しない（学習記録・学習履歴・学習時間にも加えない）。
+ */
+function showLabSelect() {
+  app.lab = null;
+  applyCourseTheme();
+  app.screens.show('lab-select', (el) => {
+    renderLabSelect(el, {
+      onBack: showTitle,
+      onSelect: (id) => startLab(id),
+      onHelp: () => openHelp(app.screens, { startAt: 'lab' }),
+    });
+  });
+}
+
+/**
+ * 実験画面を開く。乱数は画面を開いたときに1回だけ初期化する（実験ボタンのたびにシードを作り直さない）。
+ * @param {string} id 実験ID
+ * @param {object} [o] { seed: 再現用のシード（開発者確認・テスト）, config, onBack }
+ */
+function startLab(id, o = {}) {
+  const experiment = getExperiment(id);
+  if (!experiment) return null;
+  const seed = o.seed ?? randomSeed();
+  const session = createLabSession(experiment, { config: o.config, rng: createRng(seed), seed });
+  // 開発者確認：テスト用の結果を入れてから開く（session.synthetic で通常の実験結果と区別する）
+  o.prepare?.(session);
+  app.screens.show('lab-play', (el) => {
+    app.lab = new LabPlayScreen(el, {
+      screens: app.screens,
+      session,
+      onBack: o.onBack ?? showLabSelect,
+      onHelp: () => openHelp(app.screens, { startAt: 'lab' }),
+    });
+    const screen = app.lab;
+    return () => {
+      screen.dispose();
+      if (app.lab === screen) app.lab = null;
+    };
+  });
+  return app.lab;
+}
+
 // ------------------------------------------------------------------ 開発者確認画面
 /**
  * 開発者確認画面（問題・テンプレート・レッスンの確認と検証）。モジュールとスタイルは初めて開くときに読み込む。
@@ -347,6 +399,8 @@ async function openDeveloper() {
       questCatalog: app.questCatalog,
       // エンディングのプレビュー（見たことは記録しない）
       playEnding: (id, onDone) => startEnding(id, onDone, { record: false }),
+      // 確率実験室：シードを指定して通常の実験画面を開く（保存しない）
+      startLab: (id, o) => startLab(id, o),
       version: APP_INFO.version,
       onExit: () => {
         app.developer = null;
@@ -1151,6 +1205,10 @@ if (new URLSearchParams(window.location.search).has('test')) {
     /** ステージを始める（ステージ情報の「バトル開始」と同じ。seed・developer を指定できる） */
     startQuestStage(stageId, opt) { return app.quest.startStage(stageId, opt); },
     showTitle() { showTitle(); },
+    /** 確率実験室（Ver. 0.8.0）：実験選択・実験画面（seed・config を指定できる） */
+    get lab() { return app.lab; },
+    showLabSelect() { showLabSelect(); },
+    startLab(id, o) { return startLab(id, o); },
     /** エンディング（Ver. 0.7.6）：流れているエンディング・流す（record: false で見たことを記録しない） */
     get ending() { return app.ending; },
     startEnding(id, o = {}) { startEnding(id, o.onDone ?? showTitle, o); },

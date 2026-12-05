@@ -19,6 +19,7 @@ import { checkQuestion } from '../developer/developer-validator.js';
 import { lessonCode } from './lesson-screen.js';
 import { renderRankTab } from './developer-rank-tab.js';
 import { renderQuestTab } from './developer-quest-tab.js';
+import { renderLabTab } from './developer-lab-tab.js';
 
 export const TABS = Object.freeze([
   { id: 'fixed', label: '固定問題' },
@@ -26,6 +27,7 @@ export const TABS = Object.freeze([
   { id: 'lessons', label: 'レッスン' },
   { id: 'rank', label: '段位認定' },
   { id: 'quest', label: 'クエスト' },
+  { id: 'lab', label: '確率実験室' },
   { id: 'validation', label: 'データ検証' },
 ]);
 
@@ -129,6 +131,7 @@ function renderPanel(panel, m) {
   else if (m.state.tab === 'validation') renderValidationTab(panel, m);
   else if (m.state.tab === 'rank') renderRankTab(panel, m);
   else if (m.state.tab === 'quest') renderQuestTab(panel, m);
+  else if (m.state.tab === 'lab') renderLabTab(panel, m);
   else renderFixedTab(panel, m);
 }
 

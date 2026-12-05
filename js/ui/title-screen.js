@@ -9,6 +9,8 @@
  * クエストの「PATTERN QUEST」・攻略中のワールド・スター数の表示をなくした。並びは上から
  * レッスン・トレーニング・パターン・クエスト・段位認定・パーフェクトチャレンジ（広い画面では3列）。
  * Ver. 0.7.6：エンディングを一度でも見たら、右上（効果音のボタンの左）に👑を出す（押すと見返せる）。
+ * Ver. 0.8.0：主要5モードの下（学習記録などの上）に、少しコンパクトな「確率実験室」のカード（中学2年生以上だけ）。
+ *   第8段階で「発展学習」を足したときに、横に並べられるまとまり（title__extra-menu）にしている。
  */
 import { APP_INFO, TITLE_COURSES } from '../config.js';
 import { h, s } from '../utils/helpers.js';
@@ -48,7 +50,7 @@ export function buildLogo() {
 
 export function renderTitleScreen(container, {
   onTraining, onHelp, onLessons, onChallenge, onRecords, onSettings, lessonsAvailable = true, warning, saveWarning = null,
-  grade = 'elementary6', onGrade, onRank = null, onQuest = null, onEnding = null,
+  grade = 'elementary6', onGrade, onRank = null, onQuest = null, onEnding = null, onLab = null,
 }) {
   const course = TITLE_COURSES.find((c) => c.id === grade) ?? TITLE_COURSES[0];
   const menuCard = ({ action, icon, title, desc, onClick, cls = '', extra = null, disabled = false }) => h('button', {
@@ -125,6 +127,11 @@ export function renderTitleScreen(container, {
             menuCard({
               action: 'challenge', icon: '🏆', title: 'パーフェクトチャレンジ', desc: '5問すべての正解を目指そう！', cls: 'menu-card--challenge', onClick: onChallenge,
             }))),
+        // 確率実験室（中学2年生以上。記録・実験回数などは表示しない）
+        onLab ? h('div', { class: 'title__extra-menu' },
+          menuCard({
+            action: 'lab', icon: '🧪', title: '確率実験室', desc: '予想して、試して、発見しよう！', cls: 'menu-card--lab menu-card--compact', onClick: onLab,
+          })) : null,
         // 学習記録・あそびかた・設定（コンパクトなボタン）
         h('div', { class: 'title__sub-menu' },
           subButton('records', '📊', '学習記録', '自分の成長を確認しよう！', onRecords),

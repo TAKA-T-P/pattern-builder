@@ -23,6 +23,7 @@ import { rankScenarios } from './rank.part.mjs';
 import { questScenarios } from './quest.part.mjs';
 import { collectionScenarios } from './monster-collection.part.mjs';
 import { endingScenarios } from './ending.part.mjs';
+import { labScenarios } from './probability-lab.part.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const shotDir = path.join(root, 'tests', 'e2e', 'screenshots');
@@ -267,7 +268,7 @@ async function scenarioTitleSetupHelp(browser) {
     await page.locator('[data-course="elementary6"]').click();
     assert(await bodyBg() === elementaryBg && elementaryBg !== 'rgb(224, 242, 254)', `小6以上で元の背景に戻る ${await bodyBg()}`);
     assert((await page.locator('.title__footer').textContent()).includes('©2026 T.TAKEMOTO / KEC Glows'), 'クレジット');
-    assert((await page.locator('.title__footer').textContent()).includes('Ver. 0.7.6'), 'バージョン');
+    assert((await page.locator('.title__footer').textContent()).includes('Ver. 0.8.0'), 'バージョン');
   });
   await check('あそびかた：25ページのスライド（前へ・次へ・閉じる・ページ番号）', async () => {
     await page.locator('[data-action="help"]').click();
@@ -1042,7 +1043,7 @@ async function scenarioDiagonal(browser) {
     await page.locator('[data-cell="r1:c1"]').click();
     assert((await getRunState(page)).table.cells['r1:c1'].isSelected, '対角線のマスを選択');
     await btn.click();
-    assert((await btn.textContent()) === '×を消す', '押すと「×を消す」');
+    assert((await btn.textContent()) === '下半分に×', '押すと「下半分に×」');
     assert(await page.locator('.tcell.is-crossed').count() === 4, '対角線の4マスに×');
     let st = await getRunState(page);
     assert(!st.table.cells['r1:c1'].isSelected, '×を付けたマスの選択は解除');
@@ -1052,6 +1053,15 @@ async function scenarioDiagonal(browser) {
     st = await getRunState(page);
     assert(!st.table.diagonalCrossed && st.table.cells['r1:c1'].isSelected, '1つ戻すで×を消して選択も戻る');
     await btn.click();
+    // Ver. 0.7.7：「下半分に×」で対角線より左下のマスにも×（4×4 の表の左下は6マス。右上は選べる）
+    assert((await btn.textContent()) === '下半分に×', '2回目は「下半分に×」');
+    await page.locator('[data-action="diagonal-cross"]').click();
+    assert((await btn.textContent()) === '×を消す', '下半分に×のあとは「×を消す」');
+    const crossed = await page.locator('.tcell.is-crossed').count();
+    assert(crossed === 10, `対角線4マス＋左下6マスに×：${crossed}`);
+    assert(await page.locator('.tcell.is-crossed[data-cell-key="r2:c1"]').count() === 1, '左下のマスに×');
+    assert(await page.locator('button[data-cell="r1:c2"]').count() === 1, '右上のマスは選べる');
+    await page.screenshot({ path: path.join(shotDir, 'table024-lower-cross-390x844.png') });
     await page.locator('[data-action="diagonal-cross"]').click();
     assert(await page.locator('.tcell.is-crossed').count() === 0, '「×を消す」で×が消える');
     assert((await page.locator('[data-action="diagonal-cross"]').textContent()) === '対角線に×', '「対角線に×」に戻る');
@@ -1466,6 +1476,17 @@ try {
     await ending.scenarioChallengeEnding(browser);
     await ending.scenarioPicker(browser);
     if (!process.env.PB_QUICK) await ending.scenarioResponsive(browser);
+  }
+  const lab = labScenarios({
+    newPage, check, assert, assertInViewport, assertNoHorizontalOverflow, shotDir,
+  });
+  if (!only || only === 'lab') {
+    console.log('■ 第7-A段階（確率実験室）');
+    await lab.scenarioTitle(browser);
+    await lab.scenarioRun(browser);
+    await lab.scenarioCoin(browser);
+    await lab.scenarioDeveloper(browser);
+    if (!process.env.PB_QUICK) await lab.scenarioResponsive(browser);
   }
   if (only) throw new Error(`PB_ONLY=${only} のため、ほかの確認は省略しました`);
   console.log('■ タイトル・設定・あそびかた');

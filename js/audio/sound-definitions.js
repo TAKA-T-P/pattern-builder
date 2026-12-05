@@ -188,6 +188,15 @@ export const SOUNDS = Object.freeze({
       ...sparkle(1.25, [C7, G6, C7, G6, C7, G6], 0.09, 0.12),
     ],
   },
+
+  // ---------------------------------------------------------------- 確率実験室（Ver. 0.8.0）
+  // 特定の結果を「当たり」として扱う音・不正解の音はない。一括実験では開始と完了の2回だけ鳴らす
+  labCoinToss: { gain: 0.28, priority: 4, level: 2, label: 'コインを投げる', tones: [tri(0, 0.05, 1800, { g: 0.6 }), tri(0.05, 0.05, 2200, { g: 0.4 }), tri(0.11, 0.05, 1900, { g: 0.3 })] },
+  labCoinLand: { gain: 0.30, priority: 4, level: 2, label: 'コインの着地', tones: [tri(0, 0.06, 1500), tone(0.07, 0.08, 1200, { g: 0.5 })] },
+  labDiceRoll: { gain: 0.26, priority: 4, level: 2, label: 'サイコロを振る', tones: [tone(0, 0.04, 300), tone(0.07, 0.04, 360), tone(0.14, 0.04, 320), tone(0.21, 0.04, 380)] },
+  labDiceLand: { gain: 0.30, priority: 4, level: 2, label: 'サイコロが止まる', tones: [tone(0, 0.06, 420), tone(0.08, 0.08, 330, { g: 0.6 })] },
+  labBatch: { gain: 0.22, priority: 4, level: 1, label: '一括実験', tones: [tone(0, 0.12, 440, { f2: 660 })] },
+  labBatchDone: { gain: 0.32, priority: 4, level: 2, label: '一括実験の完了', tones: [tri(0, 0.06, E5), tri(0.07, 0.1, G5)] },
 });
 
 export const SOUND_IDS = Object.freeze(Object.keys(SOUNDS));

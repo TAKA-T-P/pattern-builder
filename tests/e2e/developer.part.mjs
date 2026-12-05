@@ -422,7 +422,7 @@ export function developerScenarios(h) {
       await check(`開発者確認：レスポンシブ表示 ${tag}`, async () => {
         const page = await newPage(browser, vp);
         await openDev(page);
-        for (const tab of ['fixed', 'generator', 'lessons', 'rank', 'validation']) {
+        for (const tab of ['fixed', 'generator', 'lessons', 'rank', 'lab', 'validation']) {
           await page.locator(`[data-dev-tab="${tab}"]`).click();
           await assertNoHorizontalOverflow(page, `${tag} ${tab}`);
         }

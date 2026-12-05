@@ -313,7 +313,10 @@ export class QuestionRun {
         const selected = new Set(getCanonicalSelection(this.model, keys));
         for (const key of this.model.cellOrder) answer.table.cells[key].isSelected = selected.has(key);
         // 生徒が付けた対角線の×が正解のマスと重なるときは、×を消して正解を見せる
-        if ([...selected].some((key) => isCellCrossed(this.model, answer.table, key))) answer.table.diagonalCrossed = false;
+        // （左下の×だけが重なるときは左下の×だけを消し、対角線の×は残す）
+        const overlaps = () => [...selected].some((key) => isCellCrossed(this.model, answer.table, key));
+        if (overlaps()) answer.table.lowerCrossed = false;
+        if (overlaps()) answer.table.diagonalCrossed = false;
         break;
       }
       case STEP_TYPES.COUNT_OUTCOMES:
