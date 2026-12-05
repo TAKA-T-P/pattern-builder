@@ -1,6 +1,6 @@
 /**
- * 確率実験室（PROBABILITY LAB・第7-A段階 Ver. 0.8.0）の定数。
- * 実験回数の上限・履歴の点の数・演出の長さ・実験の一覧（コイン・サイコロは実装済み、ほかの4つは第7-B段階）。
+ * 確率実験室（PROBABILITY LAB・第7-A段階 Ver. 0.8.0／第7-B段階 Ver. 0.8.1）の定数。
+ * 実験回数の上限・履歴の点の数・演出の長さ・実験の一覧（全6種類：コイン・サイコロ・玉・くじ・じゃんけん・ルーレット）。
  * 確率実験室の結果は保存しない（セッション中だけ）。スコア・称号・解放条件はない。
  */
 
@@ -20,24 +20,30 @@ export const LAB_LIMITS = Object.freeze({
   chunkSize: 50000,
 });
 
-/** 演出の長さ（ミリ秒）。prefers-reduced-motion では短くする */
+/** 演出の長さ（ミリ秒）。prefers-reduced-motion では短くする。実験ごとの1回の演出は experiment.singleMs で変えられる */
 export const LAB_TIMING = Object.freeze({
   singleMs: 600,
   batchMs: 320,
   reducedMs: 120,
+  // グラフの変化のアニメーション（Ver. 0.8.1 追加）：一括実験を少しずつ進めて、そのたびにグラフを描き直す
+  graphFrames: 60,
+  // 1回目からの変化の再生：最大のコマ数・全体の長さの目安・1コマの長さの範囲
+  replayFrames: 120,
+  replayMs: 6000,
+  replayFrameMs: Object.freeze({ min: 40, max: 300 }),
 });
 
 /** 確率実験室を表示する学習コース（小学6年生以上では表示しない） */
 export const LAB_GRADES = Object.freeze(['junior2']);
 
-/** 実験選択画面のカード（implemented: false は COMING SOON。開けない） */
+/** 実験選択画面のカード（全6種類。解放条件はない）。theme は実験ごとの色（確率実験室のシアン系と合わせて使う） */
 export const LAB_EXPERIMENTS = Object.freeze([
-  { id: 'lab-coin', name: 'コイン実験', icon: '🪙', desc: '表と裏の出方を調べよう！', implemented: true },
-  { id: 'lab-dice', name: 'サイコロ実験', icon: '🎲', desc: '出た目や2つの目の和を調べよう！', implemented: true },
-  { id: 'lab-ball', name: '玉の取り出し実験', icon: '🔴', desc: '玉の色や取り出し方を変えてみよう！', implemented: false },
-  { id: 'lab-lottery', name: 'くじ引き実験', icon: '🎫', desc: '当たりが出る確率を調べよう！', implemented: false },
-  { id: 'lab-janken', name: 'じゃんけん実験', icon: '✊', desc: '勝ち・負け・あいこを調べよう！', implemented: false },
-  { id: 'lab-roulette', name: 'ルーレット実験', icon: '🎯', desc: '色や数字の出方を調べよう！', implemented: false },
+  { id: 'lab-coin', name: 'コイン実験', icon: '🪙', desc: '表と裏は本当に半分ずつ？', theme: 'gold' },
+  { id: 'lab-dice', name: 'サイコロ実験', icon: '🎲', desc: 'どの結果が出やすいかな？', theme: 'blue' },
+  { id: 'lab-ball', name: '玉の取り出し実験', icon: '🔴', desc: '玉を戻すと確率はどう変わる？', theme: 'red' },
+  { id: 'lab-lottery', name: 'くじ引き実験', icon: '🎫', desc: '先に引く方が当たりやすい？', theme: 'orange' },
+  { id: 'lab-janken', name: 'じゃんけん実験', icon: '✊', desc: '何人でじゃんけんするとあいこが多い？', theme: 'green' },
+  { id: 'lab-roulette', name: 'ルーレット実験', icon: '🎯', desc: '色や数字によって確率は変わる？', theme: 'purple' },
 ]);
 
 export function isLabAvailable(grade) {

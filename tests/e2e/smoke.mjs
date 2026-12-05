@@ -268,7 +268,7 @@ async function scenarioTitleSetupHelp(browser) {
     await page.locator('[data-course="elementary6"]').click();
     assert(await bodyBg() === elementaryBg && elementaryBg !== 'rgb(224, 242, 254)', `小6以上で元の背景に戻る ${await bodyBg()}`);
     assert((await page.locator('.title__footer').textContent()).includes('©2026 T.TAKEMOTO / KEC Glows'), 'クレジット');
-    assert((await page.locator('.title__footer').textContent()).includes('Ver. 0.8.0'), 'バージョン');
+    assert((await page.locator('.title__footer').textContent()).includes('Ver. 0.8.1'), 'バージョン');
   });
   await check('あそびかた：25ページのスライド（前へ・次へ・閉じる・ページ番号）', async () => {
     await page.locator('[data-action="help"]').click();
@@ -1487,6 +1487,17 @@ try {
     await lab.scenarioCoin(browser);
     await lab.scenarioDeveloper(browser);
     if (!process.env.PB_QUICK) await lab.scenarioResponsive(browser);
+    console.log('■ 第7-B段階（確率実験室：玉・くじ・じゃんけん・ルーレット・比較）');
+    await lab.scenarioBall(browser);
+    await lab.scenarioLottery(browser);
+    await lab.scenarioJanken(browser);
+    await lab.scenarioRoulette(browser);
+    await lab.scenarioComparison(browser);
+    await lab.scenarioDeveloper7B(browser);
+    console.log('■ 確率実験室の追加（グラフの変化・コイン4枚・サイコロ3個）');
+    await lab.scenarioMoreParts(browser);
+    await lab.scenarioGraphMotion(browser);
+    if (!process.env.PB_QUICK) await lab.scenarioResponsive7B(browser);
   }
   if (only) throw new Error(`PB_ONLY=${only} のため、ほかの確認は省略しました`);
   console.log('■ タイトル・設定・あそびかた');

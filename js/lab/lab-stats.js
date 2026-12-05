@@ -66,6 +66,20 @@ export function lineSeries(session, targetId) {
     });
 }
 
+/**
+ * 条件別比較（くじの引く順番ごとの当たりなど）。1回の実験が複数の条件に当てはまることがあるので、
+ * 各行の分母は実験回数だが、割合の合計は100％になるとは限らない（度数分布とは別の表示にする）。
+ */
+export function conditionGroupStats(session, group) {
+  const rows = group.rows.map((row) => {
+    const t = targetStats(session, row.id);
+    return {
+      ...row, label: row.label, hits: t.hits, relative: t.relative, theory: t.theory.probability, diffPoints: t.diffPoints, targetLabel: t.target.label,
+    };
+  });
+  return { group, trials: session.totalTrials, rows, exclusive: false };
+}
+
 /** 実験回数に応じた観察のヒント（理論値を含まない） */
 export function trialComment(trials) {
   if (trials === 0) return 'まずは10回実験してみよう。どんな結果になるかな？';

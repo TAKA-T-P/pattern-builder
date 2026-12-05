@@ -1,5 +1,5 @@
 /* =========================================================
-   確率実験室（PROBABILITY LAB・Ver. 0.8.0）
+   確率実験室（PROBABILITY LAB・Ver. 0.8.0／0.8.1）
    テーマカラーは水色・シアン系。実験結果は青（#2563EB）、理論上の確率はオレンジ（#D97706）。
    既存モードの作業エリア44%などの配置には影響しない（.lab の中だけ）。
    ========================================================= */
@@ -60,14 +60,6 @@
 .lab-card__name { font-weight: 900; font-size: 1.2rem; color: var(--lab-dark); }
 .lab-card__desc { font-size: 0.9rem; color: var(--lab-muted); }
 .lab-card__arrow { font-size: 1.6rem; color: var(--lab); }
-.lab-select__soon-title { font-size: 0.85rem; color: var(--lab-muted); margin: 6px 0 0; letter-spacing: 0.04em; }
-.lab-select__soon { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 6px; }
-.lab-soon {
-  display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 10px; border: 2px dashed var(--color-border);
-  background: var(--color-surface-alt); color: var(--color-subtle); font-size: 0.88rem;
-}
-.lab-soon__icon { filter: grayscale(1); opacity: 0.6; }
-.lab-soon__tag { margin-left: auto; font-size: 0.68rem; font-weight: 800; letter-spacing: 0.05em; }
 
 /* ---------- 実験画面の配置 ---------- */
 .lab-play__intro { margin: 8px auto 0; padding: 0 14px; width: min(1360px, 100%); color: var(--lab-dark); font-weight: 700; font-size: 0.92rem; }
@@ -129,6 +121,7 @@
 .lab-die { width: 72px; height: 72px; }
 .lab-die .lv-die { width: 100%; height: 100%; }
 .lab-part--1 .lab-die .lv-die__body { fill: #E0F2FE; stroke: #0369A1; }
+.lab-part--2 .lab-die .lv-die__body { fill: #DCFCE7; stroke: #15803D; }
 .lab-die__q { font-size: 44px; font-weight: 900; fill: #94A3B8; }
 .lab-apparatus.is-rolling .lab-coin { animation: lab-flip 0.3s linear infinite; }
 .lab-apparatus.is-rolling .lab-die { animation: lab-roll 0.24s ease-in-out infinite; }
@@ -242,6 +235,16 @@
 .lab-theory__note { font-size: 0.85rem; color: var(--lab-muted); }
 .lab-theory__table { border-collapse: collapse; font-size: 0.85rem; margin-top: 4px; }
 .lab-theory__table th, .lab-theory__table td { padding: 2px 8px; border-bottom: 1px solid #E2E8F0; text-align: center; }
+/* サイコロ3個：サイコロCの目ごとの6×6の表を並べる（Ver. 0.8.1 追加） */
+.lab-tset__legend { margin: 6px 8px 0; font-size: 0.8rem; color: var(--lab-muted); }
+.lab-tset { display: grid; grid-template-columns: repeat(auto-fill, minmax(196px, 1fr)); gap: 10px; padding: 8px; }
+.lab-tset__table { border-collapse: collapse; font-size: 0.78rem; margin: 0 auto; font-variant-numeric: tabular-nums; }
+.lab-tset__table caption { font-weight: 800; font-size: 0.85rem; padding-bottom: 2px; color: #0F172A; }
+.lab-tset__table th, .lab-tset__table td { width: 26px; height: 24px; padding: 0; text-align: center; border: 1px solid #CBD5E1; }
+.lab-tset__table th { background: #F1F5F9; font-weight: 800; }
+.lab-tset__corner span { font-size: 0.62rem; white-space: nowrap; }
+.lab-tset__table td.is-match { background: #BFDBFE; color: #1E3A8A; font-weight: 800; }
+.lab-theory__figure.is-complement .lab-tset__table td.is-match { background: #FED7AA; color: #7C2D12; }
 
 /* ---------- グラフの拡大（授業での実演） ---------- */
 .modal--lab-zoom { width: 98vw; max-width: none; height: 96dvh; max-height: none; display: flex; flex-direction: column; }
@@ -287,3 +290,257 @@
   .lab-zoom__chart .lab-bar, .lab-zoom__chart .lab-line { max-height: 52dvh; }
   .lab-run--zoom .lab-run__btn { min-height: 40px; font-size: 0.95rem; }
 }
+
+/* =========================================================
+   第7-B段階（Ver. 0.8.1）：玉・くじ引き・じゃんけん・ルーレット・比較実験
+   実験ごとの色（コイン：ゴールド、サイコロ：ブルー、玉：レッド、くじ：オレンジ、じゃんけん：グリーン、ルーレット：パープル）は
+   カードの枠・見出しの帯に使い、画面全体のシアン系のテーマはそのまま。
+   ========================================================= */
+.lab-card--gold { --lab-accent: #B45309; --lab-accent-soft: #FEF3C7; }
+.lab-card--blue { --lab-accent: #1D4ED8; --lab-accent-soft: #DBEAFE; }
+.lab-card--red { --lab-accent: #DC2626; --lab-accent-soft: #FFE4E6; }
+.lab-card--orange { --lab-accent: #EA580C; --lab-accent-soft: #FFEDD5; }
+.lab-card--green { --lab-accent: #15803D; --lab-accent-soft: #DCFCE7; }
+.lab-card--purple { --lab-accent: #7C3AED; --lab-accent-soft: #EDE9FE; }
+.lab-card[class*="lab-card--"] {
+  border-color: var(--lab-accent); box-shadow: 0 4px 0 var(--lab-accent);
+  background: linear-gradient(90deg, var(--lab-accent-soft) 0 74px, #fff 74px);
+}
+.lab-card[class*="lab-card--"]:active { box-shadow: 0 2px 0 var(--lab-accent); }
+.lab-card[class*="lab-card--"] .lab-card__arrow { color: var(--lab-accent); }
+.lab-theme--coin { --lab-accent: #B45309; }
+.lab-theme--dice { --lab-accent: #1D4ED8; }
+.lab-theme--ball { --lab-accent: #DC2626; }
+.lab-theme--lottery { --lab-accent: #EA580C; }
+.lab-theme--janken { --lab-accent: #15803D; }
+.lab-theme--roulette { --lab-accent: #7C3AED; }
+.lab-play[class*="lab-theme--"] .lab-topbar { border-bottom: 4px solid var(--lab-accent); }
+.lab-play__assumption { margin: 2px auto 0; padding: 0 14px; width: min(1360px, 100%); font-size: 0.78rem; color: var(--lab-muted); }
+.lab-notice { margin: 0 0 8px; padding: 4px 10px; border-radius: 8px; background: #FEF9C3; border: 1px solid #FDE68A; font-size: 0.82rem; }
+
+/* ---------- 入力欄：＋・－ ---------- */
+.lab-field--group { padding: 6px 8px; border-radius: 10px; background: #F0FDFF; gap: 6px; }
+.lab-field__note { margin: 0; font-size: 0.82rem; font-weight: 700; color: var(--lab-dark); }
+.lab-stepper { display: flex; align-items: center; gap: 6px; }
+.lab-stepper__swatch { width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid rgba(15, 23, 42, 0.35); flex-shrink: 0; }
+.lab-stepper__label { flex: 1; font-weight: 800; color: var(--lab-dark); font-size: 0.9rem; }
+.lab-stepper__btn {
+  width: 44px; height: 44px; border-radius: 12px; border: 2px solid #A5F3FC; background: #fff; color: var(--lab-dark);
+  font-size: 1.3rem; font-weight: 900; cursor: pointer; flex-shrink: 0;
+}
+.lab-stepper__btn:disabled { opacity: 0.4; cursor: default; }
+.lab-stepper__value { min-width: 3.2em; text-align: center; font-weight: 900; font-size: 1.05rem; font-variant-numeric: tabular-nums; }
+.lab-stepper--inline .lab-stepper__label { flex: 0 0 auto; font-size: 0.8rem; color: var(--lab-muted); }
+.lab-stepper--inline .lab-stepper__btn { width: 38px; height: 38px; font-size: 1.1rem; }
+
+/* ---------- ルーレットの区画の設定 ---------- */
+.lab-roulette-fields { display: grid; gap: 8px; }
+@media (min-width: 600px) { .lab-roulette-fields--2 { grid-template-columns: 1fr 1fr; } }
+.lab-roulette-edit { padding: 6px 8px; border-radius: 10px; background: #F5F3FF; border: 1px solid #DDD6FE; min-width: 0; }
+.lab-roulette-edit__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px; }
+.lab-roulette-edit__hint { margin: 2px 0; font-size: 0.72rem; color: var(--lab-muted); }
+.lab-roulette-edit__sectors { display: flex; flex-wrap: wrap; gap: 4px; }
+.lab-sector-chip {
+  min-width: 52px; min-height: 40px; padding: 2px 6px; border-radius: 10px; border: 2px solid rgba(15, 23, 42, 0.25); background: #F8FAFC;
+  font-weight: 900; cursor: pointer; display: inline-flex; align-items: center; gap: 3px; justify-content: center;
+}
+.lab-sector-chip__index { font-size: 0.75rem; opacity: 0.85; }
+.lab-roulette-edit__summary { margin: 4px 0 0; font-size: 0.8rem; font-weight: 700; }
+.lab-roulette-edit__presets summary { cursor: pointer; font-size: 0.8rem; font-weight: 800; color: #6D28D9; min-height: 32px; display: flex; align-items: center; }
+
+/* ---------- 演出の共通（遅れて現れる・消える） ---------- */
+.lab-anim-in { animation: lab-in 0.22s ease-out var(--d, 0ms) both; }
+.lab-anim-out { animation: lab-out 0.15s ease-in var(--d, 0ms) both; }
+@keyframes lab-in { from { opacity: 0; transform: scale(0.6) translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes lab-out { from { opacity: 1; } to { opacity: 0; visibility: hidden; } }
+.is-shaking { animation: lab-shake 0.16s ease-in-out infinite; }
+@keyframes lab-shake { 0%, 100% { transform: rotate(-2deg); } 50% { transform: rotate(2deg) translateY(-2px); } }
+.lab-visual { flex-direction: column; align-items: center; gap: 8px; }
+.lab-visual__note { margin: 0; font-size: 0.78rem; color: var(--lab-muted); text-align: center; }
+.lab-visual__steps { margin: 0; padding-left: 1.4em; font-size: 0.82rem; font-weight: 700; color: var(--lab-dark); }
+
+/* ---------- 玉 ---------- */
+.lab-bag {
+  position: relative; width: min(320px, 100%); padding: 22px 12px 12px; border-radius: 26px 26px 40px 40px;
+  background: linear-gradient(180deg, #FDE68A, #F59E0B); border: 3px solid #B45309;
+}
+.lab-bag__title { position: absolute; top: 2px; left: 0; right: 0; text-align: center; font-size: 0.75rem; font-weight: 900; color: #78350F; }
+.lab-bag__balls { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.lab-ball {
+  display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 50%;
+  font-size: 0.72rem; font-weight: 900; border: 2px solid rgba(15, 23, 42, 0.35); box-shadow: inset -4px -5px 0 rgba(0, 0, 0, 0.12);
+  flex-shrink: 0;
+}
+.lab-ball.is-empty { background: #F1F5F9; color: #94A3B8; border-style: dashed; box-shadow: none; font-size: 1rem; }
+.lab-bag .lab-ball.is-picked { animation: lab-pick 0.4s ease-out var(--d, 0ms) both; }
+.lab-bag .lab-ball.is-picked-return { animation: lab-pick-return 0.6s ease-in-out var(--d, 0ms) both; }
+.lab-bag .lab-ball.is-picked-twice { animation: lab-pick-return 0.6s ease-in-out both, lab-pick 0.4s ease-out 0.56s both; }
+.lab-bag .lab-ball.is-taken { animation: lab-taken 0.3s ease-out var(--d, 0ms) both; }
+@keyframes lab-pick { 0% { transform: none; } 50% { transform: translateY(-10px) scale(1.15); box-shadow: 0 0 0 4px #fff; } 100% { transform: none; } }
+@keyframes lab-pick-return { 0% { opacity: 1; } 25% { opacity: 0.15; transform: translateY(-14px); } 70% { opacity: 0.15; } 100% { opacity: 1; transform: none; } }
+@keyframes lab-taken { to { opacity: 0.18; transform: scale(0.85); border-style: dashed; } }
+.lab-tray { display: flex; justify-content: center; gap: 14px; flex-wrap: wrap; }
+.lab-tray__slot { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.lab-tray__label { font-size: 0.75rem; font-weight: 800; color: var(--lab-muted); }
+.lab-tray__pair { display: flex; gap: 8px; }
+.lab-tray .lab-ball { width: 54px; height: 54px; font-size: 0.85rem; }
+
+/* ---------- くじ ---------- */
+.lab-lotbox { width: min(360px, 100%); padding: 6px 8px; border-radius: 12px; background: #FFF7ED; border: 2px solid #FDBA74; text-align: center; }
+.lab-lotbox__title { font-size: 0.78rem; font-weight: 800; color: #9A3412; }
+.lab-lotbox__lots { display: flex; justify-content: center; gap: 5px; margin-top: 4px; }
+.lab-lotbox.is-shuffling .lab-lotbox__lots { animation: lab-shake 0.14s ease-in-out 2; }
+.lab-lot {
+  display: inline-flex; flex-direction: column; align-items: center; justify-content: center; width: 44px; min-height: 62px; border-radius: 8px;
+  border: 2px solid #9A3412; background: #fff; font-weight: 900; padding: 2px;
+}
+.lab-lot.is-hidden { background: repeating-linear-gradient(135deg, #FED7AA 0 6px, #FDBA74 6px 12px); color: #7C2D12; font-size: 1.1rem; }
+.lab-lot.is-gone { animation: lab-taken 0.25s ease-out var(--d, 0ms) both; }
+.lab-lot.is-win { background: #FEE2E2; border-color: #DC2626; color: #991B1B; }
+.lab-lot.is-lose { background: #F1F5F9; border-color: #64748B; color: #334155; }
+.lab-lot__mark { font-size: 1.25rem; line-height: 1.1; }
+.lab-lot__label { font-size: 0.62rem; white-space: nowrap; }
+.lab-people { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
+.lab-person { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.lab-person__name { font-size: 0.78rem; font-weight: 800; color: var(--lab-dark); }
+.lab-person__from { font-size: 0.68rem; color: var(--lab-muted); }
+.lab-person .lab-lot { width: 58px; min-height: 70px; }
+
+/* ---------- じゃんけん ---------- */
+.lab-janken__call { position: relative; height: 1.4em; font-weight: 900; color: #15803D; text-align: center; width: 100%; }
+.lab-janken__call > span { position: absolute; left: 0; right: 0; }
+.lab-players { display: grid; grid-template-columns: repeat(var(--n, 2), minmax(0, 1fr)); gap: 8px; width: min(420px, 100%); }
+.lab-players--2 { --n: 2; }
+.lab-players--3 { --n: 3; }
+.lab-player {
+  display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 6px 4px; border-radius: 12px; border: 2px solid #BBF7D0; background: #F0FDF4; min-width: 0;
+}
+.lab-player__name { font-size: 0.8rem; font-weight: 800; color: var(--lab-dark); }
+.lab-player__hand { position: relative; font-size: 2.4rem; line-height: 1.15; min-height: 1.2em; }
+.lab-player__shake { position: absolute; inset: 0; animation: lab-shake 0.12s ease-in-out infinite, lab-out 0.1s ease-in var(--d, 0ms) both; }
+.lab-player__emoji.is-unknown { color: #94A3B8; font-size: 0.8em; }
+.lab-player__handname { font-weight: 900; font-size: 0.95rem; }
+.lab-player__result { min-height: 1.4em; font-size: 0.85rem; font-weight: 900; padding: 0 8px; border-radius: 999px; }
+.lab-player.is-win .lab-player__result { background: #15803D; color: #fff; }
+.lab-player.is-lose .lab-player__result { background: #E2E8F0; color: #334155; }
+.lab-player.is-draw .lab-player__result { background: #FEF3C7; color: #92400E; }
+.lab-player.is-win { border-color: #15803D; }
+
+/* ---------- ルーレット ---------- */
+.lab-apparatus--roulette { flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.lab-wheel { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.lab-wheel__name { font-size: 0.8rem; font-weight: 800; color: var(--lab-dark); }
+.lab-wheel__svg { width: 170px; height: auto; display: block; }
+.lab-apparatus--roulette:has(.lab-wheel + .lab-wheel) .lab-wheel__svg { width: 140px; }
+.lab-wheel__disc { transform: rotate(var(--to)); transform-origin: 0 0; }
+.lab-wheel.is-spinning .lab-wheel__disc { animation: lab-spin var(--spin-ms, 860ms) cubic-bezier(0.15, 0.7, 0.2, 1) both; }
+@keyframes lab-spin { from { transform: rotate(var(--from)); } to { transform: rotate(var(--to)); } }
+.lab-wheel__rim { fill: #4C1D95; }
+.lab-wheel__hub { fill: #fff; stroke: #4C1D95; stroke-width: 3; }
+.lab-wheel__needle { fill: #111827; stroke: #fff; stroke-width: 2; }
+.lab-wheel__value { font-size: 17px; font-weight: 900; }
+.lab-wheel__index { font-size: 12px; font-weight: 700; }
+.lab-wheel__result { font-weight: 900; color: #5B21B6; min-height: 1.3em; }
+.lab-wheel--figure { padding: 10px; }
+.lab-wheel--figure .lab-wheel__svg { width: min(320px, 90%); }
+.lab-wheel__sector.is-other path { opacity: 0.25; }
+.lab-wheel__sector.is-match path { stroke: #1D4ED8; stroke-width: 4; }
+.lab-theory__figure.is-complement .lab-wheel__sector.is-match path { stroke: #D97706; }
+
+@media (prefers-reduced-motion: reduce) {
+  .lab-anim-in, .lab-anim-out, .is-shaking, .lab-bag .lab-ball, .lab-lot.is-gone, .lab-wheel.is-spinning .lab-wheel__disc, .lab-player__shake { animation: none !important; }
+  .lab-player__shake { display: none; }
+}
+
+/* ---------- 比較実験への入口 ---------- */
+.lab-compare-entry { display: flex; flex-wrap: wrap; gap: 6px; }
+.lab-compare-entry__btn { flex: 1 1 auto; min-height: 44px; font-weight: 900; border-color: var(--lab-accent, var(--lab)); }
+
+/* ---------- 条件別比較（くじの引く順番） ---------- */
+.lab-series-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
+.lab-legend__key.is-series-line { height: 0; border-top-width: 3px; border-radius: 0; width: 22px; }
+.lab-legend__key.is-series-theory { height: 0; border-top-width: 3px; border-radius: 0; width: 22px; }
+.lab-legend__key.is-bar { width: 14px; height: 12px; }
+.lab-line__name { font-size: 12px; font-weight: 900; paint-order: stroke; stroke: #fff; stroke-width: 3px; }
+.lab-results[data-tab="group"] .lab-results__panel--group { display: block; }
+@media (min-width: 1000px) and (min-height: 600px) {
+  .lab-results .lab-results__panel--group { display: block; }
+}
+.lab-zoom__chart--group { flex-direction: column; align-items: stretch; }
+.lab-theory__extra { margin: 4px 0; padding: 4px 8px; border-left: 4px solid #F59E0B; background: #FFFBEB; font-size: 0.88rem; }
+
+/* ---------- 比較実験の画面 ---------- */
+.lab-cmp__sides { display: flex; flex-direction: column; gap: 8px; }
+.lab-cmp__target { font-weight: 800; color: var(--lab-dark); text-align: center; }
+.lab-cmp__cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.lab-cmp__side { border: 3px solid; border-radius: 12px; padding: 6px; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.lab-cmp__side--a { border-color: #2563EB; background: #EFF6FF; }
+.lab-cmp__side--b { border-color: #15803D; background: #F0FDF4; }
+.lab-cmp__side-title { margin: 0; font-size: 0.95rem; display: flex; align-items: center; }
+.lab-cmp__cond { margin: 0; font-size: 0.75rem; color: var(--lab-muted); }
+.lab-cmp__last { margin: 0; font-size: 0.8rem; font-weight: 700; text-align: center; }
+.lab-cmp__stats { font-size: 0.82rem; }
+.lab-cmp__side .lab-apparatus { min-height: 0; transform-origin: top center; }
+.lab-cmp__side .lab-bag { padding: 18px 6px 8px; }
+.lab-cmp__side .lab-bag .lab-ball { width: 34px; height: 34px; font-size: 0.6rem; }
+.lab-cmp__side .lab-tray .lab-ball { width: 42px; height: 42px; font-size: 0.7rem; }
+.lab-cmp__side .lab-player__hand { font-size: 1.8rem; }
+.lab-cmp__side .lab-players { gap: 4px; }
+.lab-cmp__side .lab-player { padding: 4px 2px; }
+.lab-cmp__side .lab-player__name, .lab-cmp__side .lab-player__handname { font-size: 0.72rem; }
+.lab-cmp__side .lab-visual__steps, .lab-cmp__side .lab-visual__note { font-size: 0.7rem; }
+.lab-cmp__theory-diff { margin: 6px 0 0; font-weight: 800; color: var(--lab-dark); }
+.lab-discovery--list { list-style: none; padding: 6px 10px; }
+.lab-discovery--list li + li { margin-top: 4px; }
+@media (min-width: 900px) and (orientation: landscape), (min-width: 1000px) {
+  .lab-cmp__grid { grid-template-columns: minmax(380px, 520px) 1fr; }
+}
+
+/* ---------- スマートフォン（第7-B段階の追加分） ---------- */
+@media (orientation: portrait) and (max-width: 599px) {
+  .lab-ball { width: 38px; height: 38px; font-size: 0.66rem; }
+  .lab-tray .lab-ball { width: 46px; height: 46px; }
+  .lab-lot { width: 38px; min-height: 54px; }
+  .lab-person .lab-lot { width: 50px; min-height: 62px; }
+  .lab-player__hand { font-size: 2rem; }
+  .lab-wheel__svg { width: 150px; }
+  .lab-apparatus--roulette:has(.lab-wheel + .lab-wheel) .lab-wheel__svg { width: 120px; }
+  .lab-cmp__cards { gap: 5px; }
+  .lab-cmp__side { padding: 4px; }
+  .lab-cmp__side .lab-bag .lab-ball { width: 26px; height: 26px; font-size: 0.5rem; }
+  .lab-cmp__side .lab-tray .lab-ball { width: 34px; height: 34px; font-size: 0.58rem; }
+  .lab-cmp__side .lab-player__hand { font-size: 1.4rem; }
+  .lab-cmp__side .lab-players--3 .lab-player__name { font-size: 0.62rem; }
+  .lab-cmp__stats { font-size: 0.74rem; grid-template-columns: 1fr; }
+  .lab-stepper__btn { width: 42px; height: 42px; }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .lab-play__assumption { display: none; }
+  .lab-bag { padding: 18px 6px 6px; }
+  .lab-ball { width: 32px; height: 32px; font-size: 0.58rem; }
+  .lab-tray .lab-ball { width: 40px; height: 40px; }
+  .lab-lot { width: 34px; min-height: 46px; }
+  .lab-person .lab-lot { width: 44px; min-height: 52px; }
+  .lab-player__hand { font-size: 1.6rem; }
+  .lab-wheel__svg { width: 120px; }
+  .lab-apparatus--roulette:has(.lab-wheel + .lab-wheel) .lab-wheel__svg { width: 100px; }
+  .lab-cmp__grid { grid-template-columns: minmax(300px, 380px) 1fr; }
+}
+
+/* ---------------------------------------------------------------- グラフの変化（Ver. 0.8.1 追加） */
+.lab-motion { display: flex; flex-wrap: wrap; gap: 6px; width: 100%; }
+.lab-motion .btn { min-height: 36px; }
+.lab-motion__toggle[aria-pressed="true"] { box-shadow: 0 0 0 2px rgba(8, 145, 178, 0.25); }
+.lab-zoom__controls .lab-motion { width: auto; }
+/* 横向きのスマートフォン（高さ500px以下）の拡大表示：グラフと実験ボタンを画面に収めるため、切り替えボタンは元の画面だけに置く
+   （設定は拡大表示にも引き継ぐ。変化の表示中の案内と止めるボタンは拡大表示にも出す） */
+@media (max-height: 500px) and (orientation: landscape) {
+  .lab-zoom .lab-motion { display: none; }
+}
+.lab-motion-status {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px;
+  margin: 0 0 8px; padding: 6px 10px; border-radius: 10px;
+  background: #ECFEFF; border: 1px solid #67E8F9; color: #155E75; font-weight: 700; font-size: 0.92rem;
+}
+.lab-motion-status.is-replay { background: #F5F3FF; border-color: #C4B5FD; color: #5B21B6; }
+.lab-motion-status .btn { min-height: 34px; }

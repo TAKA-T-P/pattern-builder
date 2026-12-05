@@ -5,6 +5,7 @@ import { resolveTarget, theoryForDistribution, theoryForTarget, targetIdOf } fro
 
 const two = { diceCount: 2 };
 const one = { diceCount: 1 };
+const three = { diceCount: 3 };
 const out = (c) => dice.enumerateOutcomes(c);
 const countsOf = (c, distId) => {
   const d = dice.distributions(c).find((x) => x.id === distId);
@@ -72,7 +73,7 @@ test('少なくとも1個が6：11/36（反対の場合 2個とも6以外 25/36�
 });
 
 test('すべての分類と観察対象：理論値の合計・範囲が正しい', () => {
-  for (const c of [one, two]) {
+  for (const c of [one, two, three]) {
     for (const d of dice.distributions(c)) {
       const cats = theoryForDistribution(out(c), d);
       assert.equal(cats.reduce((s, x) => s + x.theory.count, 0), out(c).length, d.id);
@@ -93,4 +94,49 @@ test('すべての分類と観察対象：理論値の合計・範囲が正し�
 test('理論の図：1個は樹形図、2個は6×6の表', () => {
   assert.equal(dice.theoryFigure(one).kind, 'tree');
   assert.equal(dice.theoryFigure(two).kind, 'table');
+});
+
+test('サイコロ3個（Ver. 0.8.1 追加）：A・B・Cを区別した216通り。和3〜18の場合の数', () => {
+  assert.equal(out(three).length, 216);
+  assert.equal(new Set(out(three).map((o) => o.key)).size, 216);
+  assert.deepEqual(Object.values(countsOf(three, 'sum')), [1, 3, 6, 10, 15, 21, 25, 27, 27, 25, 21, 15, 10, 6, 3, 1]);
+  assert.equal(frac(tt(three, 'sum-eq:10')), '1/8');
+  assert.equal(frac(tt(three, 'sum-eq:3')), '1/216');
+  assert.equal(frac(tt(three, 'sum-gte:15')), '5/54');
+  assert.equal(frac(tt(three, 'sum-even')), '1/2');
+});
+
+test('サイコロ3個：最も大きい目・同じ目の出方・偶数の個数・6の目の個数', () => {
+  assert.deepEqual(Object.values(countsOf(three, 'max')), [1, 7, 19, 37, 61, 91]);
+  assert.deepEqual(countsOf(three, 'same'), { '3個とも同じ': 6, '2個だけ同じ': 90, '3個とも異なる': 120 });
+  assert.deepEqual(Object.values(countsOf(three, 'evens')), [27, 81, 81, 27]);
+  assert.deepEqual(Object.values(countsOf(three, 'sixes')), [125, 75, 15, 1]);
+  assert.equal(frac(tt(three, 'all-same')), '1/36');
+  assert.equal(frac(tt(three, 'all-different')), '5/9');
+  assert.equal(frac(tt(three, 'pair-same')), '5/12');
+  assert.equal(frac(tt(three, 'evens-eq:2')), '3/8');
+  assert.equal(frac(tt(three, 'max-lte:3')), '1/8');
+  // 少なくとも1個が6：91/216（反対の場合 3個とも6以外 125通り）
+  const t6 = theoryForTarget(out(three), resolveTarget(dice, three, 'some-six'));
+  assert.equal(frac(t6.probability), '91/216');
+  assert.equal(t6.complement.probability.count, 125);
+  const te = theoryForTarget(out(three), resolveTarget(dice, three, 'some-even'));
+  assert.equal(frac(te.probability), '7/8');
+  assert.equal(te.complement.probability.count, 27);
+});
+
+test('サイコロ3個：設定・部品名・既定の観察対象・理論の図（Cの目ごとの表を6つ）', () => {
+  assert.deepEqual(dice.normalizeConfig({ diceCount: '3' }), three);
+  assert.deepEqual(dice.validateConfig(three), []);
+  assert.equal(dice.validateConfig({ diceCount: 4 }).length, 1);
+  assert.deepEqual(dice.configFields[0].options.map((o) => o.label), ['1個', '2個', '3個']);
+  assert.deepEqual(dice.partNames(three), ['サイコロA', 'サイコロB', 'サイコロC']);
+  assert.deepEqual(dice.partNames(two), ['サイコロA', 'サイコロB']);
+  assert.deepEqual(dice.defaultObservation(three), { distributionId: 'sum', targetId: 'sum-eq:10' });
+  const fig = dice.theoryFigure(three, 'sum');
+  assert.equal(fig.kind, 'table-set');
+  assert.equal(fig.sets.length * fig.rows.length * fig.columns.length, 216);
+  assert.equal(fig.cellText([6, 5, 4]), '15');
+  assert.equal(dice.theoryFigure(three, 'same').cellText([1, 2, 3]), '123');
+  for (const d of dice.distributions(three)) assert.ok(dice.discovery(three, d.id).length > 0, d.id);
 });

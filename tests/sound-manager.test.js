@@ -120,8 +120,9 @@ test('定義：指示書の24種類＋段位認定の7種類＋パターン・�
     // Ver. 0.7.4 全ワールド・モンスター図鑑
     'monsterNew', 'collectionComplete', 'chapterClear', 'allWorldClear', 'perfectQuest',
     // Ver. 0.8.0 確率実験室
-    'labCoinToss', 'labCoinLand', 'labDiceRoll', 'labDiceLand', 'labBatch', 'labBatchDone'];
-  assert.equal(SOUND_IDS.length, 55);
+    'labCoinToss', 'labCoinLand', 'labDiceRoll', 'labDiceLand', 'labBatch', 'labBatchDone',
+    'labBallDraw', 'labBallReturn', 'labLotShuffle', 'labLotDraw', 'labJankenStart', 'labJankenShow', 'labRouletteSpin', 'labRouletteStop'];
+  assert.equal(SOUND_IDS.length, 63);
   assert.deepEqual([...SOUND_IDS].sort(), [...expected].sort());
   for (const id of SOUND_IDS) {
     const def = SOUNDS[id];

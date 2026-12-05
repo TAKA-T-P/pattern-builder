@@ -63,16 +63,21 @@ export function labScenarios(hp) {
       assert(!/LEARNING|CHALLENGE|ADVENTURE/.test(text), 'カテゴリの英語の見出しは出さない');
       await page.screenshot({ path: path.join(shotDir, 'lab-title-1024x768.png') });
     });
-    await check('確率実験室：実験選択（コイン・サイコロは開ける、ほかの4つは COMING SOON で開けない）', async () => {
+    await check('確率実験室：実験選択（6つの実験をすべて開ける。COMING SOON はない）', async () => {
       await page.locator('[data-action="lab"]').click();
       await page.waitForSelector('.lab-select');
-      assert(await page.locator('[data-lab-id]').count() === 2, '開ける実験は2つ');
-      assert(await page.locator('[data-lab-soon]').count() === 4, '準備中は4つ');
-      const soon = page.locator('[data-lab-soon="lab-ball"]');
-      assert((await soon.textContent()).includes('COMING SOON'), 'COMING SOON の表示');
-      await soon.click({ force: true }).catch(() => {});
-      await page.waitForTimeout(200);
-      assert(await page.locator('.lab-select').count() === 1, '準備中の実験は開かない');
+      const ids = await page.locator('[data-lab-id]').evaluateAll((els) => els.map((e) => e.dataset.labId));
+      assert(ids.join(',') === 'lab-coin,lab-dice,lab-ball,lab-lottery,lab-janken,lab-roulette', `実験の並び：${ids}`);
+      assert(await page.locator('[data-lab-soon]').count() === 0, '準備中の表示はない');
+      assert(!(await page.locator('.lab-select').textContent()).includes('COMING SOON'), 'COMING SOON の文字はない');
+      await page.screenshot({ path: path.join(shotDir, 'lab-select-1024x768.png') });
+      for (const id of ['lab-ball', 'lab-lottery', 'lab-janken', 'lab-roulette']) {
+        await page.locator(`[data-lab-id="${id}"]`).click();
+        await page.waitForSelector(`[data-lab-play="${id}"]`);
+        assert(await trials(page) === 0, `${id}：実験回数0から`);
+        await page.locator('.lab-play [data-action="back"]').click();
+        await page.waitForSelector('.lab-select');
+      }
       await page.locator('[data-lab-id="lab-coin"]').click();
       await page.waitForSelector('[data-lab-play="lab-coin"]');
       assert(await trials(page) === 0, '実験回数0から');
@@ -300,7 +305,393 @@ export function labScenarios(hp) {
     }
   }
 
+  // ---------------------------------------------------------------- 第7-B段階（Ver. 0.8.1）
+  const lastValues = (page) => page.evaluate(() => window.__patternBuilder.lab.session.lastOutcome?.values ?? null);
+  async function openWhy(page) {
+    await page.locator('[data-lab-why]').scrollIntoViewIfNeeded();
+    await page.locator('[data-lab-why]').click();
+    await page.waitForSelector('.modal--lab-theory');
+    return page.locator('.modal--lab-theory').textContent();
+  }
+  async function closeWhy(page) {
+    await page.locator('.modal--lab-theory [data-action="close-theory"]').click();
+    await page.waitForSelector('.modal--lab-theory', { state: 'detached' });
+  }
+
+  async function scenarioBall(browser) {
+    const page = await newPage(browser, { width: 1366, height: 768 });
+    await check('確率実験室（玉）：戻さない2個は同じ玉を2回取り出さず、袋と取り出した玉を表示。20通りの表（対角線は×）', async () => {
+      await setGrade(page, 'junior2');
+      const before = await recordsOf(page);
+      await page.evaluate(() => window.__patternBuilder.startLab('lab-ball', { seed: 21, config: { draws: 2, method: 'without' } }));
+      await page.waitForSelector('[data-lab-play="lab-ball"]');
+      assert(await page.locator('[data-lab-bag="5"] [data-ball]').count() === 5, '袋の中の玉は5個');
+      for (let i = 1; i <= 5; i += 1) {
+        await runLab(page, 1, i);
+        const v = await lastValues(page);
+        assert(v.length === 2 && v[0] !== v[1], `戻さないので別の玉：${v}`);
+      }
+      await runLab(page, 1000, 1005);
+      const total = await page.evaluate(() => window.__patternBuilder.lab.session.counts.reduce((a, b) => a + b, 0));
+      assert(total === 1005, '基本結果の度数の合計');
+      await page.locator('[data-lab-target]').selectOption('same');
+      const text = await openWhy(page);
+      assert(text.includes('20通り') && text.includes('8通り'), '同じ色：8/20');
+      assert(await page.locator('.modal--lab-theory .is-invalid, .modal--lab-theory [data-invalid]').count() >= 5 || text.includes('×'), '対角線の×');
+      await page.screenshot({ path: path.join(shotDir, 'lab-ball-why-1366x768.png') });
+      await closeWhy(page);
+      await page.locator('[data-lab-config="method:with"]').click();
+      await confirmOk(page);
+      await page.waitForSelector('[data-lab-config="method:with"][aria-pressed="true"]');
+      assert(await trials(page) === 0, '取り出し方を変えるとリセット');
+      const text2 = await openWhy(page);
+      assert(text2.includes('25通り') && text2.includes('13通り'), '戻す：13/25');
+      await closeWhy(page);
+      assert(await recordsOf(page) === before, '学習記録は変わらない');
+    });
+  }
+
+  async function scenarioLottery(browser) {
+    const page = await newPage(browser, { width: 1366, height: 768 });
+    await check('確率実験室（くじ）：引いた後の残りの本数、順番ごとの当たりの割合（どちらも理論値2/5）', async () => {
+      await setGrade(page, 'junior2');
+      await page.evaluate(() => window.__patternBuilder.startLab('lab-lottery', { seed: 33 }));
+      await page.waitForSelector('[data-lab-play="lab-lottery"]');
+      await runLab(page, 1, 1);
+      assert(await page.locator('[data-lab-lots-left="3"]').count() === 1, '5本から2人が引くと残り3本');
+      const v = await lastValues(page);
+      assert(v.length === 2 && v[0] !== v[1], `同じくじは引かない：${v}`);
+      await runLab(page, 1000, 1001);
+      await runLab(page, 1000, 2001);
+      // 広い画面ではタブを出さず、すべての表示を並べる（狭い画面ではタブで切り替える）
+      if (await page.locator('[data-lab-tab="group-order"]').isVisible()) await page.locator('[data-lab-tab="group-order"]').click();
+      await page.waitForSelector('[data-lab-group-table="order"]', { state: 'visible' });
+      const rows = await page.locator('[data-lab-group-table="order"] [data-lab-group-row]').count();
+      assert(rows === 2, `順番の行：${rows}`);
+      const rel = await page.evaluate(() => {
+        const s = window.__patternBuilder.lab.session;
+        const exp = s.experiment;
+        const hits = [0, 0];
+        s.outcomes.forEach((o, i) => o.values.forEach((id, p) => { if (exp.conditionContext(s.config).itemsById[id]?.group === 'win') hits[p] += s.counts[i]; }));
+        return hits.map((x) => x / s.totalTrials);
+      });
+      assert(rel.every((r) => Math.abs(r - 0.4) < 0.05), `どの順番も約40%：${rel.map((r) => r.toFixed(3))}`);
+      assert((await page.locator('[data-lab-group-note]').textContent()).includes('分母は実験回数'), '分母の説明');
+      await page.screenshot({ path: path.join(shotDir, 'lab-lottery-order-1366x768.png') });
+      await page.locator('[data-lab-target]').selectOption('person-win');
+      const text = await openWhy(page);
+      assert(text.includes('20通り') && text.includes('8通り'), 'Bさんが当たる：8/20');
+      await closeWhy(page);
+    });
+  }
+
+  async function scenarioJanken(browser) {
+    const page = await newPage(browser, { width: 1366, height: 768 });
+    await check('確率実験室（じゃんけん）：3人の手と勝ち負けの表示、あいこは27通り中9通り', async () => {
+      await setGrade(page, 'junior2');
+      await page.evaluate(() => window.__patternBuilder.startLab('lab-janken', { seed: 44, config: { players: 3 } }));
+      await page.waitForSelector('[data-lab-play="lab-janken"]');
+      for (let i = 1; i <= 5; i += 1) {
+        await runLab(page, 1, i);
+        const results = await page.locator('[data-player]').evaluateAll((els) => els.map((e) => e.dataset.result));
+        assert(results.length === 3, '3人');
+        const kinds = new Set(await lastValues(page)).size;
+        const draw = kinds !== 2;
+        assert(draw ? results.every((r) => r === 'draw') : results.includes('win') && results.includes('lose') && !results.includes('draw'), `勝ち負けの表示：${results}（手の種類 ${kinds}）`);
+      }
+      await runLab(page, 1000, 1005);
+      await page.locator('[data-lab-target]').selectOption('draw');
+      const text = await openWhy(page);
+      assert(text.includes('27通り') && text.includes('9通り'), 'あいこ：9/27');
+      await closeWhy(page);
+      await page.locator('[data-lab-config="players:2"]').click();
+      await confirmOk(page);
+      await page.waitForSelector('[data-lab-config="players:2"][aria-pressed="true"]');
+      await page.locator('[data-lab-target]').selectOption('draw');
+      const text2 = await openWhy(page);
+      assert(text2.includes('9通り') && text2.includes('3通り'), '2人のあいこ：3/9');
+      await closeWhy(page);
+    });
+  }
+
+  async function scenarioRoulette(browser) {
+    const page = await newPage(browser, { width: 1366, height: 768 });
+    await check('確率実験室（ルーレット）：針が止まった区画と抽選結果が一致する（1台・2台）', async () => {
+      await setGrade(page, 'junior2');
+      await page.evaluate(() => window.__patternBuilder.startLab('lab-roulette', { seed: 55 }));
+      await page.waitForSelector('[data-lab-play="lab-roulette"]');
+      const needle = () => page.evaluate(async () => {
+        const { sectorAtNeedle } = await import('./js/lab/visuals/roulette-visual.js');
+        const values = window.__patternBuilder.lab.session.lastOutcome.values;
+        return [...document.querySelectorAll('.lab-play:not([hidden]) [data-wheel]')].map((w, i) => {
+          const sectors = [...w.querySelectorAll('[data-sector]')].map((e) => e.dataset.sector);
+          const to = parseFloat(w.querySelector('.lab-wheel__disc').style.getPropertyValue('--to'));
+          return { stop: w.dataset.stop, value: values[i], needle: sectors[sectorAtNeedle(to, sectors.length)] };
+        });
+      });
+      for (let i = 1; i <= 6; i += 1) {
+        await runLab(page, 1, i);
+        for (const r of await needle()) assert(r.stop === r.value && r.needle === r.value, `停止位置と結果：${JSON.stringify(r)}`);
+      }
+      await page.locator('[data-lab-sector="a:5"]').click();
+      await confirmOk(page);
+      await page.waitForSelector('[data-lab-trials="0"]');
+      assert((await page.locator('[data-lab-sector-summary="a"]').textContent()).includes('緑'), `区画をタップすると色が変わる`);
+      await page.locator('[data-lab-config="wheels:2"]').click();
+      await page.waitForSelector('[data-lab-config="wheels:2"][aria-pressed="true"]');
+      for (let i = 1; i <= 3; i += 1) {
+        await runLab(page, 1, i);
+        const rs = await needle();
+        assert(rs.length === 2, '2台');
+        for (const r of rs) assert(r.stop === r.value && r.needle === r.value, `2台の停止位置：${JSON.stringify(r)}`);
+      }
+      await runLab(page, 1000, 1003);
+      await page.screenshot({ path: path.join(shotDir, 'lab-roulette2-1366x768.png') });
+    });
+  }
+
+  async function scenarioComparison(browser) {
+    const page = await newPage(browser, { width: 1366, height: 768 });
+    await check('確率実験室（比較）：両方1000回で左右とも1000回。戻ると自由実験の結果がそのまま', async () => {
+      await setGrade(page, 'junior2');
+      const before = await recordsOf(page);
+      await page.evaluate(() => window.__patternBuilder.startLab('lab-ball', { seed: 66, config: { draws: 2 } }));
+      await page.waitForSelector('[data-lab-play="lab-ball"]');
+      await runLab(page, 10, 10);
+      const freeCounts = await page.evaluate(() => window.__patternBuilder.lab.session.counts.join(','));
+      await page.locator('[data-lab-compare-open="replacement"]').scrollIntoViewIfNeeded();
+      await page.locator('[data-lab-compare-open="replacement"]').click();
+      await page.waitForSelector('[data-lab-comparison="replacement"]');
+      assert(await page.locator('[data-lab-play="lab-ball"]').isHidden(), '自由実験の画面は隠す');
+      const cmpIdle = () => page.waitForFunction(() => !window.__patternBuilder.lab.comparison?.busy);
+      await page.locator('[data-lab-compare-run="1000"]').click();
+      await page.waitForFunction(() => document.querySelectorAll('[data-lab-side-trials="1000"]').length === 2);
+      await cmpIdle();
+      await page.locator('[data-lab-compare-run="10"]').click();
+      await page.waitForFunction(() => document.querySelectorAll('[data-lab-side-trials="1010"]').length === 2);
+      await cmpIdle();
+      const sums = await page.evaluate(() => window.__patternBuilder.lab.comparison.cmp.sides.map((s) => s.counts.reduce((a, b) => a + b, 0)));
+      assert(sums.join(',') === '1010,1010', `左右の度数の合計：${sums}`);
+      const labels = await page.locator('[data-lab-side]').allTextContents();
+      assert(labels[0].includes('戻す') && labels[1].includes('戻さない'), '左が戻す、右が戻さない');
+      await page.locator('[data-lab-comparison] [data-lab-theory-toggle]').click();
+      await page.waitForSelector('[data-lab-theory-diff]');
+      assert((await page.locator('[data-lab-theory-diff]').textContent()).includes('ポイント'), '理論値の差');
+      await assertNoHorizontalOverflow(page, '比較画面');
+      await page.screenshot({ path: path.join(shotDir, 'lab-comparison-1366x768.png') });
+      await page.locator('[data-lab-compare-back]').click();
+      await page.waitForSelector('.modal--confirm');
+      await confirmCancel(page);
+      assert(await page.locator('[data-lab-comparison]').count() === 1, 'つづける');
+      await page.locator('[data-lab-compare-back]').click();
+      await confirmOk(page);
+      await page.waitForSelector('[data-lab-comparison]', { state: 'detached' });
+      await page.waitForSelector('[data-lab-play="lab-ball"]', { state: 'visible' });
+      assert(await trials(page) === 10, '自由実験は10回のまま');
+      assert(await page.evaluate(() => window.__patternBuilder.lab.session.counts.join(',')) === freeCounts, '自由実験の度数はそのまま');
+      assert(await recordsOf(page) === before, '学習記録は変わらない');
+    });
+    await check('確率実験室（比較）：じゃんけんの2人・3人を比べる（あいこの理論値 1/3 と 1/3）', async () => {
+      await page.evaluate(() => window.__patternBuilder.startLab('lab-janken', { seed: 77, preset: { mode: 'comparison', comparisonType: 'players' } }));
+      await page.waitForSelector('[data-lab-comparison="players"]');
+      await page.locator('[data-lab-compare-run="1000"]').click();
+      await page.waitForFunction(() => document.querySelectorAll('[data-lab-side-trials="1000"]').length === 2);
+      await page.waitForFunction(() => !window.__patternBuilder.lab.comparison?.busy);
+      assert(await page.locator('[data-lab-side-theory]').count() === 0, '理論値は最初は隠す');
+      await page.locator('[data-lab-comparison] [data-lab-theory-toggle]').click();
+      await page.waitForSelector('[data-lab-side-theory]');
+      const t = await page.locator('[data-lab-side-theory]').allTextContents();
+      assert(t.length === 2 && t.every((x) => x.includes('1') && x.includes('3')), `あいこの理論値はどちらも1/3：${t}`);
+    });
+  }
+
+  async function scenarioDeveloper7B(browser) {
+    const dev = await newPage(browser, { width: 1024, height: 768 }, { touch: false });
+    await check('確率実験室：開発者確認の比較実験の検証と特殊ケースの確認がすべて問題なし', async () => {
+      for (let i = 0; i < 7; i += 1) await dev.locator('[data-credit]').click();
+      await dev.waitForSelector('[data-dev-panel]', { timeout: 10000 });
+      await dev.locator('[data-dev-tab="lab"]').click();
+      await dev.waitForSelector('[data-dev-section="lab-checks"]');
+      await dev.locator('[data-action="dev-lab-checks"]').click();
+      await dev.waitForSelector('[data-dev-lab-checks]');
+      const ng = await dev.locator('[data-dev-lab-checks="ng"]').count();
+      assert(ng === 0, `特殊ケース：${await dev.locator('[data-dev-lab-checks]').textContent()}`);
+      await dev.locator('[data-action="dev-lab-cmp-run"]').click();
+      await dev.waitForSelector('[data-dev-lab-cmp-integrity]');
+      assert(await dev.locator('[data-dev-lab-cmp-integrity="ok"]').count() === 1, '比較実験のデータ整合性');
+      await assertNoHorizontalOverflow(dev, '開発者確認 確率実験室（比較）');
+    });
+    await dev.context().close();
+  }
+
+  async function scenarioResponsive7B(browser) {
+    for (const vp of SIZES) {
+      const label = `${vp.width}x${vp.height}`;
+      const page = await newPage(browser, vp);
+      await check(`確率実験室（玉・くじ・じゃんけん・ルーレット・比較）：${label} で横にはみ出さず、実験ボタンに届く`, async () => {
+        await setGrade(page, 'junior2');
+        const labs = [
+          ['lab-ball', { draws: 2 }], ['lab-lottery', { total: 4, wins: 1, people: 3 }], ['lab-janken', { players: 3 }], ['lab-roulette', { wheels: 2, kind: 'number' }],
+          // Ver. 0.8.1 追加：コイン4枚・サイコロ3個
+          ['lab-coin', { coinCount: 4 }], ['lab-dice', { diceCount: 3 }],
+        ];
+        for (const [id, config] of labs) {
+          await page.evaluate(([i, c]) => window.__patternBuilder.startLab(i, { seed: 5, config: c }), [id, config]);
+          await page.waitForSelector(`[data-lab-play="${id}"]`);
+          await assertNoHorizontalOverflow(page, `${label} ${id}`);
+          await page.locator('[data-lab-run="10"]').first().scrollIntoViewIfNeeded();
+          await assertInViewport(page, '[data-lab-run="10"]', `${label} ${id} 10回`);
+          await runLab(page, 1, 1);
+          await runLab(page, 1000, 1001);
+          await assertNoHorizontalOverflow(page, `${label} ${id} 実験後`);
+          const text = await openWhy(page);
+          assert(text.includes('通り'), `${id} 理論の説明`);
+          await assertInViewport(page, '.modal--lab-theory [data-action="close-theory"]', `${label} ${id} 理論のとじる`);
+          await closeWhy(page);
+        }
+        await page.evaluate(() => window.__patternBuilder.startLab('lab-ball', { seed: 5, preset: { mode: 'comparison', comparisonType: 'replacement' } }));
+        await page.waitForSelector('[data-lab-comparison="replacement"]');
+        await assertNoHorizontalOverflow(page, `${label} 比較`);
+        await assertInViewport(page, '[data-lab-compare-back]', `${label} 比較の戻る`);
+        await page.locator('[data-lab-compare-run="100"]').scrollIntoViewIfNeeded();
+        await page.locator('[data-lab-compare-run="100"]').click();
+        await page.waitForFunction(() => document.querySelectorAll('[data-lab-side-trials="100"]').length === 2);
+        await assertNoHorizontalOverflow(page, `${label} 比較の実験後`);
+        if (vp.width === 390 || vp.width === 844) await page.screenshot({ path: path.join(shotDir, `lab-comparison-${label}.png`), fullPage: true });
+      });
+      await page.context().close();
+    }
+  }
+
+  /** Ver. 0.8.1 追加：コイン4枚（16通り・4段の樹形図）とサイコロ3個（216通り・Cの目ごとの表6つ） */
+  async function scenarioMoreParts(browser) {
+    const page = await newPage(browser, { width: 1366, height: 768 });
+    await check('確率実験室：コイン4枚は16通り・表の枚数0〜4枚・4段の樹形図、サイコロ3個は216通り・和3〜18・Cの目ごとの表', async () => {
+      await setGrade(page, 'junior2');
+      await page.evaluate(() => window.__patternBuilder.startLab('lab-coin', { seed: 3 }));
+      await page.waitForSelector('[data-lab-play="lab-coin"]');
+      await page.locator('[data-lab-config="coinCount:4"]').click();
+      await page.waitForSelector('[data-lab-config="coinCount:4"][aria-pressed="true"]');
+      assert(await page.locator('[data-lab-apparatus] .lab-part').count() === 4, 'コインA〜D');
+      await runLab(page, 100, 100);
+      assert(await page.locator('[data-lab-freq-row]').count() === 5, '表の枚数 0〜4枚');
+      await page.locator('[data-lab-dist="combo"]').click();
+      assert(await page.locator('[data-lab-freq-row]').count() === 16, '4枚は16通り');
+      const sum = await page.evaluate(() => window.__patternBuilder.lab.session.counts.reduce((a, b) => a + b, 0));
+      assert(sum === 100, `度数の合計 ${sum}`);
+      await page.locator('[data-lab-dist="heads"]').click();
+      const text = await openWhy(page);
+      assert(text.includes('16通り') && text.includes('6通り'), '表がちょうど2枚：6/16');
+      await page.waitForSelector('.modal--lab-theory [data-lab-theory-figure="tree"] .tree-node');
+      const nodes = await page.locator('.modal--lab-theory .tree-node').count();
+      assert(nodes === 30, `樹形図の枝（2＋4＋8＋16）：${nodes}`);
+      await closeWhy(page);
+
+      await page.evaluate(() => window.__patternBuilder.startLab('lab-dice', { seed: 5 }));
+      await page.waitForSelector('[data-lab-play="lab-dice"]');
+      await page.locator('[data-lab-config="diceCount:3"]').click();
+      await page.waitForSelector('[data-lab-config="diceCount:3"][aria-pressed="true"]');
+      assert(await page.locator('[data-lab-apparatus] .lab-part').count() === 3, 'サイコロA〜C');
+      await runLab(page, 1000, 1000);
+      const s3 = await page.evaluate(() => {
+        const s = window.__patternBuilder.lab.session;
+        return { n: s.counts.length, sum: s.counts.reduce((a, b) => a + b, 0), obs: s.observation };
+      });
+      assert(s3.n === 216 && s3.sum === 1000, `216通り・合計 ${s3.sum}`);
+      assert(s3.obs.targetId === 'sum-eq:10', `既定は和が10：${s3.obs.targetId}`);
+      assert(await page.locator('[data-lab-freq-row]').count() === 16, '和は3〜18の16種類');
+      const why = await openWhy(page);
+      assert(why.includes('216通り') && why.includes('27通り'), '和が10：27/216');
+      await page.waitForSelector('[data-lab-table-set]');
+      assert(await page.locator('[data-lab-table-set-part]').count() === 6, 'Cの目ごとの表が6つ');
+      assert(await page.locator('[data-lab-tset-match]').count() === 27, '和が10のマスが27個');
+      await page.screenshot({ path: path.join(shotDir, 'lab-dice3-theory.png') });
+      await page.locator('.modal--lab-theory [data-lab-theory-mode]').count().then(async (k) => {
+        if (k) throw new Error('和が10には反対の場合の切り替えはない');
+      });
+      await closeWhy(page);
+      // 反対の場合：少なくとも1個が6（3個とも6以外 125通り）
+      await page.evaluate(() => window.__patternBuilder.lab.session.setObservation({ distributionId: 'sixes', targetId: 'some-six' }));
+      await page.evaluate(() => window.__patternBuilder.lab.refresh());
+      await openWhy(page);
+      await page.locator('[data-lab-theory-mode="complement"]').click();
+      await page.waitForFunction(() => document.querySelectorAll('[data-lab-tset-match]').length === 125);
+      await closeWhy(page);
+    });
+    await page.context().close();
+  }
+
+  /** Ver. 0.8.1 追加：グラフの変化（一括実験のアニメーション・1回目からの変化・止める・結果まで進める） */
+  async function scenarioGraphMotion(browser) {
+    for (const vp of [{ width: 1366, height: 768 }, { width: 390, height: 844 }]) {
+      const label = `${vp.width}x${vp.height}`;
+      const page = await newPage(browser, vp);
+      await check(`確率実験室：グラフの変化（${label}）。オンにすると100回・1,000回の途中のグラフが見え、1回目からの変化を再生・停止できる`, async () => {
+        await setGrade(page, 'junior2');
+        await page.evaluate(() => window.__patternBuilder.startLab('lab-dice', { seed: 1, config: { diceCount: 2 } }));
+        await page.waitForSelector('[data-lab-play="lab-dice"]');
+        assert(await page.locator('[data-lab-graph-anim="off"]').count() === 1, '初期はオフ');
+        assert(await page.locator('[data-lab-replay]').isDisabled(), '実験前は再生できない');
+        assert(!(await page.locator('.lab-results').textContent()).includes('null'), '"null" を表示しない');
+        // オフ：一括実験は結果がすぐ出る（従来どおり）
+        await runLab(page, 10, 10);
+        await page.locator('[data-lab-graph-anim]').scrollIntoViewIfNeeded();
+        await page.locator('[data-lab-graph-anim]').click();
+        await page.waitForSelector('[data-lab-graph-anim="on"]');
+        // オン：1,000回の途中の実験回数が見える
+        const btn = page.locator('[data-lab-run="1000"]').first();
+        await btn.scrollIntoViewIfNeeded();
+        await btn.click();
+        await page.waitForSelector('[data-lab-motion="batch"]');
+        const seen = new Set();
+        for (let i = 0; i < 6; i += 1) {
+          await page.waitForTimeout(250);
+          seen.add(await page.locator('[data-lab-trials]').first().getAttribute('data-lab-trials'));
+        }
+        const mid = [...seen].map(Number).filter((n) => n > 10 && n < 1010);
+        assert(mid.length >= 2, `途中の実験回数：${[...seen].join(',')}`);
+        await idle(page);
+        assert(await trials(page) === 1010, '最後は1,010回');
+        assert(await page.locator('[data-lab-motion]').count() === 0, '終わると表示が消える');
+        const sum = await page.evaluate(() => window.__patternBuilder.lab.session.counts.reduce((a, b) => a + b, 0));
+        assert(sum === 1010, `度数の合計 ${sum}`);
+        // 1回目からの変化
+        const before = await page.evaluate(() => JSON.stringify(window.__patternBuilder.lab.session.counts));
+        await page.locator('[data-lab-replay]').scrollIntoViewIfNeeded();
+        await page.locator('[data-lab-replay]').click();
+        await page.waitForSelector('[data-lab-motion="replay"]');
+        const frames = [];
+        for (let i = 0; i < 4; i += 1) {
+          await page.waitForTimeout(300);
+          frames.push(Number(await page.locator('[data-lab-motion-trials]').getAttribute('data-lab-motion-trials')));
+        }
+        assert(frames.every((f, i) => i === 0 || f >= frames[i - 1]) && frames[frames.length - 1] > frames[0], `再生のコマ：${frames.join(',')}`);
+        assert(frames[0] < 1010, '途中の時点を見せる');
+        assert(await page.locator('[data-lab-run="10"]').first().isDisabled(), '再生中は実験できない');
+        await page.locator('[data-lab-motion-stop]').click();
+        await page.waitForSelector('[data-lab-motion]', { state: 'detached' });
+        await idle(page);
+        const after = await page.evaluate(() => JSON.stringify(window.__patternBuilder.lab.session.counts));
+        assert(after === before, '再生しても実験結果は変わらない');
+        assert(await trials(page) === 1010, '止めると今の結果に戻る');
+        // 一括実験の途中で「結果まで進める」
+        await btn.scrollIntoViewIfNeeded();
+        await btn.click();
+        await page.waitForSelector('[data-lab-motion="batch"]');
+        await page.locator('[data-lab-motion-stop]').click();
+        await idle(page);
+        assert(await trials(page) === 2010, '結果まで進めると1,000回分そろう');
+        if (vp.width === 390) await page.screenshot({ path: path.join(shotDir, `lab-graph-motion-${label}.png`), fullPage: true });
+        // 1回の実験はアニメーションしない（従来どおり）
+        await runLab(page, 1, 2011);
+      });
+      await page.context().close();
+    }
+  }
+
   return {
     scenarioTitle, scenarioRun, scenarioCoin, scenarioDeveloper, scenarioResponsive,
+    scenarioBall, scenarioLottery, scenarioJanken, scenarioRoulette, scenarioComparison, scenarioDeveloper7B, scenarioResponsive7B,
+    scenarioMoreParts, scenarioGraphMotion,
   };
 }

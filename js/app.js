@@ -84,6 +84,7 @@ import { openEndingPicker, playEnding } from './ui/ending-screen.js';
 import { isLabAvailable } from './lab/lab-config.js';
 import { getExperiment } from './lab/lab-registry.js';
 import { createLabSession } from './lab/lab-session.js';
+import { normalizeLabPreset } from './lab/lab-preset.js';
 import { renderLabSelect } from './ui/lab-select-screen.js';
 import { LabPlayScreen } from './ui/lab-play-screen.js';
 import { createRng, randomSeed } from './utils/random.js';
@@ -331,7 +332,7 @@ function openEndings() {
   openEndingPicker(app.screens, { endings, onPlay: (id) => startEnding(id, showTitle) });
 }
 
-// ------------------------------------------------------------------ 確率実験室（Ver. 0.8.0）
+// ------------------------------------------------------------------ 確率実験室（Ver. 0.8.0・全6実験と比較実験は Ver. 0.8.1）
 /**
  * 確率実験室の実験選択画面。実験結果は保存しない（学習記録・学習履歴・学習時間にも加えない）。
  */
@@ -350,19 +351,38 @@ function showLabSelect() {
 /**
  * 実験画面を開く。乱数は画面を開いたときに1回だけ初期化する（実験ボタンのたびにシードを作り直さない）。
  * @param {string} id 実験ID
- * @param {object} [o] { seed: 再現用のシード（開発者確認・テスト）, config, onBack }
+ * @param {object} [o] { seed: 再現用のシード（開発者確認・テスト）, config, onBack,
+ *   preset: 外部の設定データ（第7-C段階のテーマ実験の準備。lab-preset.js の normalizeLabPreset で確かめる） }
  */
 function startLab(id, o = {}) {
   const experiment = getExperiment(id);
   if (!experiment) return null;
+  let preset = null;
+  if (o.preset) {
+    const r = normalizeLabPreset({ ...o.preset, labId: id });
+    if (!r.preset) {
+      console.warn('[pattern-builder] 確率実験室の設定データが正しくありません', r.errors);
+      return null;
+    }
+    preset = r.preset;
+  }
   const seed = o.seed ?? randomSeed();
-  const session = createLabSession(experiment, { config: o.config, rng: createRng(seed), seed });
+  const session = createLabSession(experiment, { config: preset?.config ?? o.config, rng: createRng(seed), seed });
+  // 比較実験の実験A・Bは、それぞれ別の乱数（シードを指定したときは、そこから決まるシード）
+  let sub = 0;
+  const rngFactory = () => {
+    sub += 1;
+    const s = o.seed === undefined ? randomSeed() : ((o.seed + sub * 0x9E3779B1) >>> 0);
+    return { seed: s, rng: createRng(s) };
+  };
   // 開発者確認：テスト用の結果を入れてから開く（session.synthetic で通常の実験結果と区別する）
   o.prepare?.(session);
   app.screens.show('lab-play', (el) => {
     app.lab = new LabPlayScreen(el, {
       screens: app.screens,
       session,
+      preset,
+      rngFactory,
       onBack: o.onBack ?? showLabSelect,
       onHelp: () => openHelp(app.screens, { startAt: 'lab' }),
     });

@@ -3,12 +3,18 @@
  *
  * - 棒グラフ：青＝実験結果、オレンジ（斜線）＝理論上の確率（理論値を表示しているときだけ）。縦軸は0から
  * - 折れ線グラフ：青の実線＝実験結果の相対度数、オレンジの点線＝理論上の確率、灰色の点線＝予想
- * 色だけに頼らず、凡例・実線と点線・斜線・数値の表（度数表）でも区別できるようにする。
+ * - 複数系列（第7-B段階）：比較実験は 実験A＝青・実験B＝緑（実験結果は実線、理論値は同じ色の点線）、
+ *   くじの引く順番は Aさん・Bさん・Cさんの3系列（線の終わりに名前を付ける）
+ * 色だけに頼らず、凡例・実線と点線・斜線・線の名前・数値の表（度数表）でも区別できるようにする。
  */
 import { h, s } from '../utils/helpers.js';
 
 const BLUE = '#2563EB';
 const ORANGE = '#D97706';
+
+/** 複数系列の色（比較：A＝青・B＝緑。くじの3人目は紫）。線の形（実線・破線）と名前でも区別する */
+export const SERIES_COLORS = Object.freeze(['#2563EB', '#15803D', '#7C3AED']);
+export const SERIES_DASH = Object.freeze([null, '10 3', '2 3']);
 
 /** 0 から max までの見やすい目盛り（4〜6本） */
 export function niceTicks(max, count = 5) {
@@ -42,7 +48,9 @@ export function renderBarChart(o) {
   uid += 1;
   const hatchId = `lab-hatch-${uid}`;
   const n = o.items.length;
-  const slot = n > 12 ? 40 : n > 6 ? 48 : 64;
+  // 区間の幅：ラベル（「勝つ人が1人」など）が重ならないよう、最も長いラベルの文字数に合わせて広げる
+  const longest = Math.max(0, ...o.items.map((it) => String(it.label ?? '').length));
+  const slot = Math.max(n > 12 ? 40 : n > 6 ? 48 : 64, longest * 12 + 8);
   const left = 52;
   const right = 12;
   const top = 24;
@@ -83,7 +91,7 @@ export function renderBarChart(o) {
     if (item.value !== null && item.value > 0) {
       const top0 = y(item.value);
       g.append(s('rect', {
-        class: 'lab-bar__obs', x: obsX, y: top0, width: barW, height: Math.max(1, y(0) - top0), rx: 3, fill: BLUE,
+        class: 'lab-bar__obs', x: obsX, y: top0, width: barW, height: Math.max(1, y(0) - top0), rx: 3, fill: item.color ?? BLUE,
       }));
     }
     if (o.showTheory && item.theory !== null && item.theory !== undefined) {
@@ -122,8 +130,9 @@ export function renderLineChart(o) {
   const plotH = 190;
   const width = left + plotW + right;
   const height = top + plotH + bottom;
-  const points = o.points;
-  const xMax = Math.max(1, points.length ? points[points.length - 1].trials : 1);
+  const series = o.series ?? [{ points: o.points ?? [], color: BLUE, key: 'observed' }];
+  const points = series.flatMap((sr) => sr.points);
+  const xMax = Math.max(1, ...points.map((p) => p.trials));
   const xTicks = niceTicks(xMax, 4).filter((t) => t <= xMax);
   const x = (t) => left + (t / xMax) * plotW;
   const y = (v) => top + plotH - v * plotH;
@@ -148,19 +157,34 @@ export function renderLineChart(o) {
       class: 'lab-line__predict', x1: left, x2: left + plotW, y1: y(o.prediction), y2: y(o.prediction), dataset: { line: 'prediction' },
     }));
   }
-  if (o.theory !== null && o.theory !== undefined) {
+  const theories = o.theories ?? (o.theory !== null && o.theory !== undefined ? [{ value: o.theory, color: ORANGE, key: 'theory' }] : []);
+  for (const th of theories) {
     svg.append(s('line', {
-      class: 'lab-line__theory', x1: left, x2: left + plotW, y1: y(o.theory), y2: y(o.theory), stroke: ORANGE, dataset: { line: 'theory' },
+      class: 'lab-line__theory', x1: left, x2: left + plotW, y1: y(th.value), y2: y(th.value), stroke: th.color ?? ORANGE, dataset: { line: th.key ?? 'theory' },
     }));
   }
-  if (points.length === 1) {
-    svg.append(s('circle', { class: 'lab-line__dot', cx: x(points[0].trials), cy: y(points[0].value), r: 4, fill: BLUE }));
-  } else if (points.length > 1) {
-    const d = points.map((p, i) => `${i ? 'L' : 'M'}${x(p.trials).toFixed(1)} ${y(p.value).toFixed(1)}`).join('');
-    svg.append(s('path', { class: 'lab-line__obs', d, stroke: BLUE, dataset: { line: 'observed', points: String(points.length) } }));
-    const last = points[points.length - 1];
-    svg.append(s('circle', { class: 'lab-line__dot', cx: x(last.trials), cy: y(last.value), r: 4, fill: BLUE }));
-  }
+  series.forEach((sr, si) => {
+    const pts = sr.points;
+    const color = sr.color ?? BLUE;
+    const key = sr.key ?? (si === 0 ? 'observed' : `observed-${si}`);
+    if (pts.length === 1) {
+      svg.append(s('circle', { class: 'lab-line__dot', cx: x(pts[0].trials), cy: y(pts[0].value), r: 4, fill: color }));
+    } else if (pts.length > 1) {
+      const d = pts.map((p, i) => `${i ? 'L' : 'M'}${x(p.trials).toFixed(1)} ${y(p.value).toFixed(1)}`).join('');
+      svg.append(s('path', {
+        class: 'lab-line__obs', d, stroke: color, ...(sr.dash ? { 'stroke-dasharray': sr.dash } : {}), dataset: { line: key, points: String(pts.length) },
+      }));
+      const last = pts[pts.length - 1];
+      svg.append(s('circle', { class: 'lab-line__dot', cx: x(last.trials), cy: y(last.value), r: 4, fill: color }));
+    }
+    // 複数系列では、線の終わりに名前を付ける（色だけで区別しない）
+    if (sr.label && pts.length && series.length > 1) {
+      const last = pts[pts.length - 1];
+      svg.append(s('text', {
+        class: 'lab-line__name', x: Math.min(x(last.trials) + 6, left + plotW - 2), y: y(last.value) - 6 - si * 2, 'text-anchor': x(last.trials) > left + plotW - 40 ? 'end' : 'start', fill: color,
+      }, sr.label));
+    }
+  });
   if (!points.length) {
     svg.append(s('text', { class: 'lab-chart__empty', x: left + plotW / 2, y: top + plotH / 2, 'text-anchor': 'middle' }, 'まだ実験していません'));
   }
@@ -174,4 +198,15 @@ export function renderLegend({ theory, prediction, line = false }) {
     key(line ? 'is-obs-line' : 'is-obs', '実験結果'),
     theory ? key(line ? 'is-theory-line' : 'is-theory', '理論上の確率') : null,
     prediction ? key('is-predict-line', 'あなたの予想') : null);
+}
+
+/** 複数系列の凡例（実験A・実験B・理論値A・理論値B など。線の形も見本に出す） */
+export function renderSeriesLegend(entries) {
+  return h('div', { class: 'lab-legend lab-legend--series' }, entries.map((e) => h('span', { class: 'lab-legend__item', dataset: { legend: e.key ?? '' } },
+    h('span', {
+      class: `lab-legend__key ${e.kind === 'bar' ? 'is-bar' : e.theory ? 'is-series-theory' : 'is-series-line'}`,
+      'aria-hidden': 'true',
+      style: e.kind === 'bar' ? { background: e.color } : { borderTopColor: e.color, borderTopStyle: e.theory ? 'dashed' : (e.dash ? 'dotted' : 'solid') },
+    }),
+    e.label)));
 }

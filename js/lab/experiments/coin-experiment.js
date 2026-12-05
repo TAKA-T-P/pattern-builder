@@ -1,12 +1,13 @@
 /**
- * LAB 01「コイン実験」（公平なコイン 1〜3枚）。
- * 基本結果はコインA・B・Cの表裏の並び（'H' = 表、'T' = 裏）。2枚なら4通り、3枚なら8通り。
+ * LAB 01「コイン実験」（公平なコイン 1〜4枚。4枚は Ver. 0.8.1 追加）。
+ * 基本結果はコインA・B・C・Dの表裏の並び（'H' = 表、'T' = 裏）。2枚なら4通り、3枚なら8通り、4枚なら16通り。
  * 観察対象の判定は既存の条件判定エンジン（utils/conditions.js）の条件データで書く。
  */
 
 const FACES = Object.freeze(['H', 'T']);
 const FACE_LABEL = Object.freeze({ H: '表', T: '裏' });
-const COIN_NAMES = Object.freeze(['A', 'B', 'C']);
+const COIN_NAMES = Object.freeze(['A', 'B', 'C', 'D']);
+const COUNTS = Object.freeze([1, 2, 3, 4]);
 
 const heads = (values) => values.filter((v) => v === 'H').length;
 const countH = (comparison, value) => ({
@@ -69,7 +70,7 @@ function targets(config) {
       { id: 'tails', group: '表・裏', label: '裏が出る', condition: countH('equal', 0), complementLabel: '表が出る' },
     ];
   }
-  const all = n === 2 ? '2枚とも' : '3枚とも';
+  const all = `${n}枚とも`;
   const counts = Array.from({ length: n + 1 }, (_, k) => k);
   const list = [
     {
@@ -103,7 +104,14 @@ function targets(config) {
         condition: countH('greaterThanOrEqual', 2),
         complement: { label: '表が1枚以下', condition: countH('lessThanOrEqual', 1) },
       },
-      { id: 'same', group: 'そのほか', label: '3枚とも同じ', condition: { operation: 'same', comparison: 'equal', value: true } },
+      ...(n === 4 ? [{
+        id: 'heads-gte3',
+        group: '少なくとも',
+        label: '少なくとも3枚が表',
+        condition: countH('greaterThanOrEqual', 3),
+        complement: { label: '表が2枚以下', condition: countH('lessThanOrEqual', 2) },
+      }] : []),
+      { id: 'same', group: 'そのほか', label: `${all}同じ`, condition: { operation: 'same', comparison: 'equal', value: true } },
       {
         id: 'coin-heads',
         group: 'そのほか',
@@ -126,6 +134,10 @@ function discovery(config, distributionId) {
     if (distributionId === 'same') return '「2枚とも同じ」は表表・裏裏の2通り、「異なる」は表裏・裏表の2通り。どちらも確率は1/2だよ。';
     return 'コインAとコインBを区別すると、表表・表裏・裏表・裏裏の4通りで、どれも同じ確率（1/4）だよ。';
   }
+  if (n === 4) {
+    if (distributionId === 'heads') return '表の枚数が0枚・1枚・2枚・3枚・4枚になる場合は、1通り・4通り・6通り・4通り・1通り。表が2枚（表と裏が半分ずつ）がいちばん出やすいけれど、確率は6/16＝3/8で、半分より少ないよ。';
+    return '4枚のコインを区別すると16通りの結果があり、どれも同じ確率（1/16）だよ。';
+  }
   if (distributionId === 'heads') return '表の枚数が1枚・2枚になる場合はそれぞれ3通りあるから、0枚・3枚（1通りずつ）より出やすいんだね。';
   return '3枚のコインを区別すると8通りの結果があり、どれも同じ確率（1/8）だよ。';
 }
@@ -137,17 +149,17 @@ export const coinExperiment = Object.freeze({
   intro: 'コインを何度も投げてみよう！ 表と裏は本当に半分ずつになるのかな？',
   unitNoun: 'コイン',
   configFields: Object.freeze([
-    { id: 'coinCount', label: 'コインの枚数', options: [{ value: 1, label: '1枚' }, { value: 2, label: '2枚' }, { value: 3, label: '3枚' }] },
+    { id: 'coinCount', label: 'コインの枚数', options: COUNTS.map((v) => ({ value: v, label: `${v}枚` })) },
   ]),
   defaultConfig: Object.freeze({ coinCount: 1 }),
   normalizeConfig(config = {}) {
     const n = Number(config.coinCount);
-    return { coinCount: [1, 2, 3].includes(n) ? n : 1 };
+    return { coinCount: COUNTS.includes(n) ? n : 1 };
   },
   validateConfig(config) {
-    return [1, 2, 3].includes(config?.coinCount) ? [] : ['coinCount は 1・2・3 のいずれか'];
+    return COUNTS.includes(config?.coinCount) ? [] : ['coinCount は 1・2・3・4 のいずれか'];
   },
-  /** すべての基本結果（コインA・B・Cを区別した表裏の並び）。理論値の計算に使う（実験結果とは別） */
+  /** すべての基本結果（コインA・B・C・Dを区別した表裏の並び）。理論値の計算に使う（実験結果とは別） */
   enumerateOutcomes(config) {
     let list = [[]];
     for (let i = 0; i < config.coinCount; i += 1) list = list.flatMap((p) => FACES.map((f) => [...p, f]));
@@ -171,9 +183,9 @@ export const coinExperiment = Object.freeze({
   defaultObservation(config) {
     return config.coinCount === 1
       ? { distributionId: 'face', targetId: 'heads' }
-      : { distributionId: 'heads', targetId: 'heads-eq:1' };
+      : { distributionId: 'heads', targetId: config.coinCount === 4 ? 'heads-eq:2' : 'heads-eq:1' };
   },
-  /** 理論の図：コインは樹形図（コインA・B・Cの順に枝分かれ） */
+  /** 理論の図：コインは樹形図（コインA・B・C・Dの順に枝分かれ。4枚は4段・16通り） */
   theoryFigure(config) {
     return {
       kind: 'tree',

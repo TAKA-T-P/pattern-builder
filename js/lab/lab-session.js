@@ -52,7 +52,7 @@ export class LabSession {
     this.recent = [];
     this.streak = { key: null, length: 0 };
     this.sampler.reset();
-    this.predictions = { ratio: {}, mode: {} };
+    this.predictions = { ratio: {}, mode: {}, group: {} };
     this.synthetic = false;
     this.generation += 1;
   }
@@ -175,6 +175,14 @@ export class LabSession {
     if (!this.canPredict) return false;
     if (value === null) delete this.predictions.mode[distributionId];
     else this.predictions.mode[distributionId] = value;
+    return true;
+  }
+
+  /** 条件別比較の予想（くじ：どの順番で引く人が当たりやすいか。'same' = どの順番でも同じ）。null で取り消す */
+  setGroupPrediction(groupId, value) {
+    if (!this.canPredict) return false;
+    if (value === null) delete this.predictions.group[groupId];
+    else this.predictions.group[groupId] = value;
     return true;
   }
 

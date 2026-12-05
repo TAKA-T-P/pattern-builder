@@ -10,10 +10,13 @@ import { createRng } from '../js/utils/random.js';
 const sum = (a) => a.reduce((x, y) => x + y, 0);
 const session = (exp, config, seed = 1, o = {}) => createLabSession(exp, { config, rng: createRng(seed), seed, ...o });
 
-test('登録：コインとサイコロだけが実装済み、ほかの4つは準備中', () => {
-  assert.deepEqual(listExperiments().map((e) => e.id), ['lab-coin', 'lab-dice']);
-  assert.equal(getExperiment('lab-ball'), null);
-  assert.deepEqual(LAB_EXPERIMENTS.filter((e) => !e.implemented).map((e) => e.id), ['lab-ball', 'lab-lottery', 'lab-janken', 'lab-roulette']);
+test('登録：全6種類の実験が実装済み（COMING SOON はない）', () => {
+  const ids = ['lab-coin', 'lab-dice', 'lab-ball', 'lab-lottery', 'lab-janken', 'lab-roulette'];
+  assert.deepEqual(listExperiments().map((e) => e.id), ids);
+  assert.deepEqual(LAB_EXPERIMENTS.map((e) => e.id), ids);
+  for (const id of ids) assert.ok(getExperiment(id), id);
+  assert.equal(getExperiment('lab-unknown'), null);
+  assert.ok(LAB_EXPERIMENTS.every((e) => !('implemented' in e)));
 });
 
 test('確率実験室は中学2年生以上だけ', () => {

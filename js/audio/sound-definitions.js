@@ -197,6 +197,17 @@ export const SOUNDS = Object.freeze({
   labDiceLand: { gain: 0.30, priority: 4, level: 2, label: 'サイコロが止まる', tones: [tone(0, 0.06, 420), tone(0.08, 0.08, 330, { g: 0.6 })] },
   labBatch: { gain: 0.22, priority: 4, level: 1, label: '一括実験', tones: [tone(0, 0.12, 440, { f2: 660 })] },
   labBatchDone: { gain: 0.32, priority: 4, level: 2, label: '一括実験の完了', tones: [tri(0, 0.06, E5), tri(0.07, 0.1, G5)] },
+
+  // ---------------------------------------------------------------- 確率実験室：玉・くじ・じゃんけん・ルーレット（Ver. 0.8.1）
+  // 当たり・はずれ、勝ち・負けで音を変えない（景品の獲得や不正解のように扱わない）。比較実験でも1組だけ鳴らす
+  labBallDraw: { gain: 0.28, priority: 4, level: 2, label: '玉を取り出す', tones: [tri(0, 0.05, 700, { f2: 1050 }), tone(0.05, 0.04, 900, { g: 0.4 })] },
+  labBallReturn: { gain: 0.24, priority: 4, level: 2, label: '玉を袋に戻す', tones: [tone(0, 0.06, 620, { f2: 360 }), tone(0.07, 0.05, 300, { g: 0.5 })] },
+  labLotShuffle: { gain: 0.22, priority: 4, level: 2, label: 'くじを混ぜる', tones: [tone(0, 0.03, 1300, { g: 0.5 }), tone(0.05, 0.03, 1100, { g: 0.5 }), tone(0.1, 0.03, 1250, { g: 0.5 }), tone(0.15, 0.03, 1050, { g: 0.4 })] },
+  labLotDraw: { gain: 0.24, priority: 4, level: 2, label: 'くじを引く', tones: [tone(0, 0.07, 1400, { f2: 900, g: 0.6 })] },
+  labJankenStart: { gain: 0.26, priority: 4, level: 2, label: 'じゃんけん', tones: [tri(0, 0.07, E5), tri(0.12, 0.07, E5), tri(0.24, 0.07, G5)] },
+  labJankenShow: { gain: 0.30, priority: 4, level: 2, label: '手を出す', tones: [tri(0, 0.1, C5, { f2: G5 })] },
+  labRouletteSpin: { gain: 0.18, priority: 4, level: 2, label: 'ルーレットが回る', tones: [tone(0, 0.03, 900), tone(0.09, 0.03, 900), tone(0.2, 0.03, 900), tone(0.34, 0.03, 900), tone(0.52, 0.03, 900, { g: 0.6 })] },
+  labRouletteStop: { gain: 0.28, priority: 4, level: 2, label: 'ルーレットが止まる', tones: [tri(0, 0.05, 880), tone(0.06, 0.08, 660, { g: 0.5 })] },
 });
 
 export const SOUND_IDS = Object.freeze(Object.keys(SOUNDS));
