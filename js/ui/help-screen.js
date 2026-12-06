@@ -1,5 +1,5 @@
 /**
- * あそびかた（簡易的な操作説明・スライド形式）。
+ * あそびかた（項目の一覧から選び、項目ごとのスライドで説明する）。
  */
 import { h, s } from '../utils/helpers.js';
 import { renderExpression, renderFraction } from './fraction-view.js';
@@ -97,7 +97,8 @@ function miniBag(labels) {
     }, label))));
 }
 
-const ALL_PAGES = [
+const HELP_ITEMS = [
+  topic('basics', '🔰', 'はじめに', '4つの学習ステップ・コースの選び方・ヒントと答え合わせ'),
   {
     title: 'パターン・ビルダーってなに？（4つの学習ステップ）',
     figure: () => h('div', { class: 'help-concept' },
@@ -121,6 +122,19 @@ const ALL_PAGES = [
       '出題カテゴリは、いくつでも選べます。問題は毎回つくられるので、何度でも練習できるよ。',
     ],
   },
+  {
+    title: 'ヒント・答え合わせ・再挑戦',
+    figure: () => h('div', { class: 'help-pad', 'aria-hidden': 'true' },
+      h('div', { class: 'help-pad__display' }, '6 通り'),
+      h('div', { class: 'help-pad__keys' }, ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'C', '0', '⌫'].map((k) => h('span', {}, k)))),
+    text: [
+      '場合の数は、画面のテンキーで入力します（パソコンでは数字キーとEnterキーも使えます）。',
+      'こまったら「ヒント」。まちがえても何度でも直せます。3回まちがえると「正解を見る」を選べます。',
+      '結果画面の「間違えた問題に再挑戦」では、同じ問題にもう一度挑戦できます。',
+      '効果音は、画面右上の🔊ボタンでオン・オフできます。音量は「設定・データ管理」の「サウンド設定」で変えられます。',
+    ],
+  },
+  topic('operate', '🌳', '樹形図・表の操作', '空欄・枝の追加・マスの選択・表示の大きさ'),
   {
     title: '樹形図の空欄をうめる',
     figure: () => [miniTree({ blank: true }), chips(['A', 'B', 'C'], 'is-panel')],
@@ -147,6 +161,7 @@ const ALL_PAGES = [
       '同じ人やカードを2回選べない表では「対角線に×」で、左上から右下のマスにまとめて×（メモ）を付けられます。もう一度押す（「下半分に×」）と、その左下のマスにも×が付き、「×を消す」ですべての×が消えます。',
     ],
   },
+  topic('counting', '🔢', '場合の数', '並べ方と組み合わせ方のちがい'),
   {
     title: '並べ方と組み合わせ方のちがい',
     figure: () => h('div', { class: 'cmp__cols help-cmp', 'aria-hidden': 'true' },
@@ -165,6 +180,7 @@ const ALL_PAGES = [
       '代表者を2人選ぶときは、A・BもB・Aも同じ組み合わせなので1通りと数えます。組み合わせ方の樹形図では、同じ組み合わせを2回作らないように注意しよう。',
     ],
   },
+  topic('probability', '🎯', '確率', '確率の求め方・分数の入れ方・反対の場合'),
   {
     title: 'すべての場合と条件に合う場合',
     figure: () => h('div', { class: 'help-pad', 'aria-hidden': 'true' },
@@ -215,19 +231,8 @@ const ALL_PAGES = [
       'あることが起こる確率と起こらない確率をたすと1になるので、求めたい確率 ＝ 1 − 反対の場合の確率 です。反対の場合はオレンジ色で選ばれます。',
     ],
   },
-  {
-    title: 'ヒント・答え合わせ・再挑戦',
-    figure: () => h('div', { class: 'help-pad', 'aria-hidden': 'true' },
-      h('div', { class: 'help-pad__display' }, '6 通り'),
-      h('div', { class: 'help-pad__keys' }, ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'C', '0', '⌫'].map((k) => h('span', {}, k)))),
-    text: [
-      '場合の数は、画面のテンキーで入力します（パソコンでは数字キーとEnterキーも使えます）。',
-      'こまったら「ヒント」。まちがえても何度でも直せます。3回まちがえると「正解を見る」を選べます。',
-      '結果画面の「間違えた問題に再挑戦」では、同じ問題にもう一度挑戦できます。',
-      '効果音は、画面右上の🔊ボタンでオン・オフできます。音量は「設定・データ管理」の「サウンド設定」で変えられます。',
-    ],
-  },
   // ---------------------------------------------------------------- 第5段階
+  topic('challenge', '🏆', 'パーフェクトチャレンジ', '5問パーフェクト・★と称号'),
   {
     title: 'パーフェクトチャレンジの遊び方',
     figure: () => h('div', { class: 'help-dots', 'aria-hidden': 'true' }, ['✓', '✓', '✓', '●', '○'].map((m) => h('span', { class: 'help-dots__dot' }, m))),
@@ -246,6 +251,7 @@ const ALL_PAGES = [
     ],
   },
   // ---------------------------------------------------------------- 第6-A段階：段位認定
+  topic('rank', '🥋', '段位認定', '2分間のタイムアタック・段位'),
   {
     title: '段位認定（RANK CHALLENGE）の遊び方',
     figure: () => h('div', { class: 'help-rank3', 'aria-hidden': 'true' },
@@ -277,6 +283,7 @@ const ALL_PAGES = [
     ],
   },
   // ---------------------------------------------------------------- パターン・クエスト（Ver. 0.7.0）
+  topic('quest', '🗺️', 'パターン・クエスト', 'ミッション・スター・モンスター図鑑'),
   {
     id: 'quest',
     title: '🗺️ 冒険の世界へ！（パターン・クエスト）',
@@ -333,6 +340,7 @@ const ALL_PAGES = [
     ],
   },
   // ---------------------------------------------------------------- 確率実験室（Ver. 0.8.0〜。Ver. 0.8.3 から小学6年生以上・中学2年生以上の両方で表示）
+  topic('lab', '🧪', '確率実験室', '実験・グラフ・理論上の確率'),
   {
     id: 'lab',
     grades: ['elementary6', 'junior2'],
@@ -399,6 +407,7 @@ const ALL_PAGES = [
     ],
   },
   // ---------------------------------------------------------------- テーマ実験（Ver. 0.8.2）
+  topic('theme', '💡', 'テーマ実験', '予想・実験・発見・理解確認'),
   {
     grades: ['elementary6', 'junior2'],
     title: '💡 テーマ実験で数学のひみつを発見！',
@@ -426,6 +435,7 @@ const ALL_PAGES = [
       '最後に理解確認の問題に答えよう。間違えても何度でも答え直せます。「解説を見る」で答えを確かめることもできます。テーマ実験の結果や成績は保存されません。',
     ],
   },
+  topic('records', '📊', '学習記録・引継ぎ', '記録の見方・引継ぎコード'),
   {
     title: '学習記録の見方',
     figure: () => h('div', { class: 'help-bars', 'aria-hidden': 'true' }, [['★', 92], ['★★', 78], ['★★★', 55]].map(([l, v]) => h('div', { class: 'help-bars__row' },
@@ -447,47 +457,109 @@ const ALL_PAGES = [
   },
 ];
 
+/** 項目の一覧に並べる順（タイトル画面のモードの並びに合わせる） */
+const TOPIC_ORDER = ['basics', 'operate', 'counting', 'probability', 'quest', 'rank', 'challenge', 'lab', 'theme', 'records'];
+
+/** HELP_ITEMS を項目ごとにまとめる（項目の目印のあとに続くページが、その項目のページ） */
+const ALL_TOPICS = (() => {
+  const topics = [];
+  for (const item of HELP_ITEMS) {
+    if (item.topicId) topics.push({ ...item, pages: [] });
+    else topics.at(-1).pages.push(item);
+  }
+  return topics.sort((a, b) => TOPIC_ORDER.indexOf(a.topicId) - TOPIC_ORDER.indexOf(b.topicId));
+})();
+
+/** 項目の目印 */
+function topic(topicId, icon, name, description) {
+  return { topicId, icon, name, description };
+}
+
 /**
- * @param {object} [o] { startAt: 最初に開くページ（'quest' など、ページの id）,
+ * あそびかた。最初に項目の一覧（メニュー）を開き、選んだ項目のページだけを順に見る。
+ * @param {object} [o] { startAt: 最初に開く項目またはページの id（'quest'・'lab' など。指定するとメニューを通さずにその項目を開く）,
  *   grade: 学習コース（grades の指定があるページは、そのコースのときだけ表示する。確率実験室は両方のコース） }
  */
 export function openHelp(screens, o = {}) {
   // 学習コースの指定がなければ、いま選んでいる学習コース（app.js が html の data-course-theme に入れる）
-  const PAGES = pagesForGrade(o.grade ?? globalThis.document?.documentElement?.dataset.courseTheme);
-  let page = Math.max(0, PAGES.findIndex((p) => p.id && p.id === o.startAt));
+  const TOPICS = topicsForGrade(o.grade ?? globalThis.document?.documentElement?.dataset.courseTheme);
   const body = h('div', { class: 'help' });
   let modal;
+  /** いま開いている項目（null ならメニュー）とページ */
+  let current = null;
+  let page = 0;
 
-  const render = () => {
-    const p = PAGES[page];
+  const start = o.startAt ? TOPICS.find((t) => t.topicId === o.startAt || t.pages.some((p) => p.id === o.startAt)) : null;
+  if (start) {
+    current = start;
+    page = Math.max(0, start.pages.findIndex((p) => p.id === o.startAt));
+  }
+
+  const closeButton = (primary) => h('button', {
+    type: 'button', class: `btn ${primary ? 'btn--primary' : 'btn--ghost'} help__close`, onClick: () => modal.close(), dataset: { action: 'close-help', sfx: 'cancel' },
+  }, '閉じる');
+
+  const openTopic = (t) => { current = t; page = 0; render(); };
+  const toMenu = () => { current = null; render(); };
+
+  const renderMenu = () => {
     body.replaceChildren(
+      h('p', { class: 'help__lead' }, '知りたい項目を選ぼう！'),
+      h('ul', { class: 'help-menu' }, TOPICS.map((t) => h('li', {},
+        h('button', {
+          type: 'button', class: 'help-menu__item', onClick: () => openTopic(t), dataset: { helpTopic: t.topicId, sfx: 'page' },
+        },
+        h('span', { class: 'help-menu__icon', 'aria-hidden': 'true' }, t.icon),
+        h('span', { class: 'help-menu__text' },
+          h('span', { class: 'help-menu__name' }, t.name),
+          h('span', { class: 'help-menu__desc' }, t.description)),
+        h('span', { class: 'help-menu__count' }, `${t.pages.length}ページ`))))),
+    );
+    modal.element.querySelector('.modal__actions').replaceChildren(closeButton(false));
+  };
+
+  const renderTopic = () => {
+    const pages = current.pages;
+    const p = pages[page];
+    const isLast = page === pages.length - 1;
+    body.replaceChildren(
+      h('div', { class: 'help__topic-bar' },
+        h('button', {
+          type: 'button', class: 'btn btn--ghost btn--small help__back', onClick: toMenu, dataset: { action: 'help-menu', sfx: 'cancel' },
+        }, '‹ 項目一覧'),
+        h('span', { class: 'help__topic-name' }, `${current.icon} ${current.name}`)),
       h('div', { class: 'help__page-title' }, p.title),
       h('div', { class: 'help-figure' }, p.figure()),
       ...p.text.map((t) => h('p', { class: 'help__text' }, t)),
-      h('div', { class: 'help__dots', 'aria-hidden': 'true' }, PAGES.map((_, i) => h('span', { class: i === page ? 'is-current' : '' }))),
+      pages.length > 1
+        ? h('div', { class: 'help__dots', 'aria-hidden': 'true' }, pages.map((_, i) => h('span', { class: i === page ? 'is-current' : '' })))
+        : null,
     );
-    const isLast = page === PAGES.length - 1;
     const actions = modal.element.querySelector('.modal__actions');
     actions.replaceChildren(
-      h('button', {
-        type: 'button', class: 'btn btn--ghost help__close', onClick: () => modal.close(), dataset: { action: 'close-help', sfx: 'cancel' },
-      }, '閉じる'),
+      closeButton(false),
       h('div', { class: 'help__nav' },
         h('button', {
           type: 'button', class: 'btn btn--secondary', disabled: page === 0, onClick: () => { page -= 1; render(); }, dataset: { action: 'prev', sfx: 'page' },
         }, '前へ'),
-        h('span', { class: 'help__page-number', 'aria-live': 'polite' }, `${page + 1} / ${PAGES.length}`),
-        h('button', {
-          type: 'button',
-          class: `btn ${isLast ? 'btn--secondary' : 'btn--primary'}`,
-          disabled: isLast,
-          onClick: () => { page += 1; render(); },
-          dataset: { action: 'next', sfx: 'page' },
-        }, '次へ')),
+        h('span', { class: 'help__page-number', 'aria-live': 'polite' }, `${page + 1} / ${pages.length}`),
+        // 項目の最後のページでは「次へ」の代わりに「項目一覧へ」
+        isLast
+          ? h('button', {
+            type: 'button', class: 'btn btn--primary', onClick: toMenu, dataset: { action: 'help-menu-end', sfx: 'cancel' },
+          }, '項目一覧へ')
+          : h('button', {
+            type: 'button', class: 'btn btn--primary', onClick: () => { page += 1; render(); }, dataset: { action: 'next', sfx: 'page' },
+          }, '次へ')),
     );
-    // 最後のページでは「閉じる」を強調する
-    actions.querySelector('.help__close').classList.toggle('btn--primary', isLast);
-    actions.querySelector('.help__close').classList.toggle('btn--ghost', !isLast);
+  };
+
+  const render = () => {
+    if (current) renderTopic();
+    else renderMenu();
+    // ページ・項目を切り替えたら、本文を先頭から表示する
+    const scroller = body.closest('.modal__body');
+    if (scroller) scroller.scrollTop = 0;
   };
 
   modal = screens.openModal({
@@ -500,9 +572,16 @@ export function openHelp(screens, o = {}) {
   return modal;
 }
 
+/** 学習コースに合わせた項目（ページが1つもない項目は除く） */
+export function topicsForGrade(grade) {
+  return ALL_TOPICS
+    .map((t) => ({ ...t, pages: t.pages.filter((p) => !p.grades || p.grades.includes(grade)) }))
+    .filter((t) => t.pages.length > 0);
+}
+
 /** 学習コースに合わせたページ（grade を指定しないときは、コースの指定があるページを除く） */
 export function pagesForGrade(grade) {
-  return ALL_PAGES.filter((p) => !p.grades || p.grades.includes(grade));
+  return topicsForGrade(grade).flatMap((t) => t.pages);
 }
 
 export const HELP_PAGE_COUNT = pagesForGrade().length;

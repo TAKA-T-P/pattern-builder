@@ -95,6 +95,7 @@ export function soundScenarios(h) {
       assert(ids(e) === 'select' && played(e) === 'select', `学習コース ${JSON.stringify(e)}`);
       assert(['running', 'suspended'].includes(await page.evaluate(() => window.__patternBuilder.sound.contextState)), 'AudioContext を作った');
       assert(ids(await soundsOf(page, () => page.locator('[data-action="help"]').click())) === 'tap', 'あそびかた：ボタンの音');
+      assert(ids(await soundsOf(page, () => page.locator('.modal [data-help-topic="basics"]').click())) === 'page', 'あそびかたの項目');
       assert(ids(await soundsOf(page, () => page.locator('.modal [data-action="next"]').click())) === 'page', 'あそびかたのページ');
       assert(ids(await soundsOf(page, () => page.locator('.modal [data-action="close-help"]').click())) === 'cancel', '閉じる');
     });

@@ -270,22 +270,35 @@ async function scenarioTitleSetupHelp(browser) {
     assert((await page.locator('.title__footer').textContent()).includes('©2026 T.TAKEMOTO / KEC Glows'), 'クレジット');
     assert((await page.locator('.title__footer').textContent()).includes('Ver. 0.8.3'), 'バージョン');
   });
-  await check('あそびかた：35ページのスライド（確率実験室の10ページを含む）（前へ・次へ・閉じる・ページ番号）', async () => {
+  await check('あそびかた：項目の一覧（10項目）から選び、項目ごとのページ（前へ・次へ・項目一覧へ・閉じる・ページ番号）', async () => {
     await page.locator('[data-action="help"]').click();
     await page.waitForSelector('.modal--help');
-    assert((await page.locator('.help__page-number').textContent()).trim() === '1 / 35', '1ページ目');
+    const topics = await page.locator('[data-help-topic]').evaluateAll((els) => els.map((e) => e.dataset.helpTopic));
+    assert(topics.join(',') === 'basics,operate,counting,probability,quest,rank,challenge,lab,theme,records', `項目の並び ${topics}`);
+    assert(await page.locator('.help__page-number').count() === 0, 'メニューにはページ番号がない');
+    await page.locator('[data-help-topic="basics"]').click();
+    assert((await page.locator('.help__page-number').textContent()).trim() === '1 / 3', 'はじめに：1 / 3');
     assert(await page.locator('[data-action="prev"]').isDisabled(), '1ページ目で前へは無効');
     await page.locator('[data-action="next"]').click();
     assert((await page.locator('.modal--help').textContent()).includes('学習内容'), '2ページ目：学習コース・学習内容・カテゴリ');
-    for (let i = 0; i < 33; i += 1) {
-      await page.locator('[data-action="next"]').click();
-      if (i === 7) assert((await page.locator('.modal--help').textContent()).includes('赤①'), '10ページ目：同じ色の玉を区別するページ');
+    await page.locator('[data-action="next"]').click();
+    assert((await page.locator('.help__page-number').textContent()).trim() === '3 / 3', '3 / 3');
+    assert(await page.locator('[data-action="next"]').count() === 0, '最後のページは次への代わりに項目一覧へ');
+    await page.locator('[data-action="help-menu-end"]').click();
+    await page.locator('[data-help-topic="probability"]').click();
+    assert((await page.locator('.help__page-number').textContent()).trim() === '1 / 5', '確率：5ページ');
+    for (let i = 0; i < 3; i += 1) await page.locator('[data-action="next"]').click();
+    assert((await page.locator('.modal--help').textContent()).includes('赤①'), '確率の4ページ目：同じ色の玉を区別するページ');
+    await page.locator('[data-action="help-menu"]').click();
+    let total = 0;
+    for (const id of topics) {
+      await page.locator(`[data-help-topic="${id}"]`).click();
+      total += Number((await page.locator('.help__page-number').textContent()).trim().split('/')[1]);
+      await page.locator('[data-action="help-menu"]').click();
     }
-    assert((await page.locator('.help__page-number').textContent()).trim() === '35 / 35', '35ページ目');
-    assert(await page.locator('[data-action="next"]').isDisabled(), '最後のページで次へは無効');
-    await page.locator('[data-action="prev"]').click();
-    assert((await page.locator('.help__page-number').textContent()).trim() === '34 / 35', '前へ');
-    assert((await page.locator('.modal--help').textContent()).includes('学習記録'), '34ページ目：学習記録の見方');
+    assert(total === 35, `全項目で35ページ ${total}`);
+    await page.locator('[data-help-topic="records"]').click();
+    assert((await page.locator('.modal--help').textContent()).includes('学習記録'), '学習記録の見方');
     await page.screenshot({ path: path.join(shotDir, 'help-1024x768.png') });
     await page.locator('[data-action="close-help"]').click();
     assert(await page.locator('.modal').count() === 0, '閉じる');

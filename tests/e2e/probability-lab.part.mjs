@@ -992,7 +992,9 @@ export function labScenarios(hp) {
       await page.locator('[data-action="lab-help"]').first().click();
       await page.waitForSelector('.modal--help');
       assert((await page.locator('.modal--help').textContent()).includes('実験して確率を調べよう'), 'あそびかたは確率実験室のページから');
-      assert((await page.locator('.help__page-number').textContent()).trim().endsWith('/ 35'), '小学6年生以上も35ページ');
+      assert((await page.locator('.help__page-number').textContent()).trim() === '1 / 7', '確率実験室の項目（7ページ）から開く');
+      await page.locator('[data-action="help-menu"]').click();
+      assert(await page.locator('[data-help-topic="lab"]').count() === 1 && await page.locator('[data-help-topic="theme"]').count() === 1, '小学6年生以上の項目一覧にも確率実験室・テーマ実験');
       await page.locator('[data-action="close-help"]').click();
       await page.evaluate(() => window.__patternBuilder.startTheme('theme-01', { developer: { phase: 'complete' }, seed: 1 }));
       await page.waitForSelector('[data-theme-view="complete"]:not([hidden])');
