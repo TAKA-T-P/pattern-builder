@@ -108,14 +108,14 @@ export function advancedScenarios(hp) {
       await assertNoHorizontalOverflow(page, 'タイトル');
       await page.screenshot({ path: path.join(shotDir, 'adv-title-1024x768.png') });
     });
-    await check('発展学習：メニュー → 計算で求めよう！（チュートリアル・問題演習のみ。入試チャレンジなどは出さない）', async () => {
+    await check('発展学習：メニュー → 計算で求めよう！・入試チャレンジ（Ver. 0.9.1。未実装のカードは出さない）', async () => {
       // コースの切り替えは設定として保存されるので、発展学習の画面だけで比べる
       let before = await storage(page);
       await page.locator('[data-action="advanced"]').click();
       await page.waitForSelector('.adv-menu');
-      assert(await page.locator('.adv-menu .adv-card').count() === 1, 'カードは「計算で求めよう！」だけ');
+      assert(await page.locator('.adv-menu .adv-card').count() === 2, 'カードは「計算で求めよう！」「入試チャレンジ」');
       const menuText = await page.locator('.adv-menu').textContent();
-      assert(!/入試|間違い探し|解き方を選ぼう/.test(menuText), '未実装のカードは出さない');
+      assert(!/間違い探し|解き方を選ぼう/.test(menuText), '未実装のカードは出さない');
       await page.screenshot({ path: path.join(shotDir, 'adv-menu-1024x768.png') });
       await page.locator('[data-action="pc"]').click();
       await page.waitForSelector('.adv-pc-menu');
@@ -403,11 +403,11 @@ export function advancedScenarios(hp) {
   // ---------------------------------------------------------------- あそびかた
   async function scenarioHelp(browser) {
     const page = await newPage(browser, { width: 1024, height: 768 });
-    await check('あそびかた：発展学習の項目（4ページ）。発展学習の画面の ? からその項目を開く', async () => {
+    await check('あそびかた：発展学習の項目（8ページ。入試チャレンジの4ページをふくむ）。発展学習の画面の ? からその項目を開く', async () => {
       await page.locator('[data-action="help"]').click();
       await page.waitForSelector('.modal--help');
       await page.locator('[data-help-topic="advanced"]').click();
-      assert((await page.locator('.help__page-number').textContent()).trim() === '1 / 4', '1 / 4');
+      assert((await page.locator('.help__page-number').textContent()).trim() === '1 / 8', '1 / 8');
       await page.keyboard.press('Escape');
       await page.waitForSelector('.modal--help', { state: 'detached' });
       await page.locator('[data-action="advanced"]').click();

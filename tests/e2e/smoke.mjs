@@ -25,6 +25,7 @@ import { collectionScenarios } from './monster-collection.part.mjs';
 import { endingScenarios } from './ending.part.mjs';
 import { labScenarios } from './probability-lab.part.mjs';
 import { advancedScenarios } from './advanced-pc.part.mjs';
+import { examScenarios } from './exam-challenge.part.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const shotDir = path.join(root, 'tests', 'e2e', 'screenshots');
@@ -269,7 +270,7 @@ async function scenarioTitleSetupHelp(browser) {
     await page.locator('[data-course="elementary6"]').click();
     assert(await bodyBg() === elementaryBg && elementaryBg !== 'rgb(224, 242, 254)', `小6以上で元の背景に戻る ${await bodyBg()}`);
     assert((await page.locator('.title__footer').textContent()).includes('©2026 T.TAKEMOTO / KEC Glows'), 'クレジット');
-    assert((await page.locator('.title__footer').textContent()).includes('Ver. 0.9.0'), 'バージョン');
+    assert((await page.locator('.title__footer').textContent()).includes('Ver. 0.9.1'), 'バージョン');
   });
   await check('あそびかた：項目の一覧（11項目）から選び、項目ごとのページ（前へ・次へ・項目一覧へ・閉じる・ページ番号）', async () => {
     await page.locator('[data-action="help"]').click();
@@ -297,7 +298,7 @@ async function scenarioTitleSetupHelp(browser) {
       total += Number((await page.locator('.help__page-number').textContent()).trim().split('/')[1]);
       await page.locator('[data-action="help-menu"]').click();
     }
-    assert(total === 39, `全項目で39ページ ${total}`);
+    assert(total === 43, `全項目で43ページ ${total}`);
     await page.locator('[data-help-topic="records"]').click();
     assert((await page.locator('.modal--help').textContent()).includes('学習記録'), '学習記録の見方');
     await page.screenshot({ path: path.join(shotDir, 'help-1024x768.png') });
@@ -1532,6 +1533,17 @@ try {
     await adv.scenarioDeveloper(browser);
     await adv.scenarioHelp(browser);
     if (!process.env.PB_QUICK) await adv.scenarioResponsive(browser);
+  }
+  const exam = examScenarios({
+    newPage, check, assert, assertInViewport, assertNoHorizontalOverflow, shotDir,
+  });
+  if (!only || only === 'exam') {
+    console.log('■ 第8-B段階（発展学習：入試チャレンジ）');
+    await exam.scenarioSetup(browser);
+    await exam.scenarioLearning(browser);
+    await exam.scenarioPractice(browser);
+    await exam.scenarioDeveloper(browser);
+    if (!process.env.PB_QUICK) await exam.scenarioResponsive(browser);
   }
   if (only && only !== 'base') throw new Error(`PB_ONLY=${only} のため、ほかの確認は省略しました`);
   console.log('■ タイトル・設定・あそびかた');

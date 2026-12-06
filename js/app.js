@@ -101,6 +101,14 @@ import {
 } from './ui/advanced/pc-screens.js';
 import { PcPracticeScreen } from './ui/advanced/pc-practice-screen.js';
 import { PcLessonScreen, renderPcLessonComplete } from './ui/advanced/pc-lesson-screen.js';
+import { defaultExamSettings } from './advanced/exam/exam-config.js';
+import { normalizeExamSettings, pickExamQuestions } from './advanced/exam/exam-question-manager.js';
+import { findExamQuestion } from './advanced/exam/exam-question-registry.js';
+import {
+  createExamSession, finishSession as finishExamSession, retryTargets as examRetryTargets, sessionQuestionIds, summarize as summarizeExam,
+} from './advanced/exam/exam-session.js';
+import { renderExamResult, renderExamSetup } from './ui/advanced/exam-screens.js';
+import { ExamPlayScreen } from './ui/advanced/exam-play-screen.js';
 
 const app = {
   bank: null,
@@ -370,7 +378,9 @@ function advHelp() { openHelp(app.screens, { startAt: 'advanced' }); }
 function showAdvancedMenu() {
   leavePcScreen();
   applyCourseTheme();
-  app.screens.show('advanced-menu', (el) => renderAdvancedMenu(el, { onBack: showTitle, onPc: showPcMenu, onHelp: advHelp }));
+  app.screens.show('advanced-menu', (el) => renderAdvancedMenu(el, {
+    onBack: showTitle, onPc: showPcMenu, onExam: () => showExamSetup(), onHelp: advHelp,
+  }));
 }
 
 function showPcMenu() {
@@ -495,6 +505,134 @@ function showPcResult(session, settings, exit) {
     onRetry: (questions) => startPcPractice(settings, { questions, retryOf: session.id, onExit: exit }),
     onAgain: () => startPcPractice(settings, { onExit: exit }),
     onSetup: () => showPcSetup(),
+    onMenu: showAdvancedMenu,
+  }));
+}
+
+// ------------------------------------------------------------------ 入試チャレンジ（第8-B段階 Ver. 0.9.1）
+/**
+ * 発展学習メニュー → 入試チャレンジの設定 → 演習（大問ごと） → 結果。結果・設定は保存しない
+ * （学習記録・学習履歴・称号・実績・保存データ形式・引き継ぎコードは変えない。app.pc.exam はメモリ上だけ）。
+ */
+function examState() {
+  const st = pcState();
+  if (!st.exam) st.exam = { settings: null, session: null };
+  return st.exam;
+}
+
+function showExamSetup(draft = null) {
+  leavePcScreen();
+  applyCourseTheme();
+  const ex = examState();
+  const grade = app.settings.grade;
+  app.screens.show('exam-setup', (el) => renderExamSetup(el, {
+    settings: draft ?? ex.settings ?? defaultExamSettings(grade),
+    grade,
+    onBack: showAdvancedMenu,
+    onHelp: advHelp,
+    onStart: (s) => startExamChallenge(s),
+  }));
+}
+
+/** 関連するレッスン（いまの学習コースで受けられるものだけ） */
+function examLessonInfo(id) {
+  const grade = app.settings.grade;
+  if (String(id).startsWith('PC-')) {
+    const l = pcLessonsForGrade(grade).find((x) => x.id === id);
+    return l ? { id, code: l.id, title: l.title } : null;
+  }
+  const l = app.lessons ? lessonsForGrade(app.lessons, grade).find((x) => x.id === id) : null;
+  return l ? { id, code: lessonCode(l), title: l.title } : null;
+}
+
+async function openExamLesson(id) {
+  const ok = await app.screens.confirm({
+    title: 'レッスンを開きますか？', message: '入試チャレンジを終了して、レッスンに移動します（入試チャレンジの結果は保存されません）。', okLabel: 'レッスンへ', cancelLabel: 'もどる',
+  });
+  if (!ok) return;
+  if (String(id).startsWith('PC-')) startPcLesson(id, { onExit: () => showExamSetup() });
+  else {
+    leavePcScreen();
+    startLesson(id);
+  }
+}
+
+/**
+ * 入試チャレンジを始める。
+ * @param {object} settings 設定（exam-config.js の defaultExamSettings の形）
+ * @param {object} [o] { seed, questions（解き直し・同じ問題・開発者確認）, excludeIds（同じ設定で別の問題）, retryOf, developer, startPart, onExit }
+ */
+async function startExamChallenge(settings, o = {}) {
+  const ex = examState();
+  const grade = app.settings.grade;
+  const s = normalizeExamSettings(settings, grade);
+  if (!o.developer && !o.retryOf) ex.settings = { ...s };
+  const seed = o.seed ?? randomSeed();
+  let questions = o.questions?.map((x) => (typeof x === 'string' ? findExamQuestion(x) : x)).filter(Boolean);
+  if (!questions) {
+    const res = pickExamQuestions(s, grade, { seed, excludeIds: o.excludeIds ?? [] });
+    if (!res.questions.length) {
+      await app.screens.confirm({
+        title: '問題がありません', message: 'この設定に合う問題がありません。設定を変えてみよう。', okLabel: 'OK', cancelLabel: 'とじる',
+      });
+      return null;
+    }
+    if (res.shortage) {
+      const ok = await app.screens.confirm({
+        title: '問題が足りません',
+        message: `この設定で出題できる問題は${res.available}問です（ほかの条件の問題で補いません）。${res.questions.length}問で始めますか？`,
+        okLabel: `${res.questions.length}問で始める`,
+        cancelLabel: '設定にもどる',
+      });
+      if (!ok) return null;
+    }
+    questions = res.questions;
+  }
+  leavePcScreen();
+  const session = createExamSession({
+    questions, settings: s, grade, seed, retryOf: o.retryOf ?? null, developer: Boolean(o.developer),
+  });
+  ex.session = session;
+  sfx('start');
+  const exit = o.onExit ?? (() => showExamSetup());
+  app.screens.show('exam-play', (el) => {
+    const screen = new ExamPlayScreen(el, {
+      session,
+      screens: app.screens,
+      developer: Boolean(o.developer),
+      startPart: o.startPart,
+      onHelp: advHelp,
+      lessonInfo: examLessonInfo,
+      onOpenLesson: o.developer ? null : (id) => openExamLesson(id),
+      onQuit: async () => {
+        const ok = await app.screens.confirm({
+          title: '入試チャレンジを終了しますか？', message: '発展学習の結果は保存されません。', okLabel: '終了する', cancelLabel: 'つづける', okSfx: 'cancel',
+        });
+        if (ok) exit();
+      },
+      onFinish: () => showExamResult(session, exit),
+    });
+    pcState().screen = screen;
+    return () => { screen.destroy(); if (pcState().screen === screen) pcState().screen = null; };
+  });
+  return session;
+}
+
+function showExamResult(session, exit) {
+  leavePcScreen();
+  finishExamSession(session);
+  const summary = summarizeExam(session);
+  const retry = examRetryTargets(session);
+  sfx('trainingComplete');
+  const again = (extra) => startExamChallenge(session.settings, { onExit: exit, developer: session.developer, ...extra });
+  app.screens.show('exam-result', (el) => renderExamResult(el, {
+    session,
+    summary,
+    retryCount: retry.length,
+    onRetry: () => again({ questions: retry, retryOf: session.id }),
+    onSame: () => again({ questions: session.questions.map((qe) => qe.question), retryOf: session.id }),
+    onOther: () => again({ excludeIds: sessionQuestionIds(session), retryOf: session.developer ? session.id : null }),
+    onSetup: () => showExamSetup(),
     onMenu: showAdvancedMenu,
   }));
 }
@@ -672,6 +810,11 @@ async function openDeveloper() {
       // 発展学習（Ver. 0.9.0）：問題を指定して演習・レッスンのプレビューを開く（もともと保存しない）
       startPcPractice: (questions, settings) => startPcPractice(settings, { questions, developer: true, onExit: () => openDeveloper() }),
       startPcLesson: (id, o) => startPcLesson(id, { ...o, onExit: () => openDeveloper() }),
+      // 入試チャレンジ（Ver. 0.9.1）：問題を指定して、学習・実戦モード・小問を選んで試す（保存しない）
+      startExam: (ids, o = {}) => startExamChallenge({ ...defaultExamSettings(app.settings.grade), mode: o.mode ?? 'learning', questionCount: ids.length }, {
+        questions: ids, developer: true, startPart: o.startPart, onExit: () => openDeveloper(),
+      }),
+      grade: () => app.settings.grade,
       lessonIds: () => app.lessons?.lessons?.map((l) => l.id) ?? [],
       version: APP_INFO.version,
       onExit: () => {
@@ -1491,6 +1634,10 @@ if (new URLSearchParams(window.location.search).has('test')) {
     showPcSetup() { showPcSetup(); },
     startPcPractice(settings, o) { return startPcPractice({ ...DEFAULT_PRACTICE_SETTINGS, ...settings }, o); },
     startPcLesson(id, o) { return startPcLesson(id, o); },
+    /** 入試チャレンジ（Ver. 0.9.1）：いまの状態・設定画面・開始（seed・questions・excludeIds・startPart を指定できる） */
+    get exam() { return app.pc?.exam ?? null; },
+    showExamSetup(draft) { showExamSetup(draft); },
+    startExamChallenge(settings, o) { return startExamChallenge({ ...defaultExamSettings(app.settings.grade), ...settings }, o); },
     /** エンディング（Ver. 0.7.6）：流れているエンディング・流す（record: false で見たことを記録しない） */
     get ending() { return app.ending; },
     startEnding(id, o = {}) { startEnding(id, o.onDone ?? showTitle, o); },

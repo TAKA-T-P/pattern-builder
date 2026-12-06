@@ -10,6 +10,7 @@ import {
   ADVANCED_INFO, ANSWER_MODES, PC_DIFFICULTIES, PC_INFO, QUESTION_COUNTS, answerModeLabel, categoriesForGrade, findCategory,
 } from '../../advanced/advanced-config.js';
 import { availableCategories } from '../../advanced/generators/pc-generator.js';
+import { EXAM_INFO } from '../../advanced/exam/exam-config.js';
 
 /** 発展学習の共通の上部バー */
 export function advTopbar({
@@ -39,7 +40,7 @@ h('span', { class: 'adv-card__body' },
   h('span', { class: 'adv-card__desc' }, desc)),
 h('span', { class: 'adv-card__arrow', 'aria-hidden': 'true' }, '›'));
 
-/** 発展学習メニュー（今回は「計算で求めよう！」だけ。入試チャレンジは第8-B段階で追加） */
+/** 発展学習メニュー（計算で求めよう！・入試チャレンジ。どちらも最初から選べる） */
 export function renderAdvancedMenu(el, o) {
   el.append(h('div', { class: 'adv adv-menu' },
     advTopbar({
@@ -50,7 +51,10 @@ export function renderAdvancedMenu(el, o) {
       h('div', { class: 'adv-grid' },
         card({
           action: 'pc', icon: '🧮', title: PC_INFO.name, sub: PC_INFO.subtitle, desc: PC_INFO.intro, onClick: o.onPc, cls: 'adv-card--pc',
-        })))));
+        }),
+        o.onExam ? card({
+          action: 'exam', icon: EXAM_INFO.icon, title: EXAM_INFO.name, sub: EXAM_INFO.english, desc: EXAM_INFO.catchCopy, onClick: o.onExam, cls: 'adv-card--exam',
+        }) : null))));
 }
 
 /** 順列・組合せのメニュー（チュートリアル・問題演習。どちらも最初から選べる） */

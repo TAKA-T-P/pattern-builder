@@ -7,6 +7,7 @@
  *   正規化キー・計算過程を表示する
  * - 判定ケース確認：judge-cases.js の固定ケース（立式・展開式の別判定、数値の偶然の一致、構文エラー 等）
  * - 一括検証：全テンプレート×難易度×シード（既定100）で生成し、問題データの検証・重複率・正解値の範囲を確かめる（画面を止めないよう分割）
+ * - 入試チャレンジ（Ver. 0.9.1）：developer-exam-section.js（絞り込み・詳細・任意の小問から試す・全48問の検証）
  * 発展学習は記録を保存しないので、ここでの確認も学習記録には影響しない。
  */
 import { h, clearElement } from '../utils/helpers.js';
@@ -31,6 +32,7 @@ import { fractionToString, bigintReplacer } from '../advanced/math/exact-fractio
 import { renderCalculation, renderExpressionLine } from './advanced/expression-view.js';
 import { runAllJudgeCases } from '../advanced/validation/judge-cases.js';
 import { newSeed, parseSeed } from '../developer/developer-generator.js';
+import { initialExamState, renderExamSection } from './developer-exam-section.js';
 
 const GRADES = [['elementary6', '小学6年生以上'], ['junior2', '中学2年生以上']];
 
@@ -129,6 +131,7 @@ export function renderAdvancedTab(panel, m) {
     engineSection(st, rerender),
     judgeSection(st, rerender),
     bulkSection(m, st, rerender),
+    renderExamSection(m, (st.exam ??= initialExamState()), rerender),
   );
 }
 
