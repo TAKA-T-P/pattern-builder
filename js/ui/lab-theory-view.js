@@ -15,7 +15,7 @@ import { TableView } from '../builders/table-renderer.js';
 import { buildTableModel, createTableState } from '../builders/table-builder.js';
 import { createTreeFromOutcomes, getLeafNodes, getNodePath } from '../builders/tree-builder.js';
 import { renderZoomControl, defaultZoom } from './zoom-control.js';
-import { renderExpression, renderFraction } from './fraction-view.js';
+import { renderExpression, renderFraction, mathifyText } from './fraction-view.js';
 import { theoryForDistribution, theoryForTarget } from '../lab/lab-theory.js';
 import { renderWheelFigure } from '../lab/visuals/roulette-visual.js';
 import { formatRatio } from '../lab/lab-stats.js';
@@ -184,6 +184,7 @@ export function openTheoryView({ screens, session, onTheoryShown }) {
           h('td', {}, `${cat.theory.count}通り`),
           h('td', {}, renderFraction(frac(cat.theory), { size: 'sm', integerWhenWhole: true }))))))));
     explain.replaceChildren(...rows);
+    mathifyText(explain);
   };
 
   const drawSwitch = () => {

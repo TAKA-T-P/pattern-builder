@@ -289,7 +289,7 @@ function showTitle() {
       grade: app.settings.grade,
       onRank: showRankSetup,
       onQuest: app.quest ? () => app.quest.showWorlds() : null,
-      // 確率実験室（中学2年生以上だけ）
+      // 確率実験室（Ver. 0.8.3 から小学6年生以上・中学2年生以上の両方。LAB_GRADES）
       onLab: isLabAvailable(app.settings.grade) ? showLabSelect : null,
       // 一度でも見たエンディングがあれば👑を出す（押すと見返すエンディングを選ぶ）
       onEnding: seenEndings(app.store.data).length ? openEndings : null,
@@ -409,6 +409,8 @@ function startTheme(id, o = {}) {
       rngFactory,
       hasNext: Boolean(nextTheme(id)),
       lessonTitle,
+      // いまの学習コースで受けられるレッスンだけを案内する（小学6年生以上では確率のレッスンは出さない）
+      lessonAvailable: (lessonId) => courseLessons().some((l) => l.id === lessonId),
       onExit: exit,
       onNext: () => { const next = nextTheme(id); if (next) startTheme(next.id); },
       onRestart: () => startTheme(id),

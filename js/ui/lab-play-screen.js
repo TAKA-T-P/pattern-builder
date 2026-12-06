@@ -25,23 +25,18 @@ import { nextVisualState, renderVisual } from '../lab/visuals/index.js';
 import { comparisonTypesFor } from '../lab/comparison-session.js';
 import { applyPresetToSession } from '../lab/lab-preset.js';
 import {
-  batchPlan, graphDuration, replayFrameMs, replayFrames, sessionAt,
+  batchPlan, graphDuration, graphPrefs, replayFrameMs, replayFrames, sessionAt,
 } from '../lab/lab-replay.js';
 import {
   configSummary, notify, planConfigChange, renderConfigFields,
 } from './lab-config-fields.js';
 import { LabComparisonScreen } from './lab-comparison-screen.js';
 import { openTheoryView } from './lab-theory-view.js';
-import { renderFraction } from './fraction-view.js';
+import { renderFraction, mathifyText } from './fraction-view.js';
 import { renderSoundToggle } from './sound-toggle.js';
 
 const frac = (p, size = 'sm') => renderFraction({ numerator: p.numerator, denominator: p.denominator }, { size, integerWhenWhole: true });
 const num = (n) => n.toLocaleString('ja-JP');
-
-/**
- * グラフの変化をアニメーションで見せるか（Ver. 0.8.1 追加）。確率実験室の中では実験を変えても引き継ぐ（保存はしない。初期はオン）
- */
-const graphPrefs = { animate: true };
 
 /** グラフの変化の設定を読む・変える（Ver. 0.8.2：テーマ実験は開始時に変え、終了時に元に戻す） */
 export function graphMotionPreference() {
@@ -132,6 +127,7 @@ export class LabPlayScreen {
         h('div', { class: 'lab-play__left' }, this.settingsEl, this.stageEl),
         h('div', { class: 'lab-play__right' }, this.resultsEl, this.theoryEl)));
     this.container.append(this.root);
+    mathifyText(this.root);
   }
 
   /** すべての部分を描き直す（状態から作る。乱数は使わない） */
@@ -141,8 +137,16 @@ export class LabPlayScreen {
     this.renderStage();
     this.renderResults();
     this.renderTheoryPanel();
+    this.mathify();
     this.zoomRender?.();
     this.theme?.onUpdate?.();
+  }
+
+  /** 説明文・コメント・発見の中の分数を縦型にする（Ver. 0.8.3） */
+  mathify() {
+    mathifyText(this.settingsEl);
+    mathifyText(this.resultsEl);
+    mathifyText(this.theoryEl);
   }
 
   get busy() {
@@ -788,6 +792,8 @@ export class LabPlayScreen {
     }
     this.renderResults();
     this.renderTheoryPanel();
+    mathifyText(this.resultsEl);
+    mathifyText(this.theoryEl);
     this.zoomRender?.();
     this.theme?.onUpdate?.();
   }

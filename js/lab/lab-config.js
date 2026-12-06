@@ -33,8 +33,8 @@ export const LAB_TIMING = Object.freeze({
   replayFrameMs: Object.freeze({ min: 40, max: 300 }),
 });
 
-/** 確率実験室を表示する学習コース（小学6年生以上では表示しない） */
-export const LAB_GRADES = Object.freeze(['junior2']);
+/** 確率実験室を表示する学習コース（Ver. 0.8.3 から小学6年生以上でも表示する） */
+export const LAB_GRADES = Object.freeze(['elementary6', 'junior2']);
 
 /** 実験選択画面のカード（全6種類。解放条件はない）。theme は実験ごとの色（確率実験室のシアン系と合わせて使う） */
 export const LAB_EXPERIMENTS = Object.freeze([

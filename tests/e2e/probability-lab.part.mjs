@@ -1,6 +1,6 @@
 /**
  * 第7-A段階（確率実験室 Ver. 0.8.0）のブラウザでの動作確認。smoke.mjs から読み込んで使う（PB_ONLY=lab）。
- * - タイトル画面の「確率実験室」は中学2年生以上だけ（主要な5つのモードはそのまま）
+ * - タイトル画面の「確率実験室」は小学6年生以上・中学2年生以上の両方（Ver. 0.8.3。主要な5つのモードはそのまま）
  * - 実験選択：コイン・サイコロは開ける。ほかの4つは COMING SOON で開けない
  * - 実験の実行（1・10・100・1000回の累計）、実験条件の変更の確認、分類の切り替え（度数はそのまま）
  * - 理論値の表示・非表示、「なぜこの確率になるの？」の強調、グラフの拡大表示、リセット・戻るの確認
@@ -49,11 +49,11 @@ export function labScenarios(hp) {
 
   async function scenarioTitle(browser) {
     const page = await newPage(browser, { width: 1024, height: 768 });
-    await check('確率実験室：タイトル画面のカードは中学2年生以上だけ（主要な5つのモードはそのまま）', async () => {
-      for (const g of ['elementary6']) {
-        await setGrade(page, g);
-        assert(await page.locator('[data-action="lab"]').count() === 0, `${g} には出さない`);
-      }
+    await check('確率実験室：タイトル画面のカードは小学6年生以上・中学2年生以上の両方に出す（主要な5つのモードはそのまま）', async () => {
+      await setGrade(page, 'elementary6');
+      assert(await page.locator('.title__extra-menu [data-action="lab"]').count() === 1, '小学6年生以上にも出す');
+      assert(await page.locator('.title__main-menu .menu-card').count() === 5, '小学6年生以上：主要な5つのモード');
+      await page.screenshot({ path: path.join(shotDir, 'lab-title-e6-1024x768.png') });
       await setGrade(page, 'junior2');
       assert(await page.locator('.title__extra-menu [data-action="lab"]').count() === 1, '中学2年生以上には出す');
       assert(await page.locator('.title__main-menu .menu-card').count() === 5, '主要な5つのモード');
@@ -977,10 +977,129 @@ export function labScenarios(hp) {
     }
   }
 
+  /** Ver. 0.8.3：小学6年生以上でも選べる・説明文の分数を縦型に・比較実験のグラフの変化 */
+  async function scenarioV083(browser) {
+    const page = await newPage(browser, { width: 1366, height: 768 });
+    const SLASH = /\d\/\d/;
+    await check('確率実験室（Ver. 0.8.3）：小学6年生以上でも開ける。あそびかたに確率実験室のページ。関連レッスンはそのコースで受けられるものだけ', async () => {
+      await setGrade(page, 'elementary6');
+      const before = await recordsOf(page);
+      await page.locator('.title__extra-menu [data-action="lab"]').click();
+      await page.waitForSelector('.lab-select');
+      await page.locator('[data-lab-id="lab-coin"]').click();
+      await page.waitForSelector('[data-lab-play="lab-coin"]');
+      await runLab(page, 1, 1);
+      await page.locator('[data-action="lab-help"]').first().click();
+      await page.waitForSelector('.modal--help');
+      assert((await page.locator('.modal--help').textContent()).includes('実験して確率を調べよう'), 'あそびかたは確率実験室のページから');
+      assert((await page.locator('.help__page-number').textContent()).trim().endsWith('/ 35'), '小学6年生以上も35ページ');
+      await page.locator('[data-action="close-help"]').click();
+      await page.evaluate(() => window.__patternBuilder.startTheme('theme-01', { developer: { phase: 'complete' }, seed: 1 }));
+      await page.waitForSelector('[data-theme-view="complete"]:not([hidden])');
+      assert(await page.locator('[data-theme-lesson]').count() === 0, '小学6年生以上：LESSON 07（中2）は案内しない');
+      await page.evaluate(() => window.__patternBuilder.startTheme('theme-11', { developer: { phase: 'complete' }, seed: 1 }));
+      await page.waitForSelector('[data-theme-view="complete"]:not([hidden])');
+      assert(await page.locator('[data-theme-lesson="lesson-05"]').count() === 1, '小学6年生以上：LESSON 05 は案内する');
+      await setGrade(page, 'junior2');
+      await page.evaluate(() => window.__patternBuilder.startTheme('theme-01', { developer: { phase: 'complete' }, seed: 1 }));
+      await page.waitForSelector('[data-theme-view="complete"]:not([hidden])');
+      assert(await page.locator('[data-theme-lesson="lesson-07"]').count() === 1, '中学2年生以上：LESSON 07 を案内する');
+      assert(await recordsOf(page) === before, '学習記録は変わらない');
+    });
+    await check('確率実験室（Ver. 0.8.3）：説明文・コメント・発見・テーマ実験の文章の分数は縦型（「1/2」の文字を出さない）', async () => {
+      await page.evaluate(() => window.__patternBuilder.startLab('lab-coin', { seed: 3, config: { coinCount: 1 } }));
+      await page.waitForSelector('[data-lab-play="lab-coin"]');
+      await runLab(page, 10, 10);
+      await page.locator('[data-lab-play="lab-coin"] [data-lab-theory-toggle]').click();
+      await page.waitForSelector('[data-lab-discovery]');
+      const theory = page.locator('[data-lab-play="lab-coin"] .lab-theory-panel');
+      assert(await theory.locator('.lab-comments .frac, .lab-discovery .frac').count() >= 1, '発見・コメントに縦型の分数');
+      assert(!SLASH.test(await theory.textContent()), `理論・発見に「1/2」の文字がない：${await theory.textContent()}`);
+      assert(!SLASH.test(await page.locator('[data-lab-play="lab-coin"] .lab-settings').textContent()), '設定の欄にもない');
+      await page.locator('[data-lab-play="lab-coin"] [data-lab-why]').click();
+      await page.waitForSelector('.lab-theory__explain');
+      assert(!SLASH.test(await page.locator('.lab-theory__explain').textContent()), '「なぜこの確率になるの？」の説明');
+      await page.locator('.modal [data-action="close-theory"]').click();
+      await page.waitForSelector('.lab-theory__explain', { state: 'detached' });
+      for (const [id, phase] of [['theme-01', 'intro'], ['theme-02', 'discovery'], ['theme-13', 'discovery'], ['theme-16', 'complete']]) {
+        await page.evaluate(([i, p]) => window.__patternBuilder.startTheme(i, { developer: { phase: p }, seed: 1 }), [id, phase]);
+        const view = page.locator(`[data-theme-view="${phase}"]:not([hidden])`);
+        await view.waitFor();
+        const text = await view.textContent();
+        assert(!SLASH.test(text), `${id} ${phase}：${text.match(/.{0,20}\d\/\d.{0,10}/)?.[0]}`);
+      }
+      assert(await page.locator('[data-theme-view="complete"] .frac').count() >= 1, 'まとめに縦型の分数');
+    });
+    await check('確率実験室（Ver. 0.8.3）：比較実験でもグラフの変化（途中の回数・結果まで進める・1回目からの変化の再生と停止）', async () => {
+      await page.evaluate(() => window.__patternBuilder.startLab('lab-janken', { seed: 9, preset: { mode: 'comparison', comparisonType: 'players' } }));
+      await page.waitForSelector('[data-lab-comparison="players"]');
+      const cmpIdle = () => page.waitForFunction(() => !window.__patternBuilder.lab.comparison?.busy);
+      const sideTrials = () => page.locator('[data-lab-side-trials]').evaluateAll((els) => els.map((e) => Number(e.dataset.labSideTrials)));
+      assert(await page.locator('[data-lab-comparison] [data-lab-graph-anim="on"]').count() === 1, '自由実験と同じ設定（初期はオン）');
+      assert(await page.locator('[data-lab-comparison] [data-lab-replay]').isDisabled(), '実験前は再生できない');
+      await page.locator('[data-lab-compare-run="1000"]').click();
+      await page.waitForSelector('[data-lab-comparison] [data-lab-motion="batch"]');
+      const seen = new Set();
+      for (let i = 0; i < 6; i += 1) {
+        await page.waitForTimeout(250);
+        const t = await sideTrials();
+        assert(t[0] === t[1], `左右は同じ回数：${t}`);
+        seen.add(t[0]);
+      }
+      const mid = [...seen].filter((n) => n > 0 && n < 1000);
+      assert(mid.length >= 2, `途中の実験回数：${[...seen].join(',')}`);
+      assert(await page.locator('[data-lab-compare-run="10"]').isDisabled(), '変化の表示中は実験できない');
+      await cmpIdle();
+      assert((await sideTrials()).join(',') === '1000,1000', '最後は両方1,000回');
+      assert(await page.locator('[data-lab-comparison] [data-lab-motion]').count() === 0, '終わると表示が消える');
+      const counts = () => page.evaluate(() => JSON.stringify(window.__patternBuilder.lab.comparison.cmp.sides.map((s) => s.counts)));
+      const sums = await page.evaluate(() => window.__patternBuilder.lab.comparison.cmp.sides.map((s) => s.counts.reduce((a, b) => a + b, 0)).join(','));
+      assert(sums === '1000,1000', `度数の合計：${sums}`);
+      // 同じシードでまとめて行った結果と同じ（変化を見せても結果は調整しない）
+      const animated = await counts();
+      await page.evaluate(() => window.__patternBuilder.startLab('lab-janken', { seed: 9, preset: { mode: 'comparison', comparisonType: 'players' } }));
+      await page.waitForSelector('[data-lab-comparison="players"]');
+      await page.locator('[data-lab-comparison] [data-lab-graph-anim]').click();
+      await page.waitForSelector('[data-lab-comparison] [data-lab-graph-anim="off"]');
+      await page.locator('[data-lab-compare-run="1000"]').click();
+      assert(await page.locator('[data-lab-comparison] [data-lab-motion]').count() === 0, 'オフでは変化を表示しない');
+      await cmpIdle();
+      assert(await counts() === animated, '少しずつ行っても、まとめて行った場合と同じ結果');
+      await page.locator('[data-lab-comparison] [data-lab-graph-anim]').click();
+      await page.waitForSelector('[data-lab-comparison] [data-lab-graph-anim="on"]');
+      // 1回目からの変化
+      await page.locator('[data-lab-comparison] [data-lab-replay]').click();
+      await page.waitForSelector('[data-lab-comparison] [data-lab-motion="replay"]');
+      const frames = [];
+      for (let i = 0; i < 4; i += 1) {
+        await page.waitForTimeout(300);
+        frames.push(Number(await page.locator('[data-lab-comparison] [data-lab-motion-trials]').getAttribute('data-lab-motion-trials')));
+        const t = await sideTrials();
+        assert(t[0] === t[1] && t[0] === frames[frames.length - 1], `カードもその時点の回数：${t} / ${frames}`);
+      }
+      assert(frames.every((f, i) => i === 0 || f >= frames[i - 1]) && frames[frames.length - 1] > frames[0] && frames[0] < 1000, `再生のコマ：${frames}`);
+      await page.locator('[data-lab-comparison] [data-lab-motion-stop]').click();
+      await page.waitForSelector('[data-lab-comparison] [data-lab-motion]', { state: 'detached' });
+      await cmpIdle();
+      assert(await counts() === animated, '再生しても実験結果は変わらない');
+      assert((await sideTrials()).join(',') === '1000,1000', '止めると今の結果に戻る');
+      // 途中で「結果まで進める」
+      await page.locator('[data-lab-compare-run="1000"]').click();
+      await page.waitForSelector('[data-lab-comparison] [data-lab-motion="batch"]');
+      await page.locator('[data-lab-comparison] [data-lab-motion-stop]').click();
+      await cmpIdle();
+      assert((await sideTrials()).join(',') === '2000,2000', '結果まで進めると両方2,000回');
+      await assertNoHorizontalOverflow(page, '比較画面（グラフの変化）');
+      await page.screenshot({ path: path.join(shotDir, 'lab-comparison-motion-1366x768.png') });
+    });
+    await page.context().close();
+  }
+
   return {
     scenarioTitle, scenarioRun, scenarioCoin, scenarioDeveloper, scenarioResponsive,
     scenarioBall, scenarioLottery, scenarioJanken, scenarioRoulette, scenarioComparison, scenarioDeveloper7B, scenarioResponsive7B,
     scenarioMoreParts, scenarioGraphMotion,
     scenarioThemeList, scenarioThemeFlow, scenarioThemeSpecial, scenarioThemeResponsive,
+    scenarioV083,
   };
 }

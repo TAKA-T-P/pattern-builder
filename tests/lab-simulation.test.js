@@ -19,9 +19,10 @@ test('登録：全6種類の実験が実装済み（COMING SOON はない）', (
   assert.ok(LAB_EXPERIMENTS.every((e) => !('implemented' in e)));
 });
 
-test('確率実験室は中学2年生以上だけ', () => {
+test('確率実験室は小学6年生以上・中学2年生以上の両方で選べる', () => {
   assert.ok(isLabAvailable('junior2'));
-  for (const g of ['elementary6', 'junior1', undefined, null]) assert.ok(!isLabAvailable(g), String(g));
+  assert.ok(isLabAvailable('elementary6'));
+  for (const g of ['junior1', undefined, null]) assert.ok(!isLabAvailable(g), String(g));
 });
 
 test('1回・10回・100回・1000回を続けると、累計は1・11・111・1111回', () => {

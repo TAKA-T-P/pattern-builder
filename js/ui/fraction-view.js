@@ -55,6 +55,28 @@ export function renderMathText(text, o = {}) {
   return out;
 }
 
+/** 縦型の分数にしない要素（選択肢の option などは子要素を持てない。SVG のグラフ・すでに分数の要素も対象外） */
+const MATH_SKIP = 'option, select, textarea, input, script, style, svg, .frac, .frac-int, .frac-expr, [data-no-math]';
+
+/**
+ * 要素の中の文章の「1/2」のような分数を、縦型の分数に置き換える（確率実験室の説明文・コメント・発見・クイズなど。Ver. 0.8.3）。
+ * 文字列を組み立てる処理はそのままにして、描画した後の文字のノードだけを置き換える。何度呼んでも同じ結果になる。
+ */
+export function mathifyText(root) {
+  if (!root || typeof document === 'undefined') return root;
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+    acceptNode: (node) => (/\d\/\d/.test(node.nodeValue) && !node.parentElement?.closest(MATH_SKIP)
+      ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT),
+  });
+  const nodes = [];
+  while (walker.nextNode()) nodes.push(walker.currentNode);
+  for (const node of nodes) {
+    const parts = renderMathText(node.nodeValue);
+    if (Array.isArray(parts)) node.replaceWith(...parts);
+  }
+  return root;
+}
+
 /** 生徒の入力（分数・整数）を表示する */
 export function renderProbabilityInput(input, o = {}) {
   if (input.mode === 'integer') return h('span', { class: `frac-int frac--${o.size ?? 'md'}` }, input.integer === '' ? '?' : input.integer);

@@ -15,15 +15,18 @@ import { LAB_LIMITS, LAB_TIMING } from '../lab/lab-config.js';
 import { createComparison } from '../lab/comparison-session.js';
 import { targetIdOf } from '../lab/lab-theory.js';
 import {
-  formatPoints, formatRatio, lineSeries, trialComment,
+  formatPoints, formatRatio, lineSeries, targetStats, trialComment,
 } from '../lab/lab-stats.js';
+import {
+  batchPlan, graphDuration, graphPrefs, replayFrameMs, replayFrames, sessionAt,
+} from '../lab/lab-replay.js';
 import { nextVisualState, renderVisual } from '../lab/visuals/index.js';
 import {
   SERIES_COLORS, renderBarChart, renderLineChart, renderSeriesLegend,
 } from './lab-charts.js';
 import { configSummary, notify, planConfigChange, renderConfigFields } from './lab-config-fields.js';
 import { openTheoryView } from './lab-theory-view.js';
-import { renderFraction } from './fraction-view.js';
+import { renderFraction, mathifyText } from './fraction-view.js';
 import { renderSoundToggle } from './sound-toggle.js';
 
 const num = (n) => n.toLocaleString('ja-JP');
@@ -109,6 +112,16 @@ export class LabComparisonScreen {
     return this.cmp.labels;
   }
 
+  /** グラフ・集計に使う実験A・B（1回目からの変化の再生中は、その時点の結果。Ver. 0.8.3） */
+  viewSides() {
+    const frames = this.ui.frames;
+    return frames ? this.cmp.sides.map((s, i) => sessionAt(s, frames[i])) : this.cmp.sides;
+  }
+
+  statsNow() {
+    return this.viewSides().map((v) => targetStats(v, this.cmp.targetId));
+  }
+
   sideName(i) {
     return `実験${KEYS[i]}（${this.labels[i]}）`;
   }
@@ -119,6 +132,7 @@ export class LabComparisonScreen {
     this.renderSides();
     this.renderResults();
     this.renderTheory();
+    mathifyText(this.root);
     this.zoomRender?.();
     this.theme?.onUpdate?.();
   }
@@ -184,11 +198,13 @@ export class LabComparisonScreen {
     const el = this.sidesEl;
     clearElement(el);
     const cmp = this.cmp;
-    const stats = cmp.stats();
+    const stats = this.statsNow();
+    const views = this.viewSides();
     const show = cmp.showTheory;
     const playing = this.ui.phase === 'play' || this.ui.phase === 'batch';
     const cards = cmp.sides.map((side, i) => {
       const st = stats[i];
+      const view = views[i];
       const last = side.lastOutcome;
       return h('div', { class: `lab-cmp__side lab-cmp__side--${KEYS[i].toLowerCase()}`, dataset: { labSide: KEYS[i] } },
         h('h3', { class: 'lab-cmp__side-title' }, h('span', { class: 'lab-series-dot', style: { background: SERIES_COLORS[i] }, 'aria-hidden': 'true' }), this.sideName(i)),
@@ -198,7 +214,7 @@ export class LabComparisonScreen {
         }),
         h('p', { class: 'lab-cmp__last', dataset: { labSideLast: last?.key ?? '' } }, playing ? '実験中…' : last ? `最後の結果：${this.exp.outcomeLabel(last.values, side.config)}` : 'まだ実験していません'),
         h('dl', { class: 'lab-target-card__list lab-cmp__stats' },
-          h('dt', {}, '実験回数'), h('dd', { dataset: { labSideTrials: String(side.totalTrials) } }, `${num(side.totalTrials)}回`),
+          h('dt', {}, '実験回数'), h('dd', { dataset: { labSideTrials: String(view.totalTrials) } }, `${num(view.totalTrials)}回`),
           h('dt', {}, '条件に合った回数'), h('dd', { dataset: { labSideHits: String(st.hits) } }, `${num(st.hits)}回`),
           h('dt', {}, '相対度数'), h('dd', { dataset: { labSideRelative: '' } }, formatRatio(st.relative, this.ui.format)),
           show ? [h('dt', {}, '理論上の確率'), h('dd', { dataset: { labSideTheory: `${st.theory.probability.numerator}/${st.theory.probability.denominator}` } }, frac(st.theory.probability), `（${st.theory.probability.count}/${side.outcomes.length}通り）`)] : null,
@@ -239,7 +255,7 @@ export class LabComparisonScreen {
   // ---------------------------------------------------------------- グラフ
   barChart() {
     const cmp = this.cmp;
-    const stats = cmp.stats();
+    const stats = this.statsNow();
     const show = cmp.showTheory;
     const items = stats.map((st, i) => ({
       id: KEYS[i],
@@ -265,9 +281,9 @@ export class LabComparisonScreen {
   lineChart(width) {
     const cmp = this.cmp;
     const show = cmp.showTheory;
-    const stats = cmp.stats();
+    const stats = this.statsNow();
     return renderLineChart({
-      series: cmp.sides.map((side, i) => ({
+      series: this.viewSides().map((side, i) => ({
         points: lineSeries(side, cmp.targetId), color: SERIES_COLORS[i], label: KEYS[i], key: `side-${KEYS[i]}`,
       })),
       theories: show ? stats.map((st, i) => ({ value: st.theory.probability.value, color: SERIES_COLORS[i], key: `theory-${KEYS[i]}` })) : [],
@@ -290,7 +306,7 @@ export class LabComparisonScreen {
   renderResults() {
     const el = this.resultsEl;
     clearElement(el);
-    const target = this.cmp.stats()[0].target;
+    const target = this.statsNow()[0].target;
     el.dataset.tab = this.ui.tab;
     el.append(
       h('h2', { class: 'lab-panel__title' }, '比較のグラフ'),
@@ -300,7 +316,9 @@ export class LabComparisonScreen {
         }, text))),
         h('button', {
           type: 'button', class: 'btn btn--small btn--secondary lab-toolbar__zoom', dataset: { labCompareZoom: '' }, onClick: () => this.openZoom(),
-        }, '⛶ グラフを拡大')),
+        }, '⛶ グラフを拡大'),
+        this.graphMotionControls()),
+      ...[this.motionStatus()].filter(Boolean),
       h('div', { class: 'lab-tabs', role: 'tablist', 'aria-label': 'グラフ' }, [['bar', '棒グラフ'], ['line', '折れ線グラフ']].map(([id, label]) => h('button', {
         type: 'button', role: 'tab', class: `lab-tabs__tab${this.ui.tab === id ? ' is-active' : ''}`, 'aria-selected': String(this.ui.tab === id), dataset: { labTab: id, sfx: 'select' }, onClick: () => { this.ui.tab = id; this.refresh(); },
       }, label))),
@@ -321,7 +339,7 @@ export class LabComparisonScreen {
     clearElement(el);
     const cmp = this.cmp;
     const show = cmp.showTheory;
-    const stats = cmp.stats();
+    const stats = this.statsNow();
     el.append(h('div', { class: 'lab-theory-panel__head' },
       h('h2', { class: 'lab-panel__title' }, '理論・発見'),
       h('button', {
@@ -334,7 +352,7 @@ export class LabComparisonScreen {
       ...cmp.sides.map((side, i) => h('button', {
         type: 'button', class: 'btn btn--small btn--secondary', dataset: { labCompareWhy: KEYS[i] }, onClick: () => this.openTheory(i),
       }, `${caseOf(this.labels[i])}の${side.experiment.theoryFigure(side.config, side.observation.distributionId).kind === 'table' ? '表' : '図'}`))));
-    const comments = [trialComment(cmp.totalTrials), '同じ回数ずつ実験して、2つの相対度数を比べよう。'];
+    const comments = [trialComment(this.viewSides()[0].totalTrials), '同じ回数ずつ実験して、2つの相対度数を比べよう。'];
     const pred = cmp.predictions.higher;
     if (pred !== null && cmp.totalTrials > 0) {
       const label = pred === 'same' ? 'どちらも同じくらい' : `${caseOf(this.labels[pred === 'A' ? 0 : 1])}の方が高い`;
@@ -407,6 +425,10 @@ export class LabComparisonScreen {
   run(n) {
     const cmp = this.cmp;
     if (this.busy) return;
+    if (graphPrefs.animate && n > 1) {
+      this.runWithGraphMotion(n);
+      return;
+    }
     const generations = cmp.sides.map((s) => s.generation);
     const { added } = cmp.run(n);
     if (!added) return;
@@ -441,6 +463,188 @@ export class LabComparisonScreen {
     this.timers.add(timer);
   }
 
+  // ---------------------------------------------------------------- グラフの変化（Ver. 0.8.3：自由実験と同じしくみを比較実験でも使う）
+  /** 「グラフの変化を見る」の切り替え（自由実験と共通の設定）と「1回目からの変化を見る」 */
+  graphMotionControls() {
+    const on = graphPrefs.animate;
+    return h('div', { class: 'lab-motion' },
+      h('button', {
+        type: 'button',
+        class: `btn btn--small lab-motion__toggle ${on ? 'btn--primary' : 'btn--secondary'}`,
+        'aria-pressed': String(on),
+        title: 'オンにすると、両方10回・100回・1,000回の実験で、2つのグラフが変化していく様子を見られます',
+        dataset: { labGraphAnim: on ? 'on' : 'off', sfx: 'select' },
+        onClick: () => { graphPrefs.animate = !graphPrefs.animate; this.refresh(); },
+      }, `🎞 グラフの変化を見る：${on ? 'オン' : 'オフ'}`),
+      h('button', {
+        type: 'button',
+        class: 'btn btn--small btn--secondary lab-motion__replay',
+        disabled: this.busy || this.cmp.totalTrials < 2,
+        title: this.cmp.totalTrials < 2 ? '2回以上実験すると見られます' : '',
+        dataset: { labReplay: '', sfx: 'none' },
+        onClick: () => this.replay(),
+      }, '▶ 1回目からの変化を見る'));
+  }
+
+  motionStatus() {
+    const a = this.ui.anim;
+    if (!a) return null;
+    const replay = a.kind === 'replay';
+    const shown = replay ? this.ui.frames?.[0]?.trials ?? 0 : a.done;
+    const text = replay
+      ? `▶ 1回目からの変化：${num(shown)}回目までの結果（各実験 全${num(a.total)}回）`
+      : `🎞 グラフの変化を表示中：両方 ${num(a.done)}回／${num(a.total)}回`;
+    return h('div', { class: `lab-motion-status${replay ? ' is-replay' : ''}`, dataset: { labMotion: a.kind, labMotionTrials: String(shown) } },
+      h('span', { class: 'lab-motion-status__text' }, text),
+      h('button', {
+        type: 'button', class: 'btn btn--small btn--secondary', dataset: { labMotionStop: '', sfx: 'none' }, onClick: () => this.stopMotion(),
+      }, replay ? '■ 再生を止める' : '⏭ 結果まで進める'));
+  }
+
+  /** 変化の表示中に描き直す部分（実験の図は描き直さず、カードの数・グラフ・理論の欄を更新する） */
+  renderMotionFrame() {
+    this.updateSideNumbers();
+    this.renderResults();
+    this.renderTheory();
+    mathifyText(this.root);
+    this.zoomRender?.();
+    this.theme?.onUpdate?.();
+  }
+
+  /** カードの実験回数・条件に合った回数・相対度数だけを書き換える（実験の図の演出を途切れさせない） */
+  updateSideNumbers() {
+    const stats = this.statsNow();
+    const views = this.viewSides();
+    KEYS.forEach((k, i) => {
+      const card = this.sidesEl.querySelector(`[data-lab-side="${k}"]`);
+      if (!card) return;
+      const set = (sel, key, value, text) => {
+        const dd = card.querySelector(sel);
+        if (!dd) return;
+        if (key) dd.dataset[key] = value;
+        dd.textContent = text;
+      };
+      set('[data-lab-side-trials]', 'labSideTrials', String(views[i].totalTrials), `${num(views[i].totalTrials)}回`);
+      set('[data-lab-side-hits]', 'labSideHits', String(stats[i].hits), `${num(stats[i].hits)}回`);
+      set('[data-lab-side-relative]', null, '', formatRatio(stats[i].relative, this.ui.format));
+    });
+  }
+
+  /** 両方に同じ回数を加える（変化の表示中は処理中の状態なので、いったん待機に戻して行う） */
+  runChunk(chunk) {
+    const cmp = this.cmp;
+    cmp.setStatus('idle');
+    const { added } = cmp.run(chunk);
+    cmp.setStatus('animating');
+    if (this.ui.anim) this.ui.anim.done += added;
+    return added;
+  }
+
+  scheduleMotion(fn, ms) {
+    const timer = setTimeout(() => {
+      this.timers.delete(timer);
+      this.animTimer = null;
+      fn();
+    }, ms);
+    this.animTimer = timer;
+    this.timers.add(timer);
+  }
+
+  /** 両方の一括実験を少しずつ実際に行い、そのたびにグラフを描き直す（まとめて行う場合と同じ乱数の列。結果は調整しない） */
+  runWithGraphMotion(n) {
+    const cmp = this.cmp;
+    const count = Math.min(Math.max(0, Math.floor(n)), cmp.remaining);
+    if (this.busy || count === 0) return;
+    const plan = batchPlan(count, LAB_TIMING.graphFrames);
+    const frameMs = Math.max(16, Math.round(graphDuration(count) / plan.length));
+    const generations = cmp.sides.map((s) => s.generation);
+    const alive = () => !cmp.disposed && cmp.sides.every((s, i) => s.generation === generations[i]);
+    cmp.setStatus('animating');
+    this.ui.anim = { kind: 'batch', total: count, done: 0, plan, index: 0 };
+    this.ui.phase = 'batch';
+    sfx('labBatch');
+    const step = () => {
+      const a = this.ui.anim;
+      if (!alive() || !a || a.kind !== 'batch') return;
+      const added = this.runChunk(a.plan[a.index]);
+      a.index += 1;
+      if (a.index >= a.plan.length || added === 0) {
+        this.finishMotion('labBatchDone');
+        return;
+      }
+      this.renderMotionFrame();
+      this.scheduleMotion(step, frameMs);
+    };
+    this.refresh();
+    this.scheduleMotion(step, frameMs);
+  }
+
+  /** 1回目からの変化を見る：両方の記録した履歴を、同じ実験回数の時点で並べて再生する（実験結果は変えない） */
+  replay() {
+    const cmp = this.cmp;
+    if (this.busy || cmp.totalTrials < 2) return;
+    // 左右の実験回数は常に同じで、履歴の時点も同じ。念のため、両方にある時点だけを使う
+    const all = cmp.sides.map((s) => replayFrames(s, LAB_TIMING.replayFrames));
+    const common = all[0].filter((f) => all[1].some((g) => g.trials === f.trials));
+    const frames = common.map((f) => [f, all[1].find((g) => g.trials === f.trials)]);
+    if (frames.length < 2) return;
+    const frameMs = replayFrameMs(frames.length, LAB_TIMING.replayMs, LAB_TIMING.replayFrameMs);
+    const generations = cmp.sides.map((s) => s.generation);
+    cmp.setStatus('animating');
+    this.ui.anim = { kind: 'replay', total: cmp.totalTrials, index: 0, frames };
+    this.ui.frames = frames[0];
+    sfx('labBatch');
+    this.refresh();
+    const step = () => {
+      const a = this.ui.anim;
+      if (cmp.disposed || cmp.sides.some((s, i) => s.generation !== generations[i]) || !a || a.kind !== 'replay') return;
+      a.index += 1;
+      if (a.index >= a.frames.length) {
+        this.finishMotion('labBatchDone');
+        return;
+      }
+      this.ui.frames = a.frames[a.index];
+      this.renderMotionFrame();
+      this.scheduleMotion(step, frameMs);
+    };
+    this.scheduleMotion(step, frameMs);
+  }
+
+  /** 「結果まで進める」（残りをまとめて行う）・「再生を止める」（いまの結果に戻る） */
+  stopMotion() {
+    const a = this.ui.anim;
+    if (!a) return;
+    if (this.animTimer) {
+      clearTimeout(this.animTimer);
+      this.timers.delete(this.animTimer);
+      this.animTimer = null;
+    }
+    if (a.kind === 'batch') {
+      const rest = a.plan.slice(a.index).reduce((x, y) => x + y, 0);
+      a.index = a.plan.length;
+      if (rest > 0) this.runChunk(rest);
+      this.finishMotion('labBatchDone');
+    } else {
+      sfx('cancel');
+      this.finishMotion(null);
+    }
+  }
+
+  finishMotion(endSound) {
+    const cmp = this.cmp;
+    if (cmp.disposed) return;
+    const batch = this.ui.anim?.kind === 'batch';
+    this.ui.anim = null;
+    this.ui.frames = null;
+    if (batch) {
+      this.ui.phase = 'static';
+      this.ui.visual = cmp.sides.map((s, i) => nextVisualState(this.ui.visual[i], s, false));
+    }
+    cmp.setStatus('idle');
+    if (endSound) sfx(endSound);
+    this.refresh();
+  }
+
   async back() {
     if (this.theme?.onBackRequest) {
       this.theme.onBackRequest();
@@ -461,12 +665,13 @@ export class LabComparisonScreen {
     this.zoomRender = () => {
       if (!body.isConnected) return;
       const cmp = this.cmp;
-      const stats = cmp.stats();
+      const stats = this.statsNow();
+      const trials = this.viewSides()[0].totalTrials;
       const line = this.ui.zoomChart === 'line';
       body.replaceChildren(
         h('div', { class: 'lab-zoom__info' },
           h('span', { class: 'lab-zoom__name' }, `${this.exp.icon} ${this.type.title}`),
-          h('span', { class: 'lab-zoom__trials', dataset: { labZoomTrials: String(cmp.totalTrials) } }, `各実験 ${num(cmp.totalTrials)}回`),
+          h('span', { class: 'lab-zoom__trials', dataset: { labZoomTrials: String(trials) } }, `各実験 ${num(trials)}回`),
           h('span', { class: 'lab-zoom__last' }, `「${stats[0].target.label}」　${this.labels[0]} ${formatRatio(stats[0].relative)}　／　${this.labels[1]} ${formatRatio(stats[1].relative)}`)),
         h('div', { class: 'lab-zoom__controls' },
           h('div', { class: 'lab-seg lab-seg--small', role: 'group', 'aria-label': 'グラフの種類' }, [['bar', '棒グラフ'], ['line', '折れ線グラフ']].map(([v, label]) => h('button', {
@@ -474,7 +679,9 @@ export class LabComparisonScreen {
           }, label))),
           h('button', {
             type: 'button', class: `btn btn--small lab-theory-toggle ${cmp.showTheory ? 'btn--primary' : 'btn--secondary'}`, 'aria-pressed': String(cmp.showTheory), dataset: { labZoomTheory: '' }, onClick: () => { cmp.showTheory = !cmp.showTheory; this.refresh(); },
-          }, cmp.showTheory ? '理論値を表示中' : '理論値を表示')),
+          }, cmp.showTheory ? '理論値を表示中' : '理論値を表示'),
+          this.graphMotionControls()),
+        this.motionStatus(),
         this.legend(line),
         h('div', { class: 'lab-zoom__chart' }, line ? this.lineChart(760) : this.barChart()),
         this.renderRunButtons('lab-run--zoom'),

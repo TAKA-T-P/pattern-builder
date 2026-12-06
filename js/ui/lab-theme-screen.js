@@ -15,7 +15,7 @@ import { THEME_CHAPTERS, recommendedText, themeCode } from '../lab/themes/theme-
 import { LabPlayScreen, graphMotionPreference, setGraphMotionPreference } from './lab-play-screen.js';
 import { LabComparisonScreen } from './lab-comparison-screen.js';
 import { openTheoryView } from './lab-theory-view.js';
-import { renderFraction } from './fraction-view.js';
+import { renderFraction, mathifyText } from './fraction-view.js';
 import { renderSoundToggle } from './sound-toggle.js';
 
 const num = (n) => n.toLocaleString('ja-JP');
@@ -141,6 +141,7 @@ export class LabThemeScreen {
           h('button', {
             type: 'button', class: 'btn btn--secondary', dataset: { themeStart: 'skip', sfx: 'confirm' }, onClick: () => this.start(false),
           }, '予想せずに実験する'))));
+    mathifyText(this.introEl);
   }
 
   start(withPrediction) {
@@ -236,6 +237,7 @@ export class LabThemeScreen {
         ts.steps.length > 1 ? `まだ実験していない条件があるよ：${missing.map((s) => s.def.label).join('・')}` : 'まずは1回以上実験しよう。')
         : trials < 100 ? h('span', { class: 'lab-theme-bar__hint' }, 'まだ実験回数が少ないよ。もう少し実験してから比べてみよう（このまま進むこともできます）。') : null));
     slot.replaceChildren(...children.filter(Boolean));
+    mathifyText(slot);
   }
 
   streakBox(st) {
@@ -316,6 +318,7 @@ export class LabThemeScreen {
           h('button', {
             type: 'button', class: 'btn btn--primary', dataset: { themeComplete: '', sfx: 'none' }, onClick: () => this.complete(),
           }, 'まとめへ進む ›'))));
+    mathifyText(this.discEl);
   }
 
   quizBlock(q, i) {
@@ -406,12 +409,13 @@ export class LabThemeScreen {
             type: 'button', class: 'btn btn--secondary', dataset: { themeRestart: '', sfx: 'confirm' }, onClick: () => this.o.onRestart(),
           }, '↺ もう一度実験する'),
           ...freeButtons,
-          ...this.theme.relatedLessonIds.map((id) => h('button', {
+          ...this.theme.relatedLessonIds.filter((id) => this.o.lessonAvailable?.(id) ?? true).map((id) => h('button', {
             type: 'button', class: 'btn btn--secondary', dataset: { themeLesson: id, sfx: 'confirm' }, onClick: () => this.o.onLesson(id),
           }, `📘 関連するレッスンで学ぶ（${this.o.lessonTitle?.(id) ?? id}）`)),
           h('button', {
             type: 'button', class: 'btn btn--ghost', dataset: { themeToList: '', sfx: 'cancel' }, onClick: () => this.o.onExit(),
           }, 'テーマ一覧へ'))));
+    mathifyText(this.doneEl);
   }
 
   dispose() {

@@ -268,24 +268,24 @@ async function scenarioTitleSetupHelp(browser) {
     await page.locator('[data-course="elementary6"]').click();
     assert(await bodyBg() === elementaryBg && elementaryBg !== 'rgb(224, 242, 254)', `小6以上で元の背景に戻る ${await bodyBg()}`);
     assert((await page.locator('.title__footer').textContent()).includes('©2026 T.TAKEMOTO / KEC Glows'), 'クレジット');
-    assert((await page.locator('.title__footer').textContent()).includes('Ver. 0.8.2'), 'バージョン');
+    assert((await page.locator('.title__footer').textContent()).includes('Ver. 0.8.3'), 'バージョン');
   });
-  await check('あそびかた：25ページのスライド（前へ・次へ・閉じる・ページ番号）', async () => {
+  await check('あそびかた：35ページのスライド（確率実験室の10ページを含む）（前へ・次へ・閉じる・ページ番号）', async () => {
     await page.locator('[data-action="help"]').click();
     await page.waitForSelector('.modal--help');
-    assert((await page.locator('.help__page-number').textContent()).trim() === '1 / 25', '1ページ目');
+    assert((await page.locator('.help__page-number').textContent()).trim() === '1 / 35', '1ページ目');
     assert(await page.locator('[data-action="prev"]').isDisabled(), '1ページ目で前へは無効');
     await page.locator('[data-action="next"]').click();
     assert((await page.locator('.modal--help').textContent()).includes('学習内容'), '2ページ目：学習コース・学習内容・カテゴリ');
-    for (let i = 0; i < 23; i += 1) {
+    for (let i = 0; i < 33; i += 1) {
       await page.locator('[data-action="next"]').click();
       if (i === 7) assert((await page.locator('.modal--help').textContent()).includes('赤①'), '10ページ目：同じ色の玉を区別するページ');
     }
-    assert((await page.locator('.help__page-number').textContent()).trim() === '25 / 25', '25ページ目');
+    assert((await page.locator('.help__page-number').textContent()).trim() === '35 / 35', '35ページ目');
     assert(await page.locator('[data-action="next"]').isDisabled(), '最後のページで次へは無効');
     await page.locator('[data-action="prev"]').click();
-    assert((await page.locator('.help__page-number').textContent()).trim() === '24 / 25', '前へ');
-    assert((await page.locator('.modal--help').textContent()).includes('学習記録'), '24ページ目：学習記録の見方');
+    assert((await page.locator('.help__page-number').textContent()).trim() === '34 / 35', '前へ');
+    assert((await page.locator('.modal--help').textContent()).includes('学習記録'), '34ページ目：学習記録の見方');
     await page.screenshot({ path: path.join(shotDir, 'help-1024x768.png') });
     await page.locator('[data-action="close-help"]').click();
     assert(await page.locator('.modal').count() === 0, '閉じる');
@@ -1503,6 +1503,8 @@ try {
     await lab.scenarioThemeFlow(browser);
     await lab.scenarioThemeSpecial(browser);
     if (!process.env.PB_QUICK) await lab.scenarioThemeResponsive(browser);
+    console.log('■ Ver. 0.8.3（確率実験室：小学6年生以上・縦型の分数・比較実験のグラフの変化）');
+    await lab.scenarioV083(browser);
   }
   if (only) throw new Error(`PB_ONLY=${only} のため、ほかの確認は省略しました`);
   console.log('■ タイトル・設定・あそびかた');

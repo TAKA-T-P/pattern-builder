@@ -8,6 +8,12 @@
  */
 
 /** 一括実験をアニメーションで見せるときの全体の長さ（ミリ秒） */
+/**
+ * グラフの変化をアニメーションで見せるか（Ver. 0.8.1 追加。Ver. 0.8.3 で比較実験と共有するためにここへ移した）。
+ * 確率実験室の中では実験を変えても引き継ぐ（保存はしない。初期はオン）
+ */
+export const graphPrefs = { animate: true };
+
 export function graphDuration(count) {
   if (count <= 10) return 1000;
   if (count <= 100) return 2000;
