@@ -92,6 +92,15 @@ import { getTheme, nextTheme, THEME_CHAPTERS } from './lab/themes/theme-data.js'
 import { createThemeSession } from './lab/themes/theme-session.js';
 import { validateThemes } from './lab/themes/theme-validator.js';
 import { createRng, randomSeed } from './utils/random.js';
+import { DEFAULT_PRACTICE_SETTINGS, isAdvancedAvailable } from './advanced/advanced-config.js';
+import { generatePracticeSet } from './advanced/generators/pc-generator.js';
+import { createPracticeSession, summarizeSession } from './advanced/advanced-session.js';
+import { findPcLesson, lessonsForGrade as pcLessonsForGrade } from './advanced/lessons/pc-lesson-registry.js';
+import {
+  renderAdvancedMenu, renderPcLessonSelect, renderPcMenu, renderPcResult, renderPcSetup,
+} from './ui/advanced/pc-screens.js';
+import { PcPracticeScreen } from './ui/advanced/pc-practice-screen.js';
+import { PcLessonScreen, renderPcLessonComplete } from './ui/advanced/pc-lesson-screen.js';
 
 const app = {
   bank: null,
@@ -291,6 +300,8 @@ function showTitle() {
       onQuest: app.quest ? () => app.quest.showWorlds() : null,
       // 確率実験室（Ver. 0.8.3 から小学6年生以上・中学2年生以上の両方。LAB_GRADES）
       onLab: isLabAvailable(app.settings.grade) ? showLabSelect : null,
+      // 発展学習（Ver. 0.9.0。小学6年生以上・中学2年生以上の両方）
+      onAdvanced: isAdvancedAvailable(app.settings.grade) ? showAdvancedMenu : null,
       // 一度でも見たエンディングがあれば👑を出す（押すと見返すエンディングを選ぶ）
       onEnding: seenEndings(app.store.data).length ? openEndings : null,
       // 学習コースを変えたら、そのコースの学習内容の初期値・出題できるカテゴリすべてに戻す
@@ -334,6 +345,158 @@ function openEndings() {
     return;
   }
   openEndingPicker(app.screens, { endings, onPlay: (id) => startEnding(id, showTitle) });
+}
+
+// ------------------------------------------------------------------ 発展学習（第8-A段階 Ver. 0.9.0）
+/**
+ * 発展学習メニュー → 計算で求めよう！（チュートリアル・問題演習）。結果・受講状況は保存しない
+ * （学習記録・学習履歴・称号・レッスンのクリア状況・保存データ形式は変えない。app.pc はメモリ上だけ）。
+ */
+function pcState() {
+  if (!app.pc) app.pc = { settings: { ...DEFAULT_PRACTICE_SETTINGS }, session: null, screen: null, lesson: null };
+  return app.pc;
+}
+
+function leavePcScreen() {
+  const st = pcState();
+  st.screen?.destroy?.();
+  st.screen = null;
+  st.lesson?.destroy?.();
+  st.lesson = null;
+}
+
+function advHelp() { openHelp(app.screens, { startAt: 'advanced' }); }
+
+function showAdvancedMenu() {
+  leavePcScreen();
+  applyCourseTheme();
+  app.screens.show('advanced-menu', (el) => renderAdvancedMenu(el, { onBack: showTitle, onPc: showPcMenu, onHelp: advHelp }));
+}
+
+function showPcMenu() {
+  leavePcScreen();
+  applyCourseTheme();
+  app.screens.show('pc-menu', (el) => renderPcMenu(el, {
+    onBack: showAdvancedMenu, onTutorial: showPcLessons, onPractice: () => showPcSetup(), onHelp: advHelp,
+  }));
+}
+
+function showPcLessons() {
+  leavePcScreen();
+  applyCourseTheme();
+  app.screens.show('pc-lessons', (el) => renderPcLessonSelect(el, {
+    lessons: pcLessonsForGrade(app.settings.grade), onSelect: (id) => startPcLesson(id), onBack: showPcMenu, onHelp: advHelp,
+  }));
+}
+
+/** チュートリアルを始める。o.startPage でページを指定できる（開発者確認のプレビュー） */
+function startPcLesson(id, o = {}) {
+  const lesson = findPcLesson(id);
+  if (!lesson) return null;
+  leavePcScreen();
+  const exit = o.onExit ?? showPcLessons;
+  app.screens.show('pc-lesson', (el) => {
+    const screen = new PcLessonScreen(el, {
+      lesson,
+      screens: app.screens,
+      startPage: o.startPage,
+      onExit: exit,
+      onHelp: advHelp,
+      onComplete: () => showPcLessonComplete(lesson, exit),
+    });
+    pcState().lesson = screen;
+    return () => { screen.destroy(); if (pcState().lesson === screen) pcState().lesson = null; };
+  });
+  return pcState().lesson;
+}
+
+function showPcLessonComplete(lesson, onList = showPcLessons) {
+  leavePcScreen();
+  sfx('lessonComplete');
+  const list = pcLessonsForGrade(app.settings.grade);
+  const next = list[list.findIndex((l) => l.id === lesson.id) + 1] ?? null;
+  app.screens.show('pc-lesson-complete', (el) => renderPcLessonComplete(el, {
+    lesson,
+    onNext: next ? () => startPcLesson(next.id) : null,
+    onAgain: () => startPcLesson(lesson.id),
+    onList,
+    onPractice: () => showPcSetup({ ...pcState().settings, categories: [lesson.practiceCategory] }),
+  }));
+}
+
+function showPcSetup(draft = null) {
+  leavePcScreen();
+  applyCourseTheme();
+  const st = pcState();
+  app.screens.show('pc-setup', (el) => renderPcSetup(el, {
+    settings: draft ?? st.settings,
+    grade: app.settings.grade,
+    onBack: showPcMenu,
+    onHelp: advHelp,
+    onStart: (s) => startPcPractice(s),
+  }));
+}
+
+/**
+ * 問題演習を始める。
+ * @param {object} settings { questionCount, mode, difficulty, categories }
+ * @param {object} [o] { seed, questions（解き直し・開発者確認：作り直さずにこの問題を使う）, retryOf, developer, onExit }
+ */
+async function startPcPractice(settings, o = {}) {
+  const st = pcState();
+  if (!o.developer && !o.retryOf) st.settings = { ...settings };
+  let questions = o.questions;
+  if (!questions) {
+    const res = generatePracticeSet({ ...settings, grade: app.settings.grade, seed: o.seed ?? randomSeed() });
+    if (res.shortage) {
+      if (!res.questions.length) {
+        await app.screens.confirm({ title: '問題を作れませんでした', message: res.message, okLabel: 'OK', cancelLabel: 'とじる' });
+        return null;
+      }
+      const ok = await app.screens.confirm({ title: '問題が足りません', message: `${res.message}`, okLabel: `${res.questions.length}問で始める`, cancelLabel: '設定にもどる' });
+      if (!ok) return null;
+    }
+    questions = res.questions;
+  }
+  leavePcScreen();
+  const session = createPracticeSession({
+    questions, settings, grade: app.settings.grade, retryOf: o.retryOf ?? null,
+  });
+  st.session = session;
+  sfx('start');
+  const exit = o.onExit ?? (() => showPcSetup());
+  app.screens.show('pc-practice', (el) => {
+    const screen = new PcPracticeScreen(el, {
+      session,
+      screens: app.screens,
+      developer: Boolean(o.developer),
+      onHelp: advHelp,
+      onQuit: async () => {
+        const ok = await app.screens.confirm({
+          title: '演習を終了しますか？', message: '発展学習の結果は保存されません。', okLabel: '終了する', cancelLabel: 'つづける', okSfx: 'cancel',
+        });
+        if (ok) exit();
+      },
+      onFinish: () => showPcResult(session, settings, exit),
+    });
+    st.screen = screen;
+    return () => { screen.destroy(); if (st.screen === screen) st.screen = null; };
+  });
+  return session;
+}
+
+function showPcResult(session, settings, exit) {
+  leavePcScreen();
+  const summary = summarizeSession(session);
+  sfx('trainingComplete');
+  app.screens.show('pc-result', (el) => renderPcResult(el, {
+    session,
+    summary,
+    onRetry: (questions) => startPcPractice(settings, { questions, retryOf: session.id, onExit: exit }),
+    onAgain: () => startPcPractice(settings, { onExit: exit }),
+    onSetup: () => showPcSetup(),
+    onMenu: showAdvancedMenu,
+  }));
 }
 
 // ------------------------------------------------------------------ 確率実験室（Ver. 0.8.0・全6実験と比較実験は Ver. 0.8.1・テーマ実験は Ver. 0.8.2）
@@ -506,6 +669,9 @@ async function openDeveloper() {
       startLab: (id, o) => startLab(id, o),
       // テーマ実験（Ver. 0.8.2）：テーマを途中の画面から確認する（開発者のテスト用データ。保存しない）
       startTheme: (id, o) => startTheme(id, o),
+      // 発展学習（Ver. 0.9.0）：問題を指定して演習・レッスンのプレビューを開く（もともと保存しない）
+      startPcPractice: (questions, settings) => startPcPractice(settings, { questions, developer: true, onExit: () => openDeveloper() }),
+      startPcLesson: (id, o) => startPcLesson(id, { ...o, onExit: () => openDeveloper() }),
       lessonIds: () => app.lessons?.lessons?.map((l) => l.id) ?? [],
       version: APP_INFO.version,
       onExit: () => {
@@ -1318,6 +1484,13 @@ if (new URLSearchParams(window.location.search).has('test')) {
     /** テーマ実験（Ver. 0.8.2）：いまのテーマの画面・開始（seed・developer を指定できる） */
     get labTheme() { return app.labTheme; },
     startTheme(id, o) { return startTheme(id, o); },
+    /** 発展学習（Ver. 0.9.0）：画面・演習・レッスン（seed・questions を指定できる） */
+    get pc() { return app.pc; },
+    showAdvancedMenu() { showAdvancedMenu(); },
+    showPcMenu() { showPcMenu(); },
+    showPcSetup() { showPcSetup(); },
+    startPcPractice(settings, o) { return startPcPractice({ ...DEFAULT_PRACTICE_SETTINGS, ...settings }, o); },
+    startPcLesson(id, o) { return startPcLesson(id, o); },
     /** エンディング（Ver. 0.7.6）：流れているエンディング・流す（record: false で見たことを記録しない） */
     get ending() { return app.ending; },
     startEnding(id, o = {}) { startEnding(id, o.onDone ?? showTitle, o); },

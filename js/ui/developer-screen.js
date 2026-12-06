@@ -20,6 +20,7 @@ import { lessonCode } from './lesson-screen.js';
 import { renderRankTab } from './developer-rank-tab.js';
 import { renderQuestTab } from './developer-quest-tab.js';
 import { renderLabTab } from './developer-lab-tab.js';
+import { renderAdvancedTab } from './developer-advanced-tab.js';
 
 export const TABS = Object.freeze([
   { id: 'fixed', label: '固定問題' },
@@ -28,6 +29,7 @@ export const TABS = Object.freeze([
   { id: 'rank', label: '段位認定' },
   { id: 'quest', label: 'クエスト' },
   { id: 'lab', label: '確率実験室' },
+  { id: 'advanced', label: '発展学習' },
   { id: 'validation', label: 'データ検証' },
 ]);
 
@@ -132,6 +134,7 @@ function renderPanel(panel, m) {
   else if (m.state.tab === 'rank') renderRankTab(panel, m);
   else if (m.state.tab === 'quest') renderQuestTab(panel, m);
   else if (m.state.tab === 'lab') renderLabTab(panel, m);
+  else if (m.state.tab === 'advanced') renderAdvancedTab(panel, m);
   else renderFixedTab(panel, m);
 }
 

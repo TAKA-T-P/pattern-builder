@@ -11,6 +11,7 @@
  * Ver. 0.7.6：エンディングを一度でも見たら、右上（効果音のボタンの左）に👑を出す（押すと見返せる）。
  * Ver. 0.8.0：主要5モードの下（学習記録などの上）に、少しコンパクトな「確率実験室」のカード（Ver. 0.8.2 までは中学2年生以上だけ。Ver. 0.8.3 から両方のコース）。
  *   第8段階で「発展学習」を足したときに、横に並べられるまとまり（title__extra-menu）にしている。
+ * Ver. 0.9.0：確率実験室の横に「発展学習」（🧠 ADVANCED LEARNING・オレンジ・アンバー系）のカード。両方のコースで表示。
  */
 import { APP_INFO, TITLE_COURSES } from '../config.js';
 import { h, s } from '../utils/helpers.js';
@@ -50,7 +51,7 @@ export function buildLogo() {
 
 export function renderTitleScreen(container, {
   onTraining, onHelp, onLessons, onChallenge, onRecords, onSettings, lessonsAvailable = true, warning, saveWarning = null,
-  grade = 'elementary6', onGrade, onRank = null, onQuest = null, onEnding = null, onLab = null,
+  grade = 'elementary6', onGrade, onRank = null, onQuest = null, onEnding = null, onLab = null, onAdvanced = null,
 }) {
   const course = TITLE_COURSES.find((c) => c.id === grade) ?? TITLE_COURSES[0];
   const menuCard = ({ action, icon, title, desc, onClick, cls = '', extra = null, disabled = false }) => h('button', {
@@ -127,11 +128,15 @@ export function renderTitleScreen(container, {
             menuCard({
               action: 'challenge', icon: '🏆', title: 'パーフェクトチャレンジ', desc: '5問すべての正解を目指そう！', cls: 'menu-card--challenge', onClick: onChallenge,
             }))),
-        // 確率実験室（中学2年生以上。記録・実験回数などは表示しない）
-        onLab ? h('div', { class: 'title__extra-menu' },
-          menuCard({
+        // 確率実験室・発展学習（記録・実験回数などは表示しない。PC・タブレット横向きでは横に並べる）
+        onLab || onAdvanced ? h('div', { class: 'title__extra-menu' },
+          onLab ? menuCard({
             action: 'lab', icon: '🧪', title: '確率実験室', desc: '予想して、試して、発見しよう！', cls: 'menu-card--lab menu-card--compact', onClick: onLab,
-          })) : null,
+          }) : null,
+          onAdvanced ? menuCard({
+            action: 'advanced', icon: '🧠', title: '発展学習', desc: 'もう一歩先の数学にチャレンジ！', cls: 'menu-card--advanced menu-card--compact', onClick: onAdvanced,
+            extra: h('span', { class: 'menu-card__en' }, 'ADVANCED LEARNING'),
+          }) : null) : null,
         // 学習記録・あそびかた・設定（コンパクトなボタン）
         h('div', { class: 'title__sub-menu' },
           subButton('records', '📊', '学習記録', '自分の成長を確認しよう！', onRecords),

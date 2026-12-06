@@ -24,6 +24,7 @@ import { questScenarios } from './quest.part.mjs';
 import { collectionScenarios } from './monster-collection.part.mjs';
 import { endingScenarios } from './ending.part.mjs';
 import { labScenarios } from './probability-lab.part.mjs';
+import { advancedScenarios } from './advanced-pc.part.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const shotDir = path.join(root, 'tests', 'e2e', 'screenshots');
@@ -248,7 +249,7 @@ async function scenarioTitleSetupHelp(browser) {
   const page = await newPage(browser, { width: 1024, height: 768 });
   await check('タイトル：トレーニング・あそびかたのみ表示、バージョン表記', async () => {
     const buttons = await page.locator('.title button').allTextContents();
-    assert(buttons.length === 11, `ボタン数（学習コース2つ・レッスン・トレーニング・チャレンジ・段位認定・クエスト・学習記録・あそびかた・設定・効果音） ${buttons.length}`);
+    assert(buttons.length === 13, `ボタン数（学習コース2つ・レッスン・トレーニング・チャレンジ・段位認定・クエスト・確率実験室・発展学習・学習記録・あそびかた・設定・効果音） ${buttons.length}`);
     // 学習コース：初期値は小学6年生以上（副題「場合の数」・「もとめる！」なし）
     assert(await page.locator('[data-course="elementary6"]').getAttribute('aria-pressed') === 'true', '初期は小学6年生以上');
     assert((await page.locator('.title__subtitle').textContent()) === '～ 場合の数 ～', '小6以上の副題');
@@ -268,13 +269,13 @@ async function scenarioTitleSetupHelp(browser) {
     await page.locator('[data-course="elementary6"]').click();
     assert(await bodyBg() === elementaryBg && elementaryBg !== 'rgb(224, 242, 254)', `小6以上で元の背景に戻る ${await bodyBg()}`);
     assert((await page.locator('.title__footer').textContent()).includes('©2026 T.TAKEMOTO / KEC Glows'), 'クレジット');
-    assert((await page.locator('.title__footer').textContent()).includes('Ver. 0.8.3'), 'バージョン');
+    assert((await page.locator('.title__footer').textContent()).includes('Ver. 0.9.0'), 'バージョン');
   });
-  await check('あそびかた：項目の一覧（10項目）から選び、項目ごとのページ（前へ・次へ・項目一覧へ・閉じる・ページ番号）', async () => {
+  await check('あそびかた：項目の一覧（11項目）から選び、項目ごとのページ（前へ・次へ・項目一覧へ・閉じる・ページ番号）', async () => {
     await page.locator('[data-action="help"]').click();
     await page.waitForSelector('.modal--help');
     const topics = await page.locator('[data-help-topic]').evaluateAll((els) => els.map((e) => e.dataset.helpTopic));
-    assert(topics.join(',') === 'basics,operate,counting,probability,quest,rank,challenge,lab,theme,records', `項目の並び ${topics}`);
+    assert(topics.join(',') === 'basics,operate,counting,probability,quest,rank,challenge,lab,theme,advanced,records', `項目の並び ${topics}`);
     assert(await page.locator('.help__page-number').count() === 0, 'メニューにはページ番号がない');
     await page.locator('[data-help-topic="basics"]').click();
     assert((await page.locator('.help__page-number').textContent()).trim() === '1 / 3', 'はじめに：1 / 3');
@@ -296,7 +297,7 @@ async function scenarioTitleSetupHelp(browser) {
       total += Number((await page.locator('.help__page-number').textContent()).trim().split('/')[1]);
       await page.locator('[data-action="help-menu"]').click();
     }
-    assert(total === 35, `全項目で35ページ ${total}`);
+    assert(total === 39, `全項目で39ページ ${total}`);
     await page.locator('[data-help-topic="records"]').click();
     assert((await page.locator('.modal--help').textContent()).includes('学習記録'), '学習記録の見方');
     await page.screenshot({ path: path.join(shotDir, 'help-1024x768.png') });
@@ -1375,7 +1376,7 @@ try {
   await startServer();
   browser = await getBrowser();
   console.log(`ブラウザ: ${browser.version()}  URL: ${BASE}`);
-  // PB_ONLY=prob のように指定すると、その部分だけを実行する（開発用）
+  // PB_ONLY=prob のように指定すると、その部分だけを実行する（開発用。PB_ONLY=base はタイトル・樹形図・表などの基本の確認だけ）
   const only = process.env.PB_ONLY;
   const prob = probabilityScenarios({
     newPage, check, assert, assertInViewport, assertNoHorizontalOverflow, startQuestions, getRunState, shotDir,
@@ -1519,7 +1520,20 @@ try {
     console.log('■ Ver. 0.8.3（確率実験室：小学6年生以上・縦型の分数・比較実験のグラフの変化）');
     await lab.scenarioV083(browser);
   }
-  if (only) throw new Error(`PB_ONLY=${only} のため、ほかの確認は省略しました`);
+  const adv = advancedScenarios({
+    newPage, check, assert, assertInViewport, assertNoHorizontalOverflow, shotDir,
+  });
+  if (!only || only === 'advanced') {
+    console.log('■ 第8-A段階（発展学習：計算で求めよう！ ～順列・組合せ～）');
+    await adv.scenarioTitleMenu(browser);
+    await adv.scenarioPracticeJikkuri(browser);
+    await adv.scenarioFormulaMode(browser);
+    await adv.scenarioLesson(browser);
+    await adv.scenarioDeveloper(browser);
+    await adv.scenarioHelp(browser);
+    if (!process.env.PB_QUICK) await adv.scenarioResponsive(browser);
+  }
+  if (only && only !== 'base') throw new Error(`PB_ONLY=${only} のため、ほかの確認は省略しました`);
   console.log('■ タイトル・設定・あそびかた');
   await scenarioTitleSetupHelp(browser);
   console.log('■ 樹形図（空欄補充）');
