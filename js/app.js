@@ -87,6 +87,10 @@ import { createLabSession } from './lab/lab-session.js';
 import { normalizeLabPreset } from './lab/lab-preset.js';
 import { renderLabSelect } from './ui/lab-select-screen.js';
 import { LabPlayScreen } from './ui/lab-play-screen.js';
+import { LabThemeScreen } from './ui/lab-theme-screen.js';
+import { getTheme, nextTheme, THEME_CHAPTERS } from './lab/themes/theme-data.js';
+import { createThemeSession } from './lab/themes/theme-session.js';
+import { validateThemes } from './lab/themes/theme-validator.js';
 import { createRng, randomSeed } from './utils/random.js';
 
 const app = {
@@ -332,20 +336,97 @@ function openEndings() {
   openEndingPicker(app.screens, { endings, onPlay: (id) => startEnding(id, showTitle) });
 }
 
-// ------------------------------------------------------------------ 確率実験室（Ver. 0.8.0・全6実験と比較実験は Ver. 0.8.1）
+// ------------------------------------------------------------------ 確率実験室（Ver. 0.8.0・全6実験と比較実験は Ver. 0.8.1・テーマ実験は Ver. 0.8.2）
 /**
- * 確率実験室の実験選択画面。実験結果は保存しない（学習記録・学習履歴・学習時間にも加えない）。
+ * 確率実験室の実験選択画面。上のタブで自由実験・テーマ実験（Ver. 0.8.2）を切り替える（初期は自由実験。選んだタブは
+ * 確率実験室の中でだけ覚える。保存しない）。実験結果は保存しない（学習記録・学習履歴・学習時間にも加えない）。
+ * @param {'free'|'theme'} [mode]
  */
-function showLabSelect() {
+function showLabSelect(mode = app.labMode ?? 'free') {
   app.lab = null;
+  app.labTheme = null;
+  app.labMode = mode === 'theme' ? 'theme' : 'free';
   applyCourseTheme();
   app.screens.show('lab-select', (el) => {
     renderLabSelect(el, {
-      onBack: showTitle,
+      mode: app.labMode,
+      onMode: (m) => showLabSelect(m),
+      onBack: () => { app.labMode = 'free'; showTitle(); },
       onSelect: (id) => startLab(id),
+      onSelectTheme: (id) => startTheme(id),
       onHelp: () => openHelp(app.screens, { startAt: 'lab' }),
     });
   });
+}
+
+/**
+ * テーマ実験（第7-C段階 Ver. 0.8.2）を始める。テーマの定義を確かめ、問題があれば開始しない（null を返す）。
+ * 実験は既存の自由実験・比較実験のセッション（乱数は開くたびに新しいシード。seed を指定すると再現できる）。
+ * @param {string} id テーマID
+ * @param {object} [o] { seed, developer: { phase: 'intro'|'experiment'|'discovery'|'quiz'|'complete', trials }（開発者確認のプレビュー）, onExit }
+ */
+function startTheme(id, o = {}) {
+  const theme = getTheme(id);
+  if (!theme) return null;
+  const check = validateThemes({ themes: [theme], chapters: THEME_CHAPTERS.filter((c) => c.id === theme.chapterId), lessonIds: app.lessons?.lessons?.map((l) => l.id) });
+  if (check.errors.length) {
+    console.warn('[pattern-builder] テーマ実験の定義が正しくありません', check.errors);
+    return null;
+  }
+  let sub = 0;
+  const rngFactory = () => {
+    sub += 1;
+    const s = o.seed === undefined ? randomSeed() : ((o.seed + sub * 0x9E3779B1) >>> 0);
+    return { seed: s, rng: createRng(s) };
+  };
+  const ts = createThemeSession(theme, { rngFactory });
+  // 開発者確認：途中の画面から確認する（テスト用の実験結果を入れ、通常の実験結果とは区別する）
+  const dev = o.developer;
+  if (dev) {
+    ts.developer = true;
+    if (dev.phase !== 'intro') ts.startExperiment(false);
+    if (['discovery', 'quiz', 'complete'].includes(dev.phase)) {
+      for (const step of ts.steps) {
+        const sessions = step.kind === 'comparison' ? step.comparison.sides : [step.session];
+        if (step.kind === 'comparison') step.comparison.run(dev.trials ?? 100);
+        else step.session.run(dev.trials ?? 100);
+        for (const s of sessions) s.synthetic = true;
+      }
+      ts.goDiscovery();
+      if (dev.phase === 'complete') ts.complete();
+    }
+  }
+  const exit = o.onExit ?? (() => showLabSelect('theme'));
+  const lessonTitle = (lessonId) => {
+    const lesson = findLesson(app.lessons, lessonId);
+    return lesson ? `${lessonCode(lesson)} ${lesson.title}` : lessonId;
+  };
+  app.labMode = 'theme';
+  app.screens.show('lab-theme', (el) => {
+    const screen = new LabThemeScreen(el, {
+      screens: app.screens,
+      themeSession: ts,
+      rngFactory,
+      hasNext: Boolean(nextTheme(id)),
+      lessonTitle,
+      onExit: exit,
+      onNext: () => { const next = nextTheme(id); if (next) startTheme(next.id); },
+      onRestart: () => startTheme(id),
+      onFreeLab: (preset) => startLab(preset.labId, { preset, onBack: () => showLabSelect('free') }),
+      // 関連レッスン：通常のレッスンを開く（テーマを体験しただけでクリアにはしない。受講の記録は通常のレッスンのルール）
+      onLesson: (lessonId) => startLesson(lessonId),
+      onHelp: () => openHelp(app.screens, { startAt: 'lab' }),
+      onActiveLab: (lab) => { app.lab = lab; },
+    });
+    app.labTheme = screen;
+    if (dev?.phase === 'quiz') screen.root.querySelector('[data-theme-quiz]')?.scrollIntoView?.();
+    return () => {
+      screen.dispose();
+      if (app.labTheme === screen) app.labTheme = null;
+      app.lab = null;
+    };
+  });
+  return app.labTheme;
 }
 
 /**
@@ -421,6 +502,9 @@ async function openDeveloper() {
       playEnding: (id, onDone) => startEnding(id, onDone, { record: false }),
       // 確率実験室：シードを指定して通常の実験画面を開く（保存しない）
       startLab: (id, o) => startLab(id, o),
+      // テーマ実験（Ver. 0.8.2）：テーマを途中の画面から確認する（開発者のテスト用データ。保存しない）
+      startTheme: (id, o) => startTheme(id, o),
+      lessonIds: () => app.lessons?.lessons?.map((l) => l.id) ?? [],
       version: APP_INFO.version,
       onExit: () => {
         app.developer = null;
@@ -1227,8 +1311,11 @@ if (new URLSearchParams(window.location.search).has('test')) {
     showTitle() { showTitle(); },
     /** 確率実験室（Ver. 0.8.0）：実験選択・実験画面（seed・config を指定できる） */
     get lab() { return app.lab; },
-    showLabSelect() { showLabSelect(); },
+    showLabSelect(mode) { showLabSelect(mode); },
     startLab(id, o) { return startLab(id, o); },
+    /** テーマ実験（Ver. 0.8.2）：いまのテーマの画面・開始（seed・developer を指定できる） */
+    get labTheme() { return app.labTheme; },
+    startTheme(id, o) { return startTheme(id, o); },
     /** エンディング（Ver. 0.7.6）：流れているエンディング・流す（record: false で見たことを記録しない） */
     get ending() { return app.ending; },
     startEnding(id, o = {}) { startEnding(id, o.onDone ?? showTitle, o); },

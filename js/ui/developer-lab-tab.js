@@ -1,5 +1,5 @@
 /**
- * 開発者確認画面：確率実験室タブ（Ver. 0.8.0、全6実験・比較実験・特殊ケースの検証は Ver. 0.8.1）。
+ * 開発者確認画面：確率実験室タブ（Ver. 0.8.0、全6実験・比較実験・特殊ケースの検証は Ver. 0.8.1、テーマ実験は Ver. 0.8.2）。
  * - 実験ID・実験条件・基本結果（理論上の標本空間と確率）・分類ごとの理論値・観察対象の一覧
  * - シードを指定した大量実験（100〜100万回。100万回は分割して画面を止めない）と、度数・相対度数・理論値・差・最大の差・処理時間・
  *   履歴スナップショット数・データ整合性の検証、同じシードでの再現の確認
@@ -8,6 +8,8 @@
  * - 比較実験（玉：戻す・戻さない、じゃんけん：2人・3人）をシード指定で実験し、左右の度数・相対度数・理論値・理論値の差・処理時間・
  *   履歴の点の数・整合性を確認する
  * - 特殊ケースの自動確認（戻さない玉の再出現・同時の組の重複・当たり0本・すべて当たり・3人のあいこ・ルーレットの重複 など）
+ * - テーマ実験（Ver. 0.8.2）：テーマの一覧（実験・条件・観察対象・推奨回数・理論値・予想の選択肢・クイズの正解・関連レッスン）、
+ *   全テーマの検証、途中の画面（疑問・予想／実験・観察／発見／理解確認／まとめ）からのプレビュー（テスト用データと表示）
  * 確率実験室はもともと記録を保存しないので、ここでの確認も学習記録には一切影響しない（自由実験の画面のセッションにも触れない）。
  */
 import { h, clearElement } from '../utils/helpers.js';
@@ -20,6 +22,8 @@ import { distributionStats, formatPoints, formatRatio, targetStats } from '../la
 import { targetIdOf, theoryForDistribution } from '../lab/lab-theory.js';
 import { createRng } from '../utils/random.js';
 import { newSeed, parseSeed } from '../developer/developer-generator.js';
+import { THEMES, THEME_CHAPTERS, themeCode } from '../lab/themes/theme-data.js';
+import { stepConfigs, themeTheory, validateThemes } from '../lab/themes/theme-validator.js';
 
 const fracText = (p) => (p.denominator === 1 ? String(p.numerator) : `${p.numerator}/${p.denominator}`);
 
@@ -437,5 +441,49 @@ export function renderLabTab(panel, m) {
     st.checks ? h('ul', { dataset: { devLabChecks: st.checks.every((c) => c.ok) ? 'ok' : 'ng' } }, st.checks.map((c) => h('li', { dataset: { devLabCheck: c.id } },
       `${c.ok ? '✔' : '✖'} ${c.label}（${c.detail}）`))) : null);
 
-  panel.append(basic, sim, cmpCard, checks, fixtures);
+  panel.append(basic, sim, cmpCard, checks, fixtures, renderThemeSection(m, st, rerender));
+}
+
+const THEME_PREVIEWS = [['intro', '疑問・予想'], ['experiment', '実験・観察'], ['discovery', '発見'], ['quiz', '理解確認'], ['complete', 'まとめ']];
+
+/** テーマ実験の確認（一覧・全テーマの検証・プレビュー）。記録には何も保存しない */
+function renderThemeSection(m, st, rerender) {
+  st.themeId ??= THEMES[0].id;
+  const theme = THEMES.find((t) => t.id === st.themeId) ?? THEMES[0];
+  const chapter = THEME_CHAPTERS.find((c) => c.id === theme.chapterId);
+  const result = st.themeCheck;
+  return h('section', { class: 'dev-card', dataset: { devSection: 'lab-themes' } },
+    h('h2', {}, `確率実験室：テーマ実験（${THEMES.length}テーマ）`),
+    h('div', { class: 'dev-actions' }, h('button', {
+      type: 'button', class: 'btn btn--small btn--primary', dataset: { action: 'dev-lab-theme-validate' },
+      onClick: () => { st.themeCheck = validateThemes({ lessonIds: m.ctx.lessonIds?.() }); rerender(); },
+    }, '全テーマを検証')),
+    result ? h('p', { dataset: { devThemeValidate: result.errors.length ? 'ng' : 'ok' } },
+      result.errors.length
+        ? `✖ ${result.errors.length}件の問題：${result.errors.map((e) => `${e.themeId ?? '-'} ${e.message}`).join(' / ')}`
+        : `✔ ${result.checked}テーマ・理論値 ${result.theoryChecks}件を確認しました（問題なし）`) : null,
+    h('details', {}, h('summary', {}, 'テーマの一覧'),
+      h('div', { class: 'dev-table-wrap' }, h('table', { class: 'dev-table', dataset: { devThemeTable: '' } },
+        h('thead', {}, h('tr', {}, ['テーマ', 'チャプター', '実験・条件', '観察対象・理論値', '推奨回数', '予想の選択肢', 'クイズの正解', '関連レッスン'].map((x) => h('th', {}, x)))),
+        h('tbody', {}, THEMES.map((t) => h('tr', { dataset: { devTheme: t.id } },
+          h('td', {}, `${themeCode(t)} ${t.title}（${t.id}）`),
+          h('td', {}, t.chapterId),
+          h('td', {}, t.experiments.map((d) => {
+            const { preset, configs } = stepConfigs(d);
+            return `${d.label ? `${d.label}：` : ''}${preset?.labId}${preset?.mode === 'comparison' ? `［比較 ${preset.comparisonType}］` : ''} ${configs.map((c) => JSON.stringify(c)).join(' / ')}`;
+          }).join('　')),
+          h('td', {}, (t.checks ?? []).map((c) => {
+            const p = themeTheory(t.experiments[c.step], c.targetId, c.side);
+            return `${c.targetId}${c.side !== undefined ? `（${'AB'[c.side]}）` : ''}=${p ? fracText(p) : '？'}`;
+          }).join('　')),
+          h('td', {}, t.experiments.map((d) => d.recommended.join('→')).join(' / ')),
+          h('td', {}, t.prediction.options.map((o) => o.label).join(' / ')),
+          h('td', {}, t.quiz.map((q) => q.options.find((o) => o.id === q.answer)?.label).join(' / ')),
+          h('td', {}, t.relatedLessonIds.join(', ')))))))),
+    field('プレビューするテーマ', select(st.themeId, THEMES.map((t) => [t.id, `${themeCode(t)} ${t.title}`]), (v) => { st.themeId = v; rerender(); }, 'lab-theme')),
+    h('p', { class: 'dev-muted' }, `${chapter?.title ?? ''}　使う実験：${theme.labName}　発見・理解確認・まとめは、各条件に100回ずつの開発者のテスト用データを入れて開きます（シード 1。保存しません）。`),
+    h('div', { class: 'dev-actions' }, THEME_PREVIEWS.map(([phase, label]) => h('button', {
+      type: 'button', class: 'btn btn--small btn--secondary', dataset: { action: `dev-lab-theme-${phase}` },
+      onClick: () => m.ctx.startTheme?.(theme.id, { developer: { phase }, seed: 1, onExit: () => m.showHome() }),
+    }, `${label}から確認`))));
 }

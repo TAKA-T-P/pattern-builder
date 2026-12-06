@@ -8,7 +8,7 @@ export const APP_INFO = Object.freeze({
   subtitle: '場合の数と確率',
   english: 'PATTERN BUILDER',
   catchCopy: 'つくる！ さがす！ かぞえる！ もとめる！',
-  version: '0.8.1',
+  version: '0.8.2',
   credit: '©2026 T.TAKEMOTO / KEC Glows',
 });
 

@@ -1,5 +1,5 @@
 /**
- * 確率実験室：比較実験の画面（第7-B段階 Ver. 0.8.1）。
+ * 確率実験室：比較実験の画面（第7-B段階 Ver. 0.8.1。テーマ実験の中で使うための設定は Ver. 0.8.2）。
  *
  * 条件の異なる2つの実験（実験A・実験B）を左右（スマートフォン縦向きでは上下）に並べ、同じ回数ずつ実験して比べる。
  * - 玉：戻す・戻さない（袋の中身は共通。取り出す個数は2個）
@@ -45,18 +45,25 @@ const caseOf = (label) => (/[0-9０-９][人個本台回枚]$/.test(label) ? `${
 export class LabComparisonScreen {
   /**
    * @param {HTMLElement} container
-   * @param {object} o { screens, typeId, experiment, baseConfig, targetId, rngFactory, theory: { get, set }, onExit, onHelp }
+   * @param {object} o { screens, typeId, experiment, baseConfig, targetId, rngFactory, theory: { get, set }, onExit, onHelp,
+   *   comparison（Ver. 0.8.2：作成済みの比較セッションを使う。テーマ実験）,
+   *   theme（Ver. 0.8.2）: { slot, onUpdate(), onBackRequest(), backLabel, lockConfig, hidePrediction, keepSession } }
    */
   constructor(container, o) {
     this.container = container;
     this.o = o;
     this.screens = o.screens;
     this.exp = o.experiment;
-    const make = o.rngFactory ?? defaultRngFactory;
-    const r = [make(), make()];
-    this.cmp = createComparison(o.typeId, {
-      experiment: o.experiment, baseConfig: o.baseConfig, rngs: r.map((x) => x.rng), seeds: r.map((x) => x.seed), targetId: o.targetId, theory: o.theory,
-    });
+    this.theme = o.theme ?? null;
+    if (o.comparison) {
+      this.cmp = o.comparison;
+    } else {
+      const make = o.rngFactory ?? defaultRngFactory;
+      const r = [make(), make()];
+      this.cmp = createComparison(o.typeId, {
+        experiment: o.experiment, baseConfig: o.baseConfig, rngs: r.map((x) => x.rng), seeds: r.map((x) => x.seed), targetId: o.targetId, theory: o.theory,
+      });
+    }
     this.ui = {
       tab: 'bar', format: 'percent', phase: 'idle', visual: [null, null], zoomChart: 'bar',
     };
@@ -82,14 +89,15 @@ export class LabComparisonScreen {
     this.root = h('div', { class: `lab lab-play lab-cmp lab-theme--${this.exp.id.replace('lab-', '')}`, dataset: { labComparison: this.type.id } },
       h('header', { class: 'topbar lab-topbar' },
         h('button', {
-          type: 'button', class: 'btn btn--ghost btn--icon topbar__back', onClick: () => this.back(), 'aria-label': '自由実験へ戻る', dataset: { action: 'back', labCompareBack: '', sfx: 'cancel' },
-        }, '‹ 自由実験へ'),
+          type: 'button', class: 'btn btn--ghost btn--icon topbar__back', onClick: () => this.back(), 'aria-label': this.theme ? 'テーマ実験を終了する' : '自由実験へ戻る', dataset: { action: 'back', labCompareBack: '', sfx: 'cancel' },
+        }, this.theme?.backLabel ?? '‹ 自由実験へ'),
         h('h1', { class: 'topbar__title lab-topbar__title' }, `⚖ ${this.type.title}`),
         h('div', { class: 'lab-topbar__tools' },
           renderSoundToggle('lab-topbar__sound'),
           h('button', {
             type: 'button', class: 'btn btn--ghost btn--icon', 'aria-label': 'あそびかた', title: 'あそびかた', onClick: () => this.o.onHelp?.(), dataset: { action: 'lab-help' },
           }, '？'))),
+      this.theme?.slot ?? null,
       h('p', { class: 'lab-play__intro' }, `${caseOf(this.labels[0])}と${caseOf(this.labels[1])}で、同じ回数ずつ実験して比べよう。2つの実験の結果は別々に数えます。`),
       h('div', { class: 'lab-play__grid lab-cmp__grid' },
         h('div', { class: 'lab-play__left' }, this.sidesEl, this.settingsEl),
@@ -112,6 +120,7 @@ export class LabComparisonScreen {
     this.renderResults();
     this.renderTheory();
     this.zoomRender?.();
+    this.theme?.onUpdate?.();
   }
 
   // ---------------------------------------------------------------- 設定（共通条件・観察対象・予想）
@@ -121,7 +130,11 @@ export class LabComparisonScreen {
     clearElement(el);
     const cmp = this.cmp;
     el.append(h('h2', { class: 'lab-panel__title' }, '比べる条件'));
-    if (this.type.commonFields.length) {
+    if (this.theme?.lockConfig) {
+      el.append(h('div', { class: 'lab-field lab-locked', dataset: { labLocked: '' } },
+        h('span', { class: 'lab-field__label' }, '実験条件（このテーマでは固定）'),
+        h('p', { class: 'lab-locked__value' }, `🔒 ${this.labels.map((l, i) => `実験${KEYS[i]}：${configSummary(this.exp, cmp.sides[i].config)}`).join('　')}`)));
+    } else if (this.type.commonFields.length) {
       el.append(h('p', { class: 'lab-field__label' }, '共通の条件（両方の実験に反映）'),
         ...renderConfigFields({
           experiment: this.exp, config: cmp.sides[0].config, busy: this.busy, only: this.type.commonFields, onChange: (patch) => this.changeCommon(patch),
@@ -142,6 +155,7 @@ export class LabComparisonScreen {
       onChange: (e) => this.changeTarget(`${current.id}:${e.target.value}`),
     }, current.param.values.map((v) => h('option', { value: String(v.value), selected: String(v.value) === raw }, v.label))) : null;
     el.append(h('div', { class: 'lab-field' }, h('label', { class: 'lab-field__label' }, '観察する条件（両方共通）'), h('div', { class: 'lab-target' }, select, param)));
+    if (this.theme?.hidePrediction) return;
     // 予想：どちらの確率が高いと思う？
     const target = cmp.sides[0].target(cmp.targetId);
     const pred = cmp.predictions.higher;
@@ -428,6 +442,10 @@ export class LabComparisonScreen {
   }
 
   async back() {
+    if (this.theme?.onBackRequest) {
+      this.theme.onBackRequest();
+      return;
+    }
     if (this.cmp.totalTrials > 0) {
       const ok = await this.screens.confirm({
         title: '比較実験の終了', message: '比較実験を終了して、自由実験に戻りますか？ 比較実験の結果は保存されません（自由実験の結果はそのまま残っています）。', okLabel: '終了する', cancelLabel: 'つづける',
@@ -477,7 +495,7 @@ export class LabComparisonScreen {
     for (const t of this.timers) clearTimeout(t);
     this.timers.clear();
     this.zoomRender = null;
-    this.cmp.dispose();
+    if (!this.theme?.keepSession) this.cmp.dispose();
     soundManager.cancelScheduled();
     this.root.remove();
   }

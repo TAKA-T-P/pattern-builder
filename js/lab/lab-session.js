@@ -26,6 +26,8 @@ export class LabSession {
     this.status = 'idle';
     this.generation = 0;
     this.showTheory = false;
+    // 1回ごとの結果を見る観測者（Ver. 0.8.2：テーマ実験の「表が3回続いた直後」の集計など）。乱数・度数には影響しない
+    this.observers = [];
     this.applyConfig(experiment.normalizeConfig(o.config ?? experiment.defaultConfig));
   }
 
@@ -55,6 +57,17 @@ export class LabSession {
     this.predictions = { ratio: {}, mode: {}, group: {} };
     this.synthetic = false;
     this.generation += 1;
+    for (const ob of this.observers ?? []) ob.reset?.();
+  }
+
+  /**
+   * 1回ごとの結果を受け取る観測者を加える（Ver. 0.8.2）。observer = { onOutcome(values, key), reset() }。
+   * 実際に実験した各試行（一括実験の途中・ボタンの押下をまたいでも）で呼ぶ。履歴の再生では呼ばない。
+   * @returns {() => void} 外す関数
+   */
+  addObserver(observer) {
+    this.observers.push(observer);
+    return () => { this.observers = this.observers.filter((o) => o !== observer); };
   }
 
   get remaining() {
@@ -74,6 +87,7 @@ export class LabSession {
     if (this.recent.length > LAB_LIMITS.recentCount) this.recent.shift();
     this.lastOutcome = this.outcomes[index];
     this.sampler.record(this.totalTrials, this.counts);
+    for (const ob of this.observers) ob.onOutcome?.(values, key);
   }
 
   /**
@@ -132,6 +146,7 @@ export class LabSession {
   dispose() {
     this.status = 'disposed';
     this.generation += 1;
+    this.observers = [];
   }
 
   // ---------------------------------------------------------------- 観察

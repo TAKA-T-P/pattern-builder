@@ -626,15 +626,21 @@ export function labScenarios(hp) {
     for (const vp of [{ width: 1366, height: 768 }, { width: 390, height: 844 }]) {
       const label = `${vp.width}x${vp.height}`;
       const page = await newPage(browser, vp);
-      await check(`確率実験室：グラフの変化（${label}）。オンにすると100回・1,000回の途中のグラフが見え、1回目からの変化を再生・停止できる`, async () => {
+      await check(`確率実験室：グラフの変化（${label}）。初期はオンで、100回・1,000回の途中のグラフが見え、1回目からの変化を再生・停止できる`, async () => {
         await setGrade(page, 'junior2');
         await page.evaluate(() => window.__patternBuilder.startLab('lab-dice', { seed: 1, config: { diceCount: 2 } }));
         await page.waitForSelector('[data-lab-play="lab-dice"]');
-        assert(await page.locator('[data-lab-graph-anim="off"]').count() === 1, '初期はオフ');
+        assert(await page.locator('[data-lab-graph-anim="on"]').count() === 1, '初期はオン');
         assert(await page.locator('[data-lab-replay]').isDisabled(), '実験前は再生できない');
         assert(!(await page.locator('.lab-results').textContent()).includes('null'), '"null" を表示しない');
-        // オフ：一括実験は結果がすぐ出る（従来どおり）
-        await runLab(page, 10, 10);
+        // オフにすると、一括実験は結果がすぐ出る（変化の表示なし）
+        await page.locator('[data-lab-graph-anim]').scrollIntoViewIfNeeded();
+        await page.locator('[data-lab-graph-anim]').click();
+        await page.waitForSelector('[data-lab-graph-anim="off"]');
+        await page.locator('[data-lab-run="10"]').first().click();
+        assert(await page.locator('[data-lab-motion]').count() === 0, 'オフでは変化を表示しない');
+        await page.waitForSelector('[data-lab-trials="10"]');
+        await idle(page);
         await page.locator('[data-lab-graph-anim]').scrollIntoViewIfNeeded();
         await page.locator('[data-lab-graph-anim]').click();
         await page.waitForSelector('[data-lab-graph-anim="on"]');
@@ -689,9 +695,292 @@ export function labScenarios(hp) {
     }
   }
 
+  // ---------------------------------------------------------------- 第7-C段階（Ver. 0.8.2）：テーマ実験
+  const themePhase = (page) => page.locator('[data-theme-id]').first().getAttribute('data-theme-phase');
+  const themeIdle = (page) => page.waitForFunction(() => {
+    const t = window.__patternBuilder.labTheme;
+    return t && !t.ts.busy;
+  });
+  /** 表示中の実験の実験ボタン（テーマの各条件は別々の画面。表示中のものだけ） */
+  async function runTheme(page, n) {
+    await themeIdle(page);
+    const before = await page.evaluate(() => window.__patternBuilder.labTheme.ts.totalTrials);
+    const btn = page.locator(`[data-theme-step]:not([hidden]) [data-lab-run="${n}"], [data-theme-step]:not([hidden]) [data-lab-compare-run="${n}"]`).first();
+    await btn.scrollIntoViewIfNeeded();
+    await btn.click();
+    await page.waitForFunction((x) => window.__patternBuilder.labTheme.ts.totalTrials > x, before);
+    await themeIdle(page);
+    // グラフの変化のアニメーションが終わるまで待つ
+    await page.waitForFunction(() => !window.__patternBuilder.lab?.busy);
+  }
+  async function openThemeTab(page) {
+    await setGrade(page, 'junior2');
+    await page.locator('[data-action="lab"]').click();
+    await page.waitForSelector('.lab-select[data-lab-mode="free"]');
+    await page.locator('[data-lab-mode-tab="theme"]').click();
+    await page.waitForSelector('.lab-select[data-lab-mode="theme"]');
+  }
+
+  async function scenarioThemeList(browser) {
+    const page = await newPage(browser, { width: 1024, height: 768 });
+    await check('テーマ実験：自由実験／テーマ実験のタブ（初期は自由実験）。18テーマ・4チャプター、すべて最初から選べる。クリア表示はない', async () => {
+      await setGrade(page, 'junior2');
+      await page.locator('[data-action="lab"]').click();
+      await page.waitForSelector('.lab-select[data-lab-mode="free"]');
+      assert(await page.locator('[data-lab-mode-tab="free"][aria-selected="true"]').count() === 1, '初期は自由実験');
+      assert(await page.locator('[data-lab-id]').count() === 6, '自由実験の6つの実験');
+      await page.locator('[data-lab-mode-tab="theme"]').click();
+      await page.waitForSelector('[data-theme-list]');
+      assert(await page.locator('[data-theme-chapter]').count() === 4, '4チャプター');
+      const ids = await page.locator('[data-theme-open]').evaluateAll((els) => els.map((e) => e.dataset.themeOpen));
+      assert(ids.length === 18 && ids[0] === 'theme-01' && ids[17] === 'theme-18', `テーマ：${ids.length}`);
+      assert(await page.locator('[data-theme-open]:disabled').count() === 0, 'すべて選べる');
+      const text = await page.locator('[data-theme-list]').textContent();
+      assert(!/クリア|★|達成率|COMPLETE/.test(text), 'クリア・スター・達成率は出さない');
+      await page.screenshot({ path: path.join(shotDir, 'lab-theme-list-1024x768.png'), fullPage: true });
+      // 実験を開いて戻ると、テーマ実験のタブのまま
+      await page.locator('[data-theme-open="theme-01"]').click();
+      await page.waitForSelector('[data-theme-phase="intro"]');
+      await page.locator('[data-theme-view="intro"] [data-action="back"]').click();
+      await page.waitForSelector('.lab-select[data-lab-mode="theme"]');
+      await page.locator('[data-lab-mode-tab="free"]').click();
+      await page.waitForSelector('[data-lab-id="lab-coin"]');
+    });
+    await page.context().close();
+  }
+
+  async function scenarioThemeFlow(browser) {
+    const page = await newPage(browser, { width: 1366, height: 768 });
+    await check('テーマ実験 THEME 01：予想 → 実験（条件は固定・ガイド）→ 発見（実験結果と理論値・コメント）→ クイズ（答え直し）→ まとめ。何も保存しない', async () => {
+      await openThemeTab(page);
+      const before = await recordsOf(page);
+      const lsBefore = await storage(page);
+      await page.locator('[data-theme-open="theme-01"]').click();
+      await page.waitForSelector('[data-theme-phase="intro"]');
+      assert((await page.locator('[data-theme-question]').textContent()).length > 5, '疑問');
+      assert(await page.locator('[data-theme-start="predicted"]').isDisabled(), '予想を選ぶまで「予想して実験する」は押せない');
+      const opt = await page.locator('[data-theme-predict]').first().getAttribute('data-theme-predict');
+      await page.locator(`[data-theme-predict="${opt}"]`).click();
+      await page.locator('[data-theme-start="predicted"]').click();
+      await page.waitForSelector('[data-theme-phase="experiment"]');
+      assert(await page.locator('[data-theme-step]:not([hidden]) [data-lab-locked]').count() === 1, '実験条件は固定');
+      assert(await page.locator('[data-theme-step]:not([hidden]) [data-lab-config]').count() === 0 || await page.locator('[data-theme-step]:not([hidden]) .lab-config select:not([disabled])').count() === 0, '条件は変えられない');
+      assert(await page.locator('[data-theme-step]:not([hidden]) .lab-predict').count() === 0, '自由実験の予想欄は出さない（同じ問いを二度聞かない）');
+      assert(await page.locator('[data-theme-discover]').isDisabled(), '0回では発見へ進めない');
+      const guide0 = await page.locator('[data-theme-guide]').first().textContent();
+      assert(await page.evaluate(() => window.__patternBuilder.labTheme.ts.predicted), '予想あり');
+      await runTheme(page, 1);
+      assert(!(await page.locator('[data-theme-discover]').first().isDisabled()), '1回で発見へ進める');
+      await runTheme(page, 10);
+      await runTheme(page, 100);
+      const guide1 = await page.locator('[data-theme-guide]').first().textContent();
+      assert(guide0 !== guide1, '実験回数に合わせてガイドが変わる');
+      await page.screenshot({ path: path.join(shotDir, 'lab-theme-experiment-1366x768.png') });
+      await page.locator('[data-theme-discover]').first().click();
+      await page.waitForSelector('[data-theme-phase="discovery"]');
+      assert(await page.evaluate(() => window.__patternBuilder.labTheme.ts.totalTrials) === 111, '111回');
+      const rel = await page.locator('[data-theme-row] [data-theme-relative]').first().textContent();
+      assert(/[%％]/.test(rel), `相対度数：${rel}`);
+      assert((await page.locator('[data-theme-comments]').textContent()).includes('理論上の確率'), '実際の結果に合わせたコメント');
+      // なぜこの確率になるの？
+      await page.locator('[data-theme-why]').first().click();
+      await page.waitForSelector('.modal--lab-theory');
+      await page.locator('.modal--lab-theory [data-action="close-theory"]').click();
+      await page.waitForSelector('.modal--lab-theory', { state: 'detached' });
+      // クイズ：間違えても答え直せる（不正解の音は鳴らさない）。解説を見る
+      const answer = await page.evaluate(() => window.__patternBuilder.labTheme.theme.quiz[0].answer);
+      const wrong = await page.locator('[data-theme-quiz="0"] [data-theme-quiz-option]').evaluateAll((els, a) => els.map((e) => e.dataset.themeQuizOption).find((x) => x !== a), answer);
+      const logStart = await page.evaluate(() => window.__patternBuilder.sound.log.length);
+      await page.locator(`[data-theme-quiz="0"] [data-theme-quiz-option="${wrong}"]`).click();
+      await page.waitForSelector('[data-theme-quiz="0"] [data-theme-quiz-feedback="retry"]');
+      const sounds = await page.evaluate((n) => window.__patternBuilder.sound.log.slice(n).map((e) => e.id), logStart);
+      assert(!sounds.some((id) => /wrong|incorrect|miss/i.test(id)), `不正解の音は鳴らさない：${sounds}`);
+      await page.locator(`[data-theme-quiz="0"] [data-theme-quiz-option="${answer}"]`).click();
+      await page.waitForSelector('[data-theme-quiz="0"] [data-theme-quiz-feedback="correct"]');
+      await page.screenshot({ path: path.join(shotDir, 'lab-theme-discovery-1366x768.png'), fullPage: true });
+      await page.locator('[data-theme-complete]').click();
+      await page.waitForSelector('[data-theme-done]');
+      assert((await page.locator('[data-theme-done]').textContent()).includes('THEME COMPLETE!'), 'THEME COMPLETE!');
+      for (const sel of ['[data-theme-next]', '[data-theme-restart]', '[data-theme-free]', '[data-theme-lesson]', '[data-theme-to-list]']) {
+        assert(await page.locator(sel).count() >= 1, `ボタン ${sel}`);
+      }
+      await page.screenshot({ path: path.join(shotDir, 'lab-theme-complete-1366x768.png'), fullPage: true });
+      assert(await recordsOf(page) === before, '学習記録は変わらない');
+      assert(await storage(page) === lsBefore, '保存データは変わらない');
+      // 次のテーマへ
+      await page.locator('[data-theme-next]').click();
+      await page.waitForSelector('[data-theme-id="theme-02"][data-theme-phase="intro"]');
+    });
+    await check('テーマ実験：予想せずに実験できる。途中で終了するときは確認する（つづける・終了する）', async () => {
+      await page.locator('[data-theme-start="skip"]').click();
+      await page.waitForSelector('[data-theme-phase="experiment"]');
+      assert(await page.evaluate(() => window.__patternBuilder.labTheme.ts.predicted === false), '予想なし');
+      await runTheme(page, 10);
+      await page.locator('[data-theme-step]:not([hidden]) [data-action="back"]').first().click();
+      await page.waitForSelector('.modal--confirm');
+      assert((await page.locator('.modal--confirm').textContent()).includes('保存されません'), '確認の文');
+      await confirmCancel(page);
+      assert(await themePhase(page) === 'experiment', 'つづける');
+      await page.locator('[data-theme-step]:not([hidden]) [data-action="back"]').first().click();
+      await confirmOk(page);
+      await page.waitForSelector('.lab-select[data-lab-mode="theme"]');
+    });
+    await check('テーマ実験：「この条件で自由実験する」は新しい自由実験（0回から・同じ条件）。「もう一度実験する」は0回から。関連するレッスンを開ける', async () => {
+      await page.evaluate(() => window.__patternBuilder.startTheme('theme-08', { developer: { phase: 'complete' }, seed: 1 }));
+      await page.waitForSelector('[data-theme-done]');
+      assert(await page.locator('[data-theme-dev]').count() >= 1, '開発者のテスト用データと表示');
+      assert(await page.locator('[data-theme-next]').count() === 1, 'THEME 08 には次のテーマがある');
+      await page.locator('[data-theme-free="0"]').click();
+      await page.waitForSelector('[data-lab-play="lab-dice"]');
+      assert(await trials(page) === 0, '0回から');
+      assert(await page.evaluate(() => window.__patternBuilder.lab.session.config.diceCount) === 3, 'サイコロ3個');
+      assert(await page.locator('[data-lab-locked]').count() === 0, '自由実験では条件を変えられる');
+      await page.evaluate(() => window.__patternBuilder.startTheme('theme-18', { developer: { phase: 'complete' }, seed: 1 }));
+      await page.waitForSelector('[data-theme-done]');
+      assert(await page.locator('[data-theme-next]').count() === 0, 'THEME 18 には「次のテーマへ」がない');
+      const lesson = await page.locator('[data-theme-lesson]').first().getAttribute('data-theme-lesson');
+      assert(lesson === 'lesson-09', `関連レッスン：${lesson}`);
+      // もう一度実験する：同じテーマを0回から
+      await page.locator('[data-theme-restart]').click();
+      await page.waitForSelector('[data-theme-id="theme-18"][data-theme-phase="intro"]');
+      assert(await page.evaluate(() => window.__patternBuilder.labTheme.ts.totalTrials) === 0, 'もう一度実験すると0回から');
+      await page.evaluate(() => window.__patternBuilder.startTheme('theme-18', { developer: { phase: 'complete' }, seed: 1 }));
+      await page.waitForSelector('[data-theme-done]');
+      await page.locator('[data-theme-lesson]').first().click();
+      await page.waitForSelector('[data-screen="lesson"], [data-screen="lessons"]');
+    });
+    await page.context().close();
+  }
+
+  async function scenarioThemeSpecial(browser) {
+    const page = await newPage(browser, { width: 1024, height: 768 });
+    await check('テーマ実験 THEME 02：表が3回続いた直後の結果を数える（10・100回をまたいで累計。リセットで0）', async () => {
+      await setGrade(page, 'junior2');
+      await page.evaluate(() => window.__patternBuilder.startTheme('theme-02', { seed: 5 }));
+      await page.locator('[data-theme-start="skip"]').click();
+      await page.waitForSelector('[data-theme-streak]');
+      assert(await page.locator('[data-theme-streak]').first().getAttribute('data-theme-streak') === '0', '最初は0');
+      await runTheme(page, 100);
+      await runTheme(page, 1000);
+      const st = await page.evaluate(() => window.__patternBuilder.labTheme.ts.streakStats());
+      const shown = await page.locator('[data-theme-streak]').first().evaluate((e) => [e.dataset.themeStreak, e.dataset.themeStreakSame, e.dataset.themeStreakOther].map(Number));
+      assert(shown[0] === st.eligible && shown[1] === st.same && shown[2] === st.other, `表示：${shown} 集計：${JSON.stringify(st)}`);
+      assert(st.eligible > 60 && st.same + st.other === st.eligible, `該当 ${st.eligible}`);
+      // 1回目からの変化の再生では数えない
+      await page.locator('[data-theme-step]:not([hidden]) [data-lab-replay]').first().click();
+      await page.waitForSelector('[data-lab-motion="replay"]');
+      await page.locator('[data-lab-motion-stop]').click();
+      await page.waitForSelector('[data-lab-motion]', { state: 'detached' });
+      await themeIdle(page);
+      assert((await page.evaluate(() => window.__patternBuilder.labTheme.ts.streakStats().eligible)) === st.eligible, '再生では増えない');
+      await page.locator('[data-theme-step]:not([hidden]) [data-lab-reset]').first().click();
+      await confirmOk(page);
+      await page.waitForFunction(() => window.__patternBuilder.labTheme.ts.streakStats().eligible === 0);
+    });
+    await check('テーマ実験 THEME 11：2つの条件（戻さない・同時）を切り替えて実験。両方1回以上で発見へ', async () => {
+      await page.evaluate(() => window.__patternBuilder.startTheme('theme-11', { seed: 2 }));
+      await page.locator('[data-theme-start="skip"]').click();
+      await page.waitForSelector('[data-theme-step-select]');
+      assert(await page.locator('[data-theme-step-select]').first().count() === 1, '条件の切り替え');
+      await runTheme(page, 10);
+      assert(await page.locator('[data-theme-discover]:visible').isDisabled(), 'もう1つの条件がまだ');
+      assert(await page.locator('[data-theme-missing]:visible').count() === 1, 'まだの条件を表示');
+      await page.locator('[data-theme-step-select="1"]:visible').click();
+      await page.waitForSelector('[data-theme-step="1"]:not([hidden])');
+      await runTheme(page, 10);
+      const t = await page.evaluate(() => [0, 1].map((i) => window.__patternBuilder.labTheme.ts.trialsOf(i)));
+      assert(t.join(',') === '10,10', `条件ごとの回数：${t}`);
+      await page.locator('[data-theme-discover]:visible').click();
+      await page.waitForSelector('[data-theme-phase="discovery"]');
+      assert(await page.locator('[data-theme-row]').count() >= 2, '両方の条件の結果');
+    });
+    await check('テーマ実験 THEME 10・13：比較実験（両方○回）で実験し、発見で実験A・Bを比べる', async () => {
+      for (const id of ['theme-10', 'theme-13']) {
+        await page.evaluate((x) => window.__patternBuilder.startTheme(x, { seed: 3 }), id);
+        await page.locator('[data-theme-start="skip"]').click();
+        await page.waitForSelector('[data-theme-step]:not([hidden]) [data-lab-comparison]');
+        await runTheme(page, 100);
+        const t = await page.evaluate(() => window.__patternBuilder.labTheme.ts.trialsOf(0));
+        assert(t === 100, `${id}：${t}`);
+        await page.locator('[data-theme-discover]:visible').click();
+        await page.waitForSelector('[data-theme-phase="discovery"]');
+        assert(await page.locator('[data-theme-row]').count() >= 2, `${id}：実験A・B`);
+      }
+    });
+    await check('テーマ実験：グラフの変化は推奨テーマではオン。テーマを終えると元の設定に戻る', async () => {
+      await page.evaluate(() => window.__patternBuilder.startLab('lab-coin'));
+      await page.waitForSelector('[data-lab-play="lab-coin"]');
+      const motion = page.locator('[data-lab-graph-anim]').first();
+      {
+        await motion.click();
+        const off = await page.evaluate(async () => (await import('./js/ui/lab-play-screen.js')).graphMotionPreference());
+        assert(off === false, 'オフにした');
+        await page.evaluate(() => window.__patternBuilder.startTheme('theme-01'));
+        await page.waitForSelector('[data-theme-phase="intro"]');
+        assert(await page.evaluate(async () => (await import('./js/ui/lab-play-screen.js')).graphMotionPreference()) === true, 'テーマ中はオン');
+        await page.evaluate(() => window.__patternBuilder.showLabSelect('theme'));
+        await page.waitForSelector('.lab-select');
+        assert(await page.evaluate(async () => (await import('./js/ui/lab-play-screen.js')).graphMotionPreference()) === false, '元の設定に戻る');
+        await page.evaluate(async () => (await import('./js/ui/lab-play-screen.js')).setGraphMotionPreference(true));
+      }
+    });
+    await check('テーマ実験：開発者確認（全テーマの検証・途中の画面からのプレビュー）', async () => {
+      await page.evaluate(() => window.__patternBuilder.showTitle());
+      for (let i = 0; i < 7; i += 1) await page.locator('[data-credit]').click();
+      await page.waitForSelector('[data-dev-panel]', { timeout: 10000 });
+      await page.locator('[data-dev-tab="lab"]').click();
+      await page.waitForSelector('[data-dev-section="lab-themes"]');
+      await page.locator('[data-action="dev-lab-theme-validate"]').click();
+      await page.waitForSelector('[data-dev-theme-validate="ok"]');
+      assert(await page.locator('[data-dev-theme]').count() === 18, 'テーマの一覧');
+      await page.locator('[data-dev-field="lab-theme"]').selectOption('theme-13');
+      await page.locator('[data-action="dev-lab-theme-quiz"]').click();
+      await page.waitForSelector('[data-theme-id="theme-13"][data-theme-phase="discovery"] [data-theme-quiz]');
+      assert(await page.locator('[data-theme-dev]:visible').count() >= 1, 'テスト用データと表示');
+      await page.locator('[data-theme-view="discovery"] [data-action="back"]').first().click();
+      await page.waitForSelector('[data-theme-phase="experiment"]');
+    });
+    await page.context().close();
+  }
+
+  async function scenarioThemeResponsive(browser) {
+    for (const vp of SIZES) {
+      const label = `${vp.width}x${vp.height}`;
+      const page = await newPage(browser, vp);
+      await check(`テーマ実験：${label} で横にはみ出さず、実験ボタン・発見へ進むボタンに届く`, async () => {
+        await openThemeTab(page);
+        await assertNoHorizontalOverflow(page, `${label} テーマ一覧`);
+        await page.evaluate(() => window.__patternBuilder.startTheme('theme-11', { seed: 1 }));
+        await page.waitForSelector('[data-theme-phase="intro"]');
+        await assertNoHorizontalOverflow(page, `${label} 疑問・予想`);
+        await page.locator('[data-theme-start="skip"]').scrollIntoViewIfNeeded();
+        await page.locator('[data-theme-start="skip"]').click();
+        await page.waitForSelector('[data-theme-phase="experiment"]');
+        await assertNoHorizontalOverflow(page, `${label} 実験・観察`);
+        const run = page.locator('[data-theme-step]:not([hidden]) [data-lab-run="1"]').first();
+        await run.scrollIntoViewIfNeeded();
+        await assertInViewport(page, '[data-theme-step]:not([hidden]) [data-lab-run="1"]', `${label} 実験ボタン`);
+        await page.locator('[data-theme-discover]:visible').scrollIntoViewIfNeeded();
+        await assertInViewport(page, '[data-theme-step]:not([hidden]) [data-theme-discover]', `${label} 発見へ進む`);
+        if ([390, 844, 1366].includes(vp.width)) await page.screenshot({ path: path.join(shotDir, `lab-theme-experiment-${label}.png`) });
+        await page.evaluate(() => window.__patternBuilder.startTheme('theme-02', { developer: { phase: 'discovery' }, seed: 1 }));
+        await page.waitForSelector('[data-theme-quiz]');
+        await assertNoHorizontalOverflow(page, `${label} 発見`);
+        await page.evaluate(() => window.__patternBuilder.startTheme('theme-13', { developer: { phase: 'complete' }, seed: 1 }));
+        await page.waitForSelector('[data-theme-done]');
+        await assertNoHorizontalOverflow(page, `${label} まとめ`);
+        await page.locator('[data-theme-to-list]').scrollIntoViewIfNeeded();
+        await assertInViewport(page, '[data-theme-to-list]', `${label} テーマ一覧へ`);
+        if ([390, 844].includes(vp.width)) await page.screenshot({ path: path.join(shotDir, `lab-theme-complete-${label}.png`), fullPage: true });
+      });
+      await page.context().close();
+    }
+  }
+
   return {
     scenarioTitle, scenarioRun, scenarioCoin, scenarioDeveloper, scenarioResponsive,
     scenarioBall, scenarioLottery, scenarioJanken, scenarioRoulette, scenarioComparison, scenarioDeveloper7B, scenarioResponsive7B,
     scenarioMoreParts, scenarioGraphMotion,
+    scenarioThemeList, scenarioThemeFlow, scenarioThemeSpecial, scenarioThemeResponsive,
   };
 }

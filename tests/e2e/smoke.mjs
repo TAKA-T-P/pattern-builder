@@ -268,7 +268,7 @@ async function scenarioTitleSetupHelp(browser) {
     await page.locator('[data-course="elementary6"]').click();
     assert(await bodyBg() === elementaryBg && elementaryBg !== 'rgb(224, 242, 254)', `小6以上で元の背景に戻る ${await bodyBg()}`);
     assert((await page.locator('.title__footer').textContent()).includes('©2026 T.TAKEMOTO / KEC Glows'), 'クレジット');
-    assert((await page.locator('.title__footer').textContent()).includes('Ver. 0.8.1'), 'バージョン');
+    assert((await page.locator('.title__footer').textContent()).includes('Ver. 0.8.2'), 'バージョン');
   });
   await check('あそびかた：25ページのスライド（前へ・次へ・閉じる・ページ番号）', async () => {
     await page.locator('[data-action="help"]').click();
@@ -1498,6 +1498,11 @@ try {
     await lab.scenarioMoreParts(browser);
     await lab.scenarioGraphMotion(browser);
     if (!process.env.PB_QUICK) await lab.scenarioResponsive7B(browser);
+    console.log('■ 第7-C段階（確率実験室：テーマ実験）');
+    await lab.scenarioThemeList(browser);
+    await lab.scenarioThemeFlow(browser);
+    await lab.scenarioThemeSpecial(browser);
+    if (!process.env.PB_QUICK) await lab.scenarioThemeResponsive(browser);
   }
   if (only) throw new Error(`PB_ONLY=${only} のため、ほかの確認は省略しました`);
   console.log('■ タイトル・設定・あそびかた');

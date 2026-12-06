@@ -1,0 +1,195 @@
+/* =========================================================
+   確率実験室：テーマ実験（第7-C段階 Ver. 0.8.2）
+   自由実験と同じシアン系の配色。テーマ専用の色は「発見」（黄）と「理解確認」（緑）の見出しだけ。
+   .lab の中だけに効く（ほかのモードの配置には影響しない）。
+   ========================================================= */
+
+/* ---------- 実験選択画面：自由実験／テーマ実験の切り替え ---------- */
+.lab-mode-tabs {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 4px;
+  border-radius: calc(var(--radius) + 4px); background: #E0F7FA; border: 2px solid #A5F3FC;
+}
+.lab-mode-tab {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 52px; padding: 6px 10px;
+  border: 2px solid transparent; border-radius: var(--radius); background: transparent; color: var(--lab-dark); cursor: pointer; font: inherit;
+}
+.lab-mode-tab.is-active { background: #fff; border-color: var(--lab); box-shadow: 0 3px 0 #0E7490; }
+.lab-mode-tab:focus-visible { outline: 3px solid var(--lab); outline-offset: 2px; }
+.lab-mode-tab__name { font-weight: 900; font-size: 1.05rem; }
+.lab-mode-tab__desc { font-size: 0.78rem; color: var(--lab-muted); font-weight: 700; }
+
+/* ---------- テーマ一覧 ---------- */
+.lab-theme-list { display: flex; flex-direction: column; gap: 14px; }
+.lab-theme-list__chapter { display: flex; flex-direction: column; gap: 8px; }
+.lab-theme-list__head { font-size: 1.02rem; color: var(--lab-dark); display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 0; padding-bottom: 4px; border-bottom: 2px solid #A5F3FC; }
+.lab-theme-list__ch { font-size: 0.78rem; font-weight: 900; letter-spacing: 0.08em; color: var(--lab); }
+.lab-theme-list__head h3, .lab-theme-list__head strong { margin: 0; font-size: 1.02rem; color: var(--lab-dark); }
+.lab-theme-list__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 8px; }
+.lab-theme-card {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: 'icon code arrow' 'icon body arrow'; align-items: center; gap: 0 10px; min-height: 76px; padding: 8px 12px; text-align: left;
+  border: 2px solid var(--lab); border-radius: var(--radius); background: #fff; color: var(--color-text); cursor: pointer; font: inherit;
+  box-shadow: 0 3px 0 #0E7490;
+}
+.lab-theme-card:active { transform: translateY(2px); box-shadow: 0 1px 0 #0E7490; }
+.lab-theme-card:focus-visible { outline: 3px solid var(--lab); outline-offset: 2px; }
+.lab-theme-card__icon { grid-area: icon; font-size: 1.9rem; }
+.lab-theme-card .lab-card__arrow { grid-area: arrow; font-size: 1.3rem; color: var(--lab); }
+.lab-theme-card__body { grid-area: body; display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.lab-theme-card__code { grid-area: code; font-size: 0.72rem; font-weight: 900; letter-spacing: 0.06em; color: var(--lab); }
+.lab-theme-card__title { font-weight: 900; color: var(--lab-dark); line-height: 1.3; overflow-wrap: anywhere; }
+.lab-theme-card__desc { font-size: 0.82rem; color: var(--color-text); overflow-wrap: anywhere; }
+.lab-theme-card__meta { font-size: 0.74rem; color: var(--lab-muted); font-weight: 700; }
+
+/* ---------- テーマ実験の画面（疑問・予想／発見／まとめ） ---------- */
+.lab-theme__view[hidden] { display: none !important; }
+.lab-theme__view { display: flex; flex-direction: column; min-height: 100dvh; }
+.lab-theme__body {
+  width: min(860px, 100%); margin: 0 auto; padding: 12px 14px calc(24px + var(--safe-bottom));
+  display: flex; flex-direction: column; gap: 12px;
+}
+.lab-theme__head { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; }
+.lab-theme__code { margin: 0; font-size: 0.8rem; font-weight: 900; letter-spacing: 0.08em; color: var(--lab); }
+.lab-theme__title { margin: 0; font-size: 1.35rem; color: var(--lab-dark); overflow-wrap: anywhere; }
+.lab-theme__head.is-compact .lab-theme__title { font-size: 1.1rem; }
+.lab-theme__meta { margin: 0; text-align: center; font-size: 0.85rem; color: var(--lab-muted); font-weight: 700; }
+.lab-theme__dev {
+  margin: 4px 0 0; padding: 4px 10px; border-radius: 8px; background: #FEF3C7; border: 1px dashed #D97706;
+  font-size: 0.8rem; font-weight: 700; color: #92400E;
+}
+
+/* 進み方（疑問・予想 → 実験・観察 → 発見） */
+.lab-theme__progress { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; margin: 4px 0 0; padding: 0; list-style: none; }
+.lab-theme__progress-item {
+  padding: 2px 10px; border-radius: 999px; border: 1.5px solid #A5F3FC; background: #fff;
+  font-size: 0.78rem; font-weight: 800; color: var(--lab-muted);
+}
+.lab-theme__progress-item.is-done { background: #ECFEFF; color: var(--lab-dark); }
+.lab-theme__progress-item.is-done::before { content: '✓ '; }
+.lab-theme__progress-item.is-current { background: var(--lab); border-color: var(--lab); color: #fff; }
+.lab-theme__progress.is-small { margin: 0; justify-content: flex-end; }
+.lab-theme__progress.is-small .lab-theme__progress-item { padding: 0 8px; font-size: 0.7rem; }
+
+.lab-theme__card {
+  background: var(--color-surface); border: 2px solid #A5F3FC; border-radius: var(--radius); padding: 10px 14px; min-width: 0;
+  display: flex; flex-direction: column; gap: 6px;
+}
+.lab-theme__card-label { margin: 0; font-weight: 900; color: var(--lab-dark); }
+.lab-theme__question { border-color: var(--lab); background: #F0FDFF; }
+.lab-theme__question-text { margin: 0; font-size: 1.12rem; font-weight: 800; line-height: 1.55; overflow-wrap: anywhere; }
+.lab-theme__predict-q { margin: 0; font-weight: 700; }
+.lab-theme__options .lab-seg__btn { flex: 1 1 200px; white-space: normal; text-align: center; line-height: 1.35; }
+.lab-theme__pred-result { margin: 0; font-weight: 700; color: var(--lab-muted); }
+.lab-theme__note { margin: 0; font-size: 0.88rem; line-height: 1.6; }
+.lab-theme__trials { margin: 0; font-size: 0.85rem; color: var(--lab-muted); font-weight: 700; }
+.lab-theme__actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.lab-theme__actions .btn { min-height: 48px; }
+.lab-theme__actions--wrap .btn { flex: 1 1 220px; }
+.lab-theme__why { display: flex; flex-wrap: wrap; gap: 6px; }
+.lab-theme__discoveries { border-color: #FCD34D; background: #FFFBEB; }
+.lab-theme__discoveries .lab-theme__card-label { color: #92400E; }
+.lab-theme__discoveries ul, .lab-theme__discoveries ol { margin: 0; padding-left: 1.3em; display: flex; flex-direction: column; gap: 4px; line-height: 1.6; }
+.lab-theme__quiz { border-color: #86EFAC; background: #F0FDF4; }
+.lab-theme__quiz .lab-theme__card-label { color: #166534; }
+
+/* 実験結果の表（自由実験の度数表と同じ見た目） */
+.lab-theme-result { overflow-x: auto; }
+.lab-theme-result .lab-freq__table { min-width: 100%; }
+
+/* ---------- 実験・観察：自由実験の画面の上に置くガイド ---------- */
+.lab-theme__step[hidden] { display: none !important; }
+.lab-theme-bar {
+  width: min(1360px, 100%); margin: 8px auto 0; padding: 8px 12px; border-radius: var(--radius);
+  background: #F0FDFF; border: 2px solid var(--lab); display: flex; flex-direction: column; gap: 6px;
+  box-sizing: border-box;
+}
+.lab-play > .lab-theme-bar { width: calc(min(1360px, 100%) - 28px); }
+.lab-theme-bar__top { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.lab-theme-bar__code { font-size: 0.74rem; font-weight: 900; letter-spacing: 0.06em; color: var(--lab); }
+.lab-theme-bar__title { flex: 1 1 auto; min-width: 0; font-weight: 900; color: var(--lab-dark); overflow-wrap: anywhere; }
+.lab-theme-bar__q summary { cursor: pointer; font-weight: 700; overflow-wrap: anywhere; }
+.lab-theme-bar__pred { margin: 4px 0 0; font-size: 0.85rem; color: var(--lab-muted); font-weight: 700; }
+.lab-theme-bar__steps { display: flex; flex-wrap: wrap; gap: 6px; }
+.lab-theme-bar__steps .lab-seg__btn { flex: 1 1 180px; white-space: normal; }
+.lab-theme-bar__guide { margin: 0; padding: 6px 10px; border-radius: 8px; background: #fff; border-left: 4px solid var(--lab); font-weight: 700; line-height: 1.5; }
+.lab-theme-bar__rec { margin: 0; font-size: 0.82rem; color: var(--lab-muted); font-weight: 700; }
+.lab-theme-bar__live { margin: 0; padding-left: 1.2em; font-size: 0.88rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.lab-theme-bar__next { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.lab-theme-bar__go { min-height: 46px; }
+.lab-theme-bar__hint { font-size: 0.82rem; color: var(--lab-muted); font-weight: 700; }
+.lab-locked__value { margin: 0; padding: 6px 10px; border-radius: 8px; background: #F1F5F9; font-weight: 700; overflow-wrap: anywhere; }
+
+/* THEME 02：表が続いた直後の結果 */
+.lab-theme-streak { padding: 6px 10px; border-radius: 10px; background: #fff; border: 2px solid #FCD34D; }
+.lab-theme-streak__title { margin: 0 0 4px; font-weight: 900; color: #92400E; }
+.lab-theme-streak__table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 0.9rem; }
+.lab-theme-streak__table th, .lab-theme-streak__table td { padding: 3px 6px; border-bottom: 1px solid #FDE68A; text-align: right; }
+.lab-theme-streak__table th:first-child, .lab-theme-streak__table td:first-child { text-align: left; }
+.lab-theme-streak__note { margin: 4px 0 0; font-size: 0.8rem; color: var(--lab-muted); }
+
+/* ---------- 理解確認クイズ ---------- */
+.lab-theme-quiz { display: flex; flex-direction: column; gap: 6px; }
+.lab-theme-quiz + .lab-theme-quiz { margin-top: 8px; padding-top: 8px; border-top: 1px dashed #86EFAC; }
+.lab-theme-quiz__q { margin: 0; font-weight: 800; line-height: 1.55; }
+.lab-theme-quiz__options { display: flex; flex-direction: column; gap: 6px; }
+.lab-theme-quiz__opt {
+  min-height: 46px; padding: 8px 12px; text-align: left; border-radius: 10px; border: 2px solid #BBF7D0; background: #fff;
+  color: var(--color-text); font: inherit; font-weight: 700; cursor: pointer; line-height: 1.4;
+}
+.lab-theme-quiz__opt.is-selected { border-color: #16A34A; background: #DCFCE7; }
+.lab-theme-quiz__opt.is-answer { border-color: #15803D; box-shadow: inset 0 0 0 2px #15803D; }
+.lab-theme-quiz__opt:focus-visible { outline: 3px solid #16A34A; outline-offset: 2px; }
+.lab-theme-quiz__fb { padding: 6px 10px; border-radius: 8px; line-height: 1.6; font-size: 0.92rem; }
+.lab-theme-quiz__fb p { margin: 0; }
+.lab-theme-quiz__fb.is-correct { background: #DCFCE7; border: 1px solid #86EFAC; }
+.lab-theme-quiz__fb.is-retry { background: #FFF7ED; border: 1px solid #FED7AA; }
+.lab-theme-quiz__fb.is-reveal { background: #EFF6FF; border: 1px solid #BFDBFE; }
+
+/* ---------- まとめ（THEME COMPLETE!） ---------- */
+.lab-theme-done__banner {
+  display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 14px; text-align: center;
+  border-radius: var(--radius); color: #fff; background: linear-gradient(135deg, var(--lab-dark), var(--lab) 60%, #06B6D4);
+}
+.lab-theme-done__check { font-size: 2rem; margin: 0; }
+.lab-theme-done__label { margin: 0; font-size: 1.5rem; font-weight: 900; letter-spacing: 0.08em; }
+.lab-theme-done__banner .lab-theme__code { color: #CFFAFE; }
+.lab-theme-done__banner .lab-theme__title, .lab-theme-done__banner h2 { color: #fff; margin: 0; font-size: 1.15rem; }
+.lab-theme-done__list { margin: 0; display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; }
+.lab-theme-done__list dt { font-weight: 900; color: var(--lab-dark); }
+.lab-theme-done__list dd { margin: 0; display: flex; flex-direction: column; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.lab-theme-done__row { font-size: 0.9rem; }
+.lab-theme-done__quiz { display: flex; flex-direction: column; gap: 2px; font-size: 0.9rem; line-height: 1.6; }
+.lab-theme-done__quiz p { margin: 0; }
+
+/* ---------- スマートフォン ---------- */
+@media (orientation: portrait) and (max-width: 599px) {
+  .lab-mode-tab__desc { display: none; }
+  .lab-mode-tab { min-height: 46px; }
+  .lab-theme__title { font-size: 1.15rem; }
+  .lab-theme__question-text { font-size: 1rem; }
+  .lab-theme-bar { margin-top: 6px; padding: 6px 8px; }
+  .lab-play > .lab-theme-bar { width: calc(100% - 16px); }
+  .lab-theme-bar__top .lab-theme__progress { display: none; }
+  .lab-theme-bar__guide { font-size: 0.88rem; }
+  .lab-theme__actions--wrap .btn { flex-basis: 100%; }
+  .lab-theme-done__list { grid-template-columns: 1fr; }
+  .lab-theme-done__list dd { margin-bottom: 4px; }
+}
+/* 横向きのスマートフォン：ガイドは小さく（実験ボタンとグラフの場所を残す） */
+@media (max-height: 500px) and (orientation: landscape) {
+  .lab-mode-tab { min-height: 40px; padding: 4px 8px; }
+  .lab-mode-tab__desc { display: none; }
+  .lab-theme-card { min-height: 60px; padding: 6px 10px; }
+  .lab-theme-card__desc { display: none; }
+  .lab-theme__body { gap: 8px; padding-top: 8px; }
+  .lab-theme__title { font-size: 1.05rem; }
+  .lab-theme__question-text { font-size: 0.98rem; }
+  .lab-theme-bar { margin-top: 4px; padding: 4px 8px; gap: 4px; }
+  .lab-theme-bar__top .lab-theme__progress, .lab-theme-bar__rec { display: none; }
+  .lab-theme-bar__guide { padding: 3px 8px; font-size: 0.82rem; }
+  .lab-theme-bar__q summary { font-size: 0.85rem; }
+  .lab-theme-bar__go { min-height: 38px; }
+  .lab-theme-done__banner { padding: 8px; }
+  .lab-theme-done__check { font-size: 1.4rem; }
+  .lab-theme-done__label { font-size: 1.2rem; }
+}
+.lab-theme-result .lab-freq__table th:first-child, .lab-theme-result .lab-freq__table td:first-child { text-align: left; }

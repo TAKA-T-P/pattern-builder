@@ -1,5 +1,5 @@
 /**
- * 確率実験室：実験画面（全6種類の実験で共通。第7-A段階 Ver. 0.8.0、第7-B段階 Ver. 0.8.1）。
+ * 確率実験室：実験画面（全6種類の実験で共通。第7-A段階 Ver. 0.8.0、第7-B段階 Ver. 0.8.1、テーマ実験の中で使うための設定は Ver. 0.8.2）。
  *
  * 実験設定（条件・観察する結果・予想）→ 実験（1回・10回・100回・1000回を加算）→ 結果（度数表・棒グラフ・折れ線グラフ）
  * → 理論（理論値の表示・「なぜこの確率になるの？」）を、同じ画面で自由に行き来できる（順番に進める必要はない）。
@@ -39,9 +39,18 @@ const frac = (p, size = 'sm') => renderFraction({ numerator: p.numerator, denomi
 const num = (n) => n.toLocaleString('ja-JP');
 
 /**
- * グラフの変化をアニメーションで見せるか（Ver. 0.8.1 追加）。確率実験室の中では実験を変えても引き継ぐ（保存はしない。初期はオフ）
+ * グラフの変化をアニメーションで見せるか（Ver. 0.8.1 追加）。確率実験室の中では実験を変えても引き継ぐ（保存はしない。初期はオン）
  */
-const graphPrefs = { animate: false };
+const graphPrefs = { animate: true };
+
+/** グラフの変化の設定を読む・変える（Ver. 0.8.2：テーマ実験は開始時に変え、終了時に元に戻す） */
+export function graphMotionPreference() {
+  return graphPrefs.animate;
+}
+
+export function setGraphMotionPreference(value) {
+  graphPrefs.animate = Boolean(value);
+}
 
 function reducedMotion() {
   return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -68,7 +77,9 @@ export function outcomeDetail(session, values) {
 export class LabPlayScreen {
   /**
    * @param {HTMLElement} container
-   * @param {object} o { screens, session, onBack(), onHelp(), preset（外部の設定データ。lab-preset.js）, rngFactory() }
+   * @param {object} o { screens, session, onBack(), onHelp(), preset（外部の設定データ。lab-preset.js）, rngFactory(),
+   *   theme（Ver. 0.8.2 テーマ実験から開くとき）: { slot（観察ガイドを入れる要素）, onUpdate()（描き直したとき）, onBackRequest()（もどる）,
+   *   backLabel, lockConfig（実験条件を固定）, hidePrediction（テーマの予想を使う）, hideComparisonEntry, keepSession（破棄しない）, initialTab } }
    */
   constructor(container, o) {
     this.container = container;
@@ -85,6 +96,8 @@ export class LabPlayScreen {
     this.zoomModal = null;
     this.comparison = null;
     if (o.preset) applyPresetToSession(this.session, o.preset);
+    this.theme = o.theme ?? null;
+    if (this.theme?.initialTab) this.ui.tab = this.theme.initialTab;
     this.mount();
     this.refresh();
     if (o.preset?.mode === 'comparison') this.openComparison(o.preset.comparisonType, { targetId: o.preset.targetId, baseConfig: o.preset.config });
@@ -104,15 +117,16 @@ export class LabPlayScreen {
     this.root = h('div', { class: `lab lab-play lab-theme--${exp.id.replace('lab-', '')}`, dataset: { labPlay: exp.id } },
       h('header', { class: 'topbar lab-topbar' },
         h('button', {
-          type: 'button', class: 'btn btn--ghost btn--icon topbar__back', onClick: () => this.back(), 'aria-label': '実験選択へ戻る', dataset: { action: 'back', sfx: 'cancel' },
-        }, '‹ もどる'),
+          type: 'button', class: 'btn btn--ghost btn--icon topbar__back', onClick: () => this.back(), 'aria-label': this.theme ? 'テーマ実験を終了する' : '実験選択へ戻る', dataset: { action: 'back', sfx: 'cancel' },
+        }, this.theme?.backLabel ?? '‹ もどる'),
         h('h1', { class: 'topbar__title lab-topbar__title' }, `${exp.icon} ${exp.name}`),
         h('div', { class: 'lab-topbar__tools' },
           renderSoundToggle('lab-topbar__sound'),
           h('button', {
             type: 'button', class: 'btn btn--ghost btn--icon', 'aria-label': 'あそびかた', title: 'あそびかた', onClick: () => this.o.onHelp?.(), dataset: { action: 'lab-help' },
           }, '？'))),
-      h('p', { class: 'lab-play__intro' }, exp.intro),
+      this.theme?.slot ?? null,
+      this.theme ? null : h('p', { class: 'lab-play__intro' }, exp.intro),
       exp.assumption ? h('p', { class: 'lab-play__assumption', dataset: { labAssumption: '' } }, `※ ${exp.assumption}`) : null,
       h('div', { class: 'lab-play__grid' },
         h('div', { class: 'lab-play__left' }, this.settingsEl, this.stageEl),
@@ -128,6 +142,7 @@ export class LabPlayScreen {
     this.renderResults();
     this.renderTheoryPanel();
     this.zoomRender?.();
+    this.theme?.onUpdate?.();
   }
 
   get busy() {
@@ -145,9 +160,16 @@ export class LabPlayScreen {
     const el = this.settingsEl;
     const open = el.querySelector('details.lab-predict')?.open ?? false;
     clearElement(el);
-    el.append(...renderConfigFields({
-      experiment: this.exp, config: s.config, busy: this.busy, onChange: (patch) => this.changeConfig(patch),
-    }));
+    if (this.theme?.lockConfig) {
+      // テーマ実験：テーマの目的に関係する条件は固定（変えられないことを表示する）
+      el.append(h('div', { class: 'lab-field lab-locked', dataset: { labLocked: '' } },
+        h('span', { class: 'lab-field__label' }, '実験条件（このテーマでは固定）'),
+        h('p', { class: 'lab-locked__value' }, `🔒 ${configSummary(this.exp, s.config)}`)));
+    } else {
+      el.append(...renderConfigFields({
+        experiment: this.exp, config: s.config, busy: this.busy, onChange: (patch) => this.changeConfig(patch),
+      }));
+    }
     if (this.ui.notice) el.append(h('p', { class: 'lab-notice', role: 'status', dataset: { labNotice: '' } }, this.ui.notice));
     // 観察する結果（分類）：実験結果はそのまま、同じ基本結果から集計し直す
     const dists = s.distributions();
@@ -161,7 +183,7 @@ export class LabPlayScreen {
         onClick: () => this.changeDistribution(d.id),
       }, d.label)))));
     el.append(this.renderTargetPicker());
-    el.append(this.renderPrediction(open));
+    if (!this.theme?.hidePrediction) el.append(this.renderPrediction(open));
   }
 
   renderTargetPicker() {
@@ -326,7 +348,7 @@ export class LabPlayScreen {
     }
     el.append(this.renderRunButtons());
     // 比較実験（玉：戻す・戻さない、じゃんけん：2人・3人）
-    const types = comparisonTypesFor(this.exp.id);
+    const types = this.theme?.hideComparisonEntry ? [] : comparisonTypesFor(this.exp.id);
     if (types.length) {
       el.append(h('div', { class: 'lab-compare-entry' }, types.map((type) => h('button', {
         type: 'button',
@@ -767,6 +789,7 @@ export class LabPlayScreen {
     this.renderResults();
     this.renderTheoryPanel();
     this.zoomRender?.();
+    this.theme?.onUpdate?.();
   }
 
   scheduleMotion(fn, ms) {
@@ -890,6 +913,10 @@ export class LabPlayScreen {
   }
 
   async back() {
+    if (this.theme?.onBackRequest) {
+      this.theme.onBackRequest();
+      return;
+    }
     if (this.session.totalTrials > 0) {
       const ok = await this.screens.confirm({
         title: '実験の終了', message: '実験を終了しますか？ 今回の実験結果は保存されません。', okLabel: '終了する', cancelLabel: 'つづける',
@@ -1006,7 +1033,7 @@ export class LabPlayScreen {
     this.zoomRender = null;
     this.comparison?.dispose();
     this.comparison = null;
-    this.session.dispose();
+    if (!this.theme?.keepSession) this.session.dispose();
     soundManager.cancelScheduled();
     if (typeof document !== 'undefined' && document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
   }
