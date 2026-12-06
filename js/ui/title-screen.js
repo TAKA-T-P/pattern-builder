@@ -11,7 +11,7 @@
  * Ver. 0.7.6：エンディングを一度でも見たら、右上（効果音のボタンの左）に👑を出す（押すと見返せる）。
  * Ver. 0.8.0：主要5モードの下（学習記録などの上）に、少しコンパクトな「確率実験室」のカード（Ver. 0.8.2 までは中学2年生以上だけ。Ver. 0.8.3 から両方のコース）。
  *   第8段階で「発展学習」を足したときに、横に並べられるまとまり（title__extra-menu）にしている。
- * Ver. 0.9.0：確率実験室の横に「発展学習」（🧠 ADVANCED LEARNING・オレンジ・アンバー系）のカード。両方のコースで表示。
+ * Ver. 0.9.0：確率実験室の横に「発展学習」（🧠・オレンジ・アンバー系）のカード。両方のコースで表示（Ver. 0.9.1 で「ADVANCED LEARNING」の文字を削除）。
  */
 import { APP_INFO, TITLE_COURSES } from '../config.js';
 import { h, s } from '../utils/helpers.js';
@@ -135,13 +135,12 @@ export function renderTitleScreen(container, {
           }) : null,
           onAdvanced ? menuCard({
             action: 'advanced', icon: '🧠', title: '発展学習', desc: 'もう一歩先の数学にチャレンジ！', cls: 'menu-card--advanced menu-card--compact', onClick: onAdvanced,
-            extra: h('span', { class: 'menu-card__en' }, 'ADVANCED LEARNING'),
           }) : null) : null,
         // 学習記録・あそびかた・設定（コンパクトなボタン）
         h('div', { class: 'title__sub-menu' },
           subButton('records', '📊', '学習記録', '自分の成長を確認しよう！', onRecords),
           subButton('help', '❔', 'あそびかた', 'アプリの操作方法を確認しよう！', onHelp),
-          subButton('settings', '⚙', '設定・データ管理', '記録の引継ぎなど', onSettings))),
+          subButton('settings', '⚙', '設定・管理', '記録の引継ぎなど', onSettings))),
       // 著作権表示（開発者確認画面を開く隠し操作は app.js で付ける。見た目は変えない）
       h('footer', { class: 'title__footer', dataset: { credit: '' } }, `${APP_INFO.credit} ｜ Ver. ${APP_INFO.version}`)),
   );

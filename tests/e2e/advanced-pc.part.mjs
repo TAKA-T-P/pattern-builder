@@ -103,7 +103,7 @@ export function advancedScenarios(hp) {
         assert(ids.join(',') === 'lab,advanced', `${grade}：${ids}`);
         assert(await page.locator('.title__main-menu .menu-card').count() === 5, '主要な5つのモード');
         const text = await page.locator('[data-action="advanced"]').textContent();
-        assert(text.includes('発展学習') && text.includes('ADVANCED LEARNING') && text.includes('もう一歩先の数学にチャレンジ！'), text);
+        assert(text.includes('発展学習') && !text.includes('ADVANCED LEARNING') && text.includes('もう一歩先の数学にチャレンジ！'), text);
       }
       await assertNoHorizontalOverflow(page, 'タイトル');
       await page.screenshot({ path: path.join(shotDir, 'adv-title-1024x768.png') });
