@@ -16,7 +16,7 @@ import { h, prefersReducedMotion } from '../../utils/helpers.js';
 import { sfx } from '../../audio/sound-manager.js';
 import { applyNumberKey } from '../number-pad.js';
 import {
-  FORMULA_LABELS, OP_LABELS, cloneTokens, findToken, formulaToken, fractionToken, integerToken, opToken, parenToken, specFromTokens, tokensFromSpec,
+  FORMULA_LABELS, OP_LABELS, cloneTokens, findToken, formulaToken, fractionToken, integerToken, isExpandableType, opToken, parenToken, specFromTokens, tokensFromSpec,
 } from '../../advanced/expression/expression-schema.js';
 import { checkFormulaToken, collectFormulaNodes, parseMessage, parseTokens } from '../../advanced/expression/expression-parser.js';
 import {
@@ -654,10 +654,15 @@ export class FormulaWorkspace {
       key('⌫', () => this.backspace(), { action: 'pcw-backspace' }, { cls: 'pcw-key--erase', aria: '1つ消す', sfx: 'none' }),
     ];
     keys.forEach((k) => { if (k.getAttribute('aria-label')) k.title = k.getAttribute('aria-label'); });
+    // 色をつける（目立たせる）のは、式に nPr・nCr・n! があるときだけ（4×3 のような式では色をつけない）
+    const hasExpandable = (list) => list.some((t) => (t.kind === 'fraction'
+      ? hasExpandable(t.numerator) || hasExpandable(t.denominator)
+      : t.kind === 'formula' && isExpandableType(t.type)));
+    const expandable = hasExpandable(this.tokens);
     const expandButton = this.needsExpansion
       ? h('button', {
         type: 'button',
-        class: `btn btn--primary pcw-expand-btn${this.stale || this.confirmedSpec === null ? ' is-attention' : ''}`,
+        class: `btn ${expandable ? 'btn--primary' : 'btn--secondary'} pcw-expand-btn${expandable && (this.stale || this.confirmedSpec === null) ? ' is-attention' : ''}`,
         dataset: { action: 'pcw-expand', sfx: 'none' },
         disabled: this.locked || !this.tokens.length,
         onClick: () => this.confirmExpansion(true),

@@ -215,11 +215,21 @@ export function advancedScenarios(hp) {
       await page.locator('[data-pcw-digit="2"]').click();
       let st = (await page.locator('[data-pcw-expr] [data-token-id]').allTextContents()).join('|');
       assert(st === '12', `12 になる ${st}`);
+      const expandCls = () => page.locator('[data-action="pcw-expand"]').getAttribute('class');
+      assert(!/btn--primary|is-attention/.test(await expandCls()), `数だけの式では「式をひろげる」に色をつけない ${await expandCls()}`);
       await page.locator('[data-action="pcw-backspace"]').click();
       st = (await page.locator('[data-pcw-expr] [data-token-id]').allTextContents()).join('|');
       assert(st === '1', `⌫ で 1 ${st}`);
       await page.locator('[data-action="pcw-clear"]').click();
       assert(await page.locator('[data-pcw-expr] [data-token-id]').count() === 0, 'クリアで空');
+      await page.locator('[data-pcw-digit="4"]').click();
+      await page.locator('[data-pcw-op="*"]').click();
+      await page.locator('[data-pcw-digit="3"]').click();
+      assert(!/btn--primary/.test(await expandCls()), '4×3 では色をつけない');
+      await page.locator('[data-pcw-op="*"]').click();
+      await addFormula(page, 'factorial', [3]);
+      assert(/btn--primary/.test(await expandCls()), `n! を入れると色がつく ${await expandCls()}`);
+      await page.locator('[data-action="pcw-clear"]').click();
     });
     await check('問題演習（じっくり）：構文エラーは誤答にしない・トークンの編集・元に戻す／やり直す', async () => {
       const q = await current(page);
