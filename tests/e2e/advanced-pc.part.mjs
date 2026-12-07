@@ -13,6 +13,7 @@
  * 実機・Safari・Firefox・音が実際に聞こえるかは、ここでは確認しない（ヘッドレスの Chrome）。
  */
 import path from 'node:path';
+import { openTitleMode, revealTitleMode } from './title-menu.mjs';
 
 const SIZES = [
   { width: 320, height: 568 }, { width: 360, height: 740 }, { width: 390, height: 844 },
@@ -96,12 +97,12 @@ export function advancedScenarios(hp) {
   // ---------------------------------------------------------------- タイトル・メニュー
   async function scenarioTitleMenu(browser) {
     const page = await newPage(browser, { width: 1024, height: 768 });
-    await check('発展学習：タイトル画面のカード（両方のコース・確率実験室の横・主要5モードはそのまま）', async () => {
+    await check('発展学習：タイトル画面のカード（両方のコース・「学ぶ」の中の確率実験室の次）', async () => {
       for (const grade of ['elementary6', 'junior2']) {
         await setGrade(page, grade);
-        const ids = await page.locator('.title__extra-menu .menu-card').evaluateAll((els) => els.map((e) => e.dataset.action));
-        assert(ids.join(',') === 'lab,advanced', `${grade}：${ids}`);
-        assert(await page.locator('.title__main-menu .menu-card').count() === 5, '主要な5つのモード');
+        const ids = await page.locator('.title__mode-panel--learn .menu-card').evaluateAll((els) => els.map((e) => e.dataset.action));
+        assert(ids.join(',') === 'lessons,training,lab,advanced', `${grade}：${ids}`);
+        assert(await page.locator('.title__mode-panel .menu-card').count() === 7, '主要な7つのモード');
         const text = await page.locator('[data-action="advanced"]').textContent();
         assert(text.includes('発展学習') && !text.includes('ADVANCED LEARNING') && text.includes('もう一歩先の数学にチャレンジ！'), text);
       }
@@ -111,7 +112,7 @@ export function advancedScenarios(hp) {
     await check('発展学習：メニュー → 計算で求めよう！・入試チャレンジ（Ver. 0.9.1。未実装のカードは出さない）', async () => {
       // コースの切り替えは設定として保存されるので、発展学習の画面だけで比べる
       let before = await storage(page);
-      await page.locator('[data-action="advanced"]').click();
+      await openTitleMode(page, 'advanced');
       await page.waitForSelector('.hatten-menu');
       assert(await page.locator('.hatten-menu .hatten-card').count() === 2, 'カードは「計算で求めよう！」「入試チャレンジ」');
       const menuText = await page.locator('.hatten-menu').textContent();
@@ -136,7 +137,7 @@ export function advancedScenarios(hp) {
       assert(await storage(page) === before, 'localStorage は変わらない（中2）');
       await setGrade(page, 'elementary6');
       before = await storage(page);
-      await page.locator('[data-action="advanced"]').click();
+      await openTitleMode(page, 'advanced');
       await page.locator('[data-action="pc"]').click();
       await page.locator('[data-action="pc-tutorial"]').click();
       await page.waitForSelector('.hatten-lessons');
@@ -436,7 +437,7 @@ export function advancedScenarios(hp) {
       assert((await page.locator('.help__page-number').textContent()).trim() === '1 / 8', '1 / 8');
       await page.keyboard.press('Escape');
       await page.waitForSelector('.modal--help', { state: 'detached' });
-      await page.locator('[data-action="advanced"]').click();
+      await openTitleMode(page, 'advanced');
       await page.waitForSelector('.hatten-menu');
       await page.locator('[data-action="adv-help"]').click();
       await page.waitForSelector('.modal--help');
@@ -452,9 +453,9 @@ export function advancedScenarios(hp) {
       const page = await newPage(browser, vp);
       await check(`発展学習：${label} で横にはみ出さず、入力パネル・答え合わせ・自動計算に届く`, async () => {
         await setGrade(page, 'junior2');
-        await page.locator('[data-action="advanced"]').scrollIntoViewIfNeeded();
+        await revealTitleMode(page, 'advanced');
         await assertNoHorizontalOverflow(page, `${label} タイトル`);
-        await page.locator('[data-action="advanced"]').click();
+        await openTitleMode(page, 'advanced');
         await page.waitForSelector('.hatten-menu');
         await assertNoHorizontalOverflow(page, `${label} メニュー`);
         await page.locator('[data-action="pc"]').click();

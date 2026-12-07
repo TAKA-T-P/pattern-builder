@@ -1,0 +1,108 @@
+/* =========================================================
+   タイトル画面：「学ぶ」「チャレンジ」（Ver. 0.9.1 のあと）
+   主要な7つのモードを2つのボタン（同じ行に横並び）にまとめ、押すとその下にモードのカードが開く。
+   学ぶ：レッスン・トレーニング・確率実験室・発展学習／チャレンジ：パターン・クエスト・段位認定・パーフェクトチャレンジ
+   ========================================================= */
+.title__modes { display: flex; flex-direction: column; gap: 10px; }
+.title__mode-switch { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+
+.title__mode-btn {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 0;
+  min-height: 112px;
+  padding: 12px 8px 8px;
+  border: 0;
+  border-radius: var(--radius-lg);
+  color: #fff;
+  text-align: center;
+  cursor: pointer;
+  transition: transform 0.08s, opacity 0.15s;
+}
+.title__mode-btn--learn {
+  background: linear-gradient(135deg, #1D4ED8, var(--color-primary) 70%, #14B8A6);
+  box-shadow: 0 5px 0 #1E3A8A, var(--shadow);
+}
+.title__mode-btn--challenge {
+  background: linear-gradient(135deg, #B91C1C, #EA580C 60%, #F59E0B);
+  box-shadow: 0 5px 0 #7F1D1D, var(--shadow);
+}
+.title__mode-btn:active { transform: translateY(2px); }
+.title__mode-btn:focus-visible { outline: 3px solid var(--color-selected); outline-offset: 3px; }
+.title__mode-icon { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 14px; background: rgba(255, 255, 255, 0.22); font-size: 1.7rem; line-height: 1; }
+.title__mode-label { font-size: 1.45rem; font-weight: 900; line-height: 1.2; white-space: nowrap; }
+.title__mode-desc { font-size: 0.72rem; font-weight: 600; line-height: 1.3; opacity: 0.95; }
+.title__mode-chevron { font-size: 0.9rem; line-height: 1; transition: transform 0.15s; }
+.title__mode-btn.is-open .title__mode-chevron { transform: rotate(180deg); }
+/* 開いているほうを目立たせ、もう一方を少し控えめにする */
+.title__mode-btn.is-open { outline: 3px solid #fff; outline-offset: -6px; }
+.title__modes.has-open .title__mode-btn:not(.is-open) { opacity: 0.72; }
+
+/* 開いたモードのカード */
+.title__mode-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  padding: 10px;
+  border-radius: var(--radius-lg);
+  animation: title-panel-in 0.18s ease-out;
+}
+.title__mode-panel[hidden] { display: none; }
+.title__mode-panel--learn { background: #E0F2FE; }
+.title__mode-panel--challenge { background: #FFEDD5; }
+.title__mode-panel .menu-card { min-height: 68px; padding: 10px 14px; gap: 12px; }
+.title__mode-panel .menu-card__icon { width: 42px; height: 42px; font-size: 1.45rem; }
+.title__mode-panel .menu-card__title { font-size: 1.2rem; }
+.title__mode-panel .menu-card__desc { font-size: 0.82rem; }
+.title__mode-panel .menu-card__arrow { font-size: 1.6rem; }
+@keyframes title-panel-in {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .title__mode-panel { animation: none; }
+}
+
+/* スマートフォン縦向き：「パーフェクトチャレンジ」などを1行に収める */
+@media (orientation: portrait) and (max-width: 599px) {
+  .title__mode-panel .menu-card__title { white-space: nowrap; font-size: min(1.15rem, 4.6vw); }
+  .title__mode-panel .menu-card__desc { font-size: 0.76rem; }
+}
+@media (max-width: 359px) {
+  .title__mode-label { font-size: 1.25rem; }
+  .title__mode-desc { font-size: 0.66rem; }
+}
+
+/* 幅に余裕がある画面：カードを2列（チャレンジは広ければ3列）に並べる */
+@media (min-width: 600px) and (min-height: 501px) {
+  .title__mode-panel { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 1000px) and (min-height: 700px) {
+  .title__menu { width: min(760px, 100%); }
+  .title__courses, .title__sub-menu { width: min(560px, 100%); margin: 0 auto; }
+  .title__mode-btn { min-height: 124px; }
+  .title__mode-label { font-size: 1.6rem; }
+  .title__mode-desc { font-size: 0.8rem; }
+  .title__mode-panel--challenge { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .title__mode-panel--challenge .menu-card { grid-template-columns: 1fr; justify-items: center; text-align: center; }
+  .title__mode-panel--challenge .menu-card__arrow { display: none; }
+}
+
+/* スマートフォン横向き（高さが低い）：ボタンとカードを詰める */
+@media (orientation: landscape) and (max-height: 500px) {
+  .title__modes { gap: 6px; }
+  .title__mode-switch { gap: 6px; }
+  .title__mode-btn { flex-direction: row; gap: 8px; min-height: 52px; padding: 6px 10px 6px 8px; }
+  .title__mode-icon { width: 32px; height: 32px; font-size: 1.15rem; border-radius: 10px; }
+  .title__mode-label { font-size: 1.1rem; }
+  .title__mode-desc { display: none; }
+  .title__mode-panel { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; padding: 6px; }
+  .title__mode-panel .menu-card { grid-template-columns: auto minmax(0, 1fr); min-height: 46px; padding: 4px 8px; gap: 6px; }
+  .title__mode-panel .menu-card__icon { width: 28px; height: 28px; font-size: 1rem; border-radius: 8px; }
+  .title__mode-panel .menu-card__title { font-size: 0.88rem; white-space: normal; line-height: 1.2; }
+  .title__mode-panel .menu-card__desc, .title__mode-panel .menu-card__arrow { display: none; }
+}

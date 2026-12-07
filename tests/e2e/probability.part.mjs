@@ -3,6 +3,7 @@
  * 分数の入力・約分不足・分母と分子の逆・確率0（何も選ばない）・反対の場合・設定画面の学習内容・スマートフォンの配置。
  */
 import path from 'node:path';
+import { openTitleMode, revealTitleMode } from './title-menu.mjs';
 
 /** ?test フックで、いまのステップの正しい答えを入れて答え合わせし、次のステップへ進む（操作の確認が目的でないステップ用） */
 export async function autoSolveStep(page, { next = true } = {}) {
@@ -250,13 +251,13 @@ export function probabilityScenarios(ctx) {
   async function scenarioLearningContentSetup(browser) {
     const page = await newPage(browser, { width: 390, height: 844 });
     await check('[390x844] 設定画面：学習内容の選択（小6以上は非表示・中2以上は確率が初期値）と確率のトレーニング', async () => {
-      await page.locator('[data-action="training"]').click();
+      await openTitleMode(page, 'training');
       await page.waitForSelector('.setup');
       assert(await page.locator('[data-group="learningContent"]').count() === 0, '小6以上は学習内容を表示しない');
       // 学習コースはタイトル画面で選ぶ
       await page.locator('[data-action="back"]').click();
       await page.locator('[data-course="junior2"]').click();
-      await page.locator('[data-action="training"]').click();
+      await openTitleMode(page, 'training');
       await page.waitForSelector('.setup');
       const labels = await page.locator('.setup__label').allTextContents();
       assert(labels.join(',') === '問題数,学習内容,出題形式,難易度,出題カテゴリ', `並び順 ${labels}`);

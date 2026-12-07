@@ -5,6 +5,7 @@
  * （音色の心地よさ・実際に聞こえるかは、ここでは確かめない）
  */
 import path from 'node:path';
+import { openTitleMode, revealTitleMode } from './title-menu.mjs';
 
 const SIZES = [
   { width: 390, height: 844 }, { width: 360, height: 740 }, { width: 320, height: 568 },
@@ -331,7 +332,7 @@ export function soundScenarios(h) {
     const page = await newPage(browser, { width: 1024, height: 768 });
     await check('チャレンジ：開始の音・PERFECT! のあとに称号獲得音（3つを同時に鳴らさない）。演出中に画面を離れると続きの音を取り消す', async () => {
       await page.locator('[data-course="junior2"]').click();
-      await page.locator('[data-action="challenge"]').click();
+      await openTitleMode(page, 'challenge');
       await page.waitForSelector('.challenge-setup');
       const start = await soundsOf(page, async () => {
         await page.locator('[data-action="challenge-start"]').click();
@@ -361,7 +362,7 @@ export function soundScenarios(h) {
       assert(!leave.some((x) => x.id === 'titleUnlock'), `画面を離れたら続きの音を取り消す ${ids(leave)}`);
     });
     await check('チャレンジのヒントの確認：開く（ボタンの音）・もう少し考える（閉じる音）・ヒントを見る（ヒントの音だけ）。資格を失っても専用の失敗音はない', async () => {
-      await page.locator('[data-action="challenge"]').click();
+      await openTitleMode(page, 'challenge');
       await page.waitForSelector('.challenge-setup');
       await page.locator('[data-action="challenge-start"]').click();
       await page.waitForSelector('[data-challenge-progress]');

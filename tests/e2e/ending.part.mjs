@@ -8,6 +8,7 @@
  * 音楽が実際に聞こえるかは確認しない（ヘッドレスの Chrome）。
  */
 import path from 'node:path';
+import { openTitleMode, revealTitleMode } from './title-menu.mjs';
 
 export function endingScenarios(hp) {
   const {
@@ -84,7 +85,7 @@ export function endingScenarios(hp) {
           unlockedTitles: ['01', '02', '03', '04', '05', '06', '07', '08', '09'].map((n) => `perfect-title-${n}`),
         };
       }));
-      await page.locator('[data-action="challenge"]').click();
+      await openTitleMode(page, 'challenge');
       await page.waitForSelector('.challenge-setup');
       await page.locator('[data-course="counting-mixed"]').click();
       await page.locator('[data-group="difficulty"][data-value="3"]').click();

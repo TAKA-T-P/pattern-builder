@@ -4,6 +4,7 @@
  * 学習記録との分離（保存データが変わらないこと）・レスポンシブ表示を確かめる。
  */
 import path from 'node:path';
+import { openTitleMode, revealTitleMode } from './title-menu.mjs';
 
 const SAVE_KEY = 'pattern-builder:save:v1';
 
@@ -61,7 +62,7 @@ export function developerScenarios(h) {
       assert(!(await isDevOpen(page)), '別の場所のタップで数え直していない');
       // タイトル画面を離れると数え直す
       await tapCredit(page, 5);
-      await page.locator('[data-action="training"]').click();
+      await openTitleMode(page, 'training');
       await page.waitForSelector('[data-screen="setup"]');
       await page.evaluate(() => window.__patternBuilder.showTitle());
       await page.waitForSelector('.title');

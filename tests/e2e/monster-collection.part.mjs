@@ -9,6 +9,7 @@
  * 記録は store.update で直接書き込んで用意する（前のステージをクリアした状態）。バトルの解答は ?test フックを使う。
  */
 import path from 'node:path';
+import { openTitleMode, revealTitleMode } from './title-menu.mjs';
 
 const SIZES = [
   { width: 320, height: 568 }, { width: 360, height: 740 }, { width: 390, height: 844 },
@@ -39,8 +40,8 @@ export function collectionScenarios(hp) {
   }
   async function openWorlds(page) {
     await page.evaluate(() => window.__patternBuilder.showTitle());
-    await page.locator('[data-action="quest"]').scrollIntoViewIfNeeded();
-    await page.locator('[data-action="quest"]').click();
+    await revealTitleMode(page, 'quest');
+    await openTitleMode(page, 'quest');
     await page.waitForSelector('.quest-worlds');
   }
   /**

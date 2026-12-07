@@ -9,6 +9,7 @@
  * 実機・Safari・Firefox・音が実際に聞こえるかは、ここでは確認しない（ヘッドレスの Chrome）。
  */
 import path from 'node:path';
+import { openTitleMode, revealTitleMode } from './title-menu.mjs';
 
 const SIZES = [
   { width: 320, height: 568 }, { width: 360, height: 740 }, { width: 390, height: 844 },
@@ -49,22 +50,23 @@ export function labScenarios(hp) {
 
   async function scenarioTitle(browser) {
     const page = await newPage(browser, { width: 1024, height: 768 });
-    await check('確率実験室：タイトル画面のカードは小学6年生以上・中学2年生以上の両方に出す（主要な5つのモードはそのまま）', async () => {
+    await check('確率実験室：タイトル画面の「学ぶ」のカードは小学6年生以上・中学2年生以上の両方に出す', async () => {
       await setGrade(page, 'elementary6');
-      assert(await page.locator('.title__extra-menu [data-action="lab"]').count() === 1, '小学6年生以上にも出す');
-      assert(await page.locator('.title__main-menu .menu-card').count() === 5, '小学6年生以上：主要な5つのモード');
+      assert(await page.locator('.title__mode-panel--learn [data-action="lab"]').count() === 1, '小学6年生以上にも出す');
+      assert(await page.locator('.title__mode-panel .menu-card').count() === 7, '小学6年生以上：主要な7つのモード');
+      await revealTitleMode(page, 'lab');
       await page.screenshot({ path: path.join(shotDir, 'lab-title-e6-1024x768.png') });
       await setGrade(page, 'junior2');
-      assert(await page.locator('.title__extra-menu [data-action="lab"]').count() === 1, '中学2年生以上には出す');
-      assert(await page.locator('.title__main-menu .menu-card').count() === 5, '主要な5つのモード');
-      const order = await page.locator('.title__main-menu, .title__extra-menu, .title__sub-menu').evaluateAll((els) => els.map((e) => e.className.split(' ')[0]));
-      assert(order.join(',') === 'title__main-menu,title__extra-menu,title__sub-menu', `並び：${order}`);
+      assert(await page.locator('.title__mode-panel--learn [data-action="lab"]').count() === 1, '中学2年生以上には出す');
+      assert(await page.locator('.title__mode-panel .menu-card').count() === 7, '主要な7つのモード');
+      const order = await page.locator('.title__modes, .title__sub-menu').evaluateAll((els) => els.map((e) => e.className.split(' ')[0]));
+      assert(order.join(',') === 'title__modes,title__sub-menu', `並び：${order}`);
       const text = await page.locator('[data-action="lab"]').textContent();
       assert(!/LEARNING|CHALLENGE|ADVENTURE/.test(text), 'カテゴリの英語の見出しは出さない');
       await page.screenshot({ path: path.join(shotDir, 'lab-title-1024x768.png') });
     });
     await check('確率実験室：実験選択（6つの実験をすべて開ける。COMING SOON はない）', async () => {
-      await page.locator('[data-action="lab"]').click();
+      await openTitleMode(page, 'lab');
       await page.waitForSelector('.lab-select');
       const ids = await page.locator('[data-lab-id]').evaluateAll((els) => els.map((e) => e.dataset.labId));
       assert(ids.join(',') === 'lab-coin,lab-dice,lab-ball,lab-lottery,lab-janken,lab-roulette', `実験の並び：${ids}`);
@@ -267,9 +269,9 @@ export function labScenarios(hp) {
       const page = await newPage(browser, vp);
       await check(`確率実験室：${label} で横にはみ出さず、実験ボタン・戻るに届く`, async () => {
         await setGrade(page, 'junior2');
-        await page.locator('[data-action="lab"]').scrollIntoViewIfNeeded();
+        await revealTitleMode(page, 'lab');
         await assertNoHorizontalOverflow(page, `${label} タイトル`);
-        await page.locator('[data-action="lab"]').click();
+        await openTitleMode(page, 'lab');
         await page.waitForSelector('.lab-select');
         await assertNoHorizontalOverflow(page, `${label} 実験選択`);
         await page.locator('[data-lab-id="lab-dice"]').click();
@@ -715,7 +717,7 @@ export function labScenarios(hp) {
   }
   async function openThemeTab(page) {
     await setGrade(page, 'junior2');
-    await page.locator('[data-action="lab"]').click();
+    await openTitleMode(page, 'lab');
     await page.waitForSelector('.lab-select[data-lab-mode="free"]');
     await page.locator('[data-lab-mode-tab="theme"]').click();
     await page.waitForSelector('.lab-select[data-lab-mode="theme"]');
@@ -725,7 +727,7 @@ export function labScenarios(hp) {
     const page = await newPage(browser, { width: 1024, height: 768 });
     await check('テーマ実験：自由実験／テーマ実験のタブ（初期は自由実験）。18テーマ・4チャプター、すべて最初から選べる。クリア表示はない', async () => {
       await setGrade(page, 'junior2');
-      await page.locator('[data-action="lab"]').click();
+      await openTitleMode(page, 'lab');
       await page.waitForSelector('.lab-select[data-lab-mode="free"]');
       assert(await page.locator('[data-lab-mode-tab="free"][aria-selected="true"]').count() === 1, '初期は自由実験');
       assert(await page.locator('[data-lab-id]').count() === 6, '自由実験の6つの実験');
@@ -984,7 +986,7 @@ export function labScenarios(hp) {
     await check('確率実験室（Ver. 0.8.3）：小学6年生以上でも開ける。あそびかたに確率実験室のページ。関連レッスンはそのコースで受けられるものだけ', async () => {
       await setGrade(page, 'elementary6');
       const before = await recordsOf(page);
-      await page.locator('.title__extra-menu [data-action="lab"]').click();
+      await openTitleMode(page, 'lab');
       await page.waitForSelector('.lab-select');
       await page.locator('[data-lab-id="lab-coin"]').click();
       await page.waitForSelector('[data-lab-play="lab-coin"]');

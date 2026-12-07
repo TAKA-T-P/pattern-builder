@@ -5,6 +5,7 @@
  * 樹形図・表の正しい状態の入力だけは ?test フック（run.fillSolution）を使い、答え合わせは画面の処理（play.onCheck）で行う。
  */
 import path from 'node:path';
+import { openTitleMode, revealTitleMode } from './title-menu.mjs';
 
 const SIZES = [
   { width: 320, height: 568 }, { width: 360, height: 740 }, { width: 390, height: 844 },
@@ -105,7 +106,7 @@ export function questScenarios(hp) {
     const vp = { width: 1024, height: 768 };
     const page = await newPage(browser, vp);
     await check('クエスト：タイトルのクエストのボタン（見出し・PATTERN QUEST・進み具合は出さない）', async () => {
-      const titleText = await page.locator('.title__main-menu').textContent();
+      const titleText = await page.locator('.title__modes').textContent();
       for (const t of ['LEARNING', 'CHALLENGE', 'ADVENTURE']) assert(!titleText.includes(t), `「${t}」が表示されている`);
       const card = page.locator('[data-action="quest"]');
       const text = await card.textContent();
@@ -114,7 +115,7 @@ export function questScenarios(hp) {
       for (const a of ['lessons', 'training', 'challenge', 'rank', 'records', 'help', 'settings']) assert(await page.locator(`[data-action="${a}"]`).count() === 1, a);
     });
     await check('クエスト：ワールド選択（小6は CHAPTER 1 の WORLD 01〜04、02〜04 は未解放と解放条件・図鑑 0 / 20）', async () => {
-      await page.locator('[data-action="quest"]').click();
+      await openTitleMode(page, 'quest');
       await page.waitForSelector('.quest-worlds');
       assert(await page.locator('[data-quest-world]').count() === 4, 'ワールドは4つ');
       assert(await page.locator('[data-quest-world="world-01"]').getAttribute('data-status') === 'open', 'WORLD 01 は解放');
@@ -308,7 +309,7 @@ export function questScenarios(hp) {
     });
     await check('クエスト：ボス（3問・ビルド／サーチ／アンサー）を倒すと BOSS CLEAR!・WORLD CLEAR!・WORLD COMPLETE!', async () => {
       await page.evaluate(() => window.__patternBuilder.showTitle());
-      await page.locator('[data-action="quest"]').click();
+      await openTitleMode(page, 'quest');
       await page.locator('[data-quest-world="world-01"]').click();
       assert(await page.locator('[data-quest-stage="01-boss"]').getAttribute('data-status') === 'open', 'ボス解放');
       await startFromStageList(page, '01-boss');
@@ -458,8 +459,8 @@ export function questScenarios(hp) {
         await assertNoHorizontalOverflow(page, `${label} タイトル`);
         const shot = [390, 568, 844, 1024, 1920].includes(vp.width);
         if (shot) await page.screenshot({ path: path.join(shotDir, `quest-title-${label}.png`) });
-        await page.locator('[data-action="quest"]').scrollIntoViewIfNeeded();
-        await page.locator('[data-action="quest"]').click();
+        await revealTitleMode(page, 'quest');
+        await openTitleMode(page, 'quest');
         await page.waitForSelector('.quest-worlds');
         await assertNoHorizontalOverflow(page, `${label} ワールド`);
         if (shot) await page.screenshot({ path: path.join(shotDir, `quest-worlds-${label}.png`) });

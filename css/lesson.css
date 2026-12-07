@@ -4,7 +4,6 @@
    ========================================================= */
 
 /* ---------- タイトル：レッスン・トレーニング（主要）、あそびかた（補助） ---------- */
-.title__main-menu { display: flex; flex-direction: column; gap: 12px; }
 .menu-card--lesson {
   background: linear-gradient(135deg, #2563EB, #0EA5E9);
   box-shadow: 0 5px 0 #1D4ED8, var(--shadow);
@@ -354,7 +353,6 @@ button.lv-ball { cursor: pointer; }
   .lv-tree__viewport { height: clamp(200px, 40dvh, 360px); }
   .lv-bag { grid-template-columns: minmax(0, 1fr); }
   .lv-bag__bag, .lv-bag__out { min-height: 72px; }
-  .title__main-menu { gap: 10px; }
 }
 /* スマートフォン縦向き：テンキーを開いていても操作の指示（吹き出し）は表示する */
 @media (orientation: portrait) and (max-width: 599px) {
@@ -370,5 +368,4 @@ button.lv-ball { cursor: pointer; }
   .play--lesson.has-panel .qcard { display: none; }
   .lv-tree__viewport, .lv-compare .lv-tree__viewport, .lv-link .lv-tree__viewport, .lv-link .lv-table__viewport { height: calc(100dvh - 170px); min-height: 150px; }
   .lv-table__viewport { max-height: calc(100dvh - 160px); }
-  .title__main-menu .menu-card { min-height: 56px; padding: 8px 12px; }
 }

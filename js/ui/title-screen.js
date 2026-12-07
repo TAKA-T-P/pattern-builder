@@ -10,8 +10,11 @@
  * レッスン・トレーニング・パターン・クエスト・段位認定・パーフェクトチャレンジ（広い画面では3列）。
  * Ver. 0.7.6：エンディングを一度でも見たら、右上（効果音のボタンの左）に👑を出す（押すと見返せる）。
  * Ver. 0.8.0：主要5モードの下（学習記録などの上）に、少しコンパクトな「確率実験室」のカード（Ver. 0.8.2 までは中学2年生以上だけ。Ver. 0.8.3 から両方のコース）。
- *   第8段階で「発展学習」を足したときに、横に並べられるまとまり（title__extra-menu）にしている。
+ *   第8段階で「発展学習」を足したときに、横に並べられるまとまりにした。
  * Ver. 0.9.0：確率実験室の横に「発展学習」（🧠・オレンジ・アンバー系）のカード。両方のコースで表示（Ver. 0.9.1 で「ADVANCED LEARNING」の文字を削除）。
+ * Ver. 0.9.1 のあと：ボタンが多くなったので、主要な7つのモードを「学ぶ」「チャレンジ」の2つのボタン（横に並べる）にまとめる。
+ *   学ぶ：レッスン・トレーニング・確率実験室・発展学習／チャレンジ：パターン・クエスト・段位認定・パーフェクトチャレンジ。
+ *   ボタンを押すと、その下にモードのカードが開く。
  */
 import { APP_INFO, TITLE_COURSES } from '../config.js';
 import { h, s } from '../utils/helpers.js';
@@ -47,6 +50,53 @@ export function buildLogo() {
   }
   svg.append(grid);
   return svg;
+}
+
+/** 開いている「学ぶ」「チャレンジ」（モードから戻ったときも同じものを開いておく。アプリを開き直すと閉じた状態） */
+let openGroup = null;
+
+/**
+ * 「学ぶ」「チャレンジ」の2つのボタン（同じ行に横並び）と、押すと開くモードのカード。
+ * もう一度押すと閉じる。もう一方を押すと、そちらに切り替わる。
+ */
+function modeMenu(groups) {
+  const buttons = new Map();
+  const panels = new Map();
+  const update = () => {
+    for (const g of groups) {
+      const isOpen = openGroup === g.id;
+      buttons.get(g.id).setAttribute('aria-expanded', String(isOpen));
+      buttons.get(g.id).classList.toggle('is-open', isOpen);
+      panels.get(g.id).hidden = !isOpen;
+    }
+    root.classList.toggle('has-open', groups.some((g) => g.id === openGroup));
+  };
+  for (const g of groups) {
+    buttons.set(g.id, h('button', {
+      type: 'button',
+      class: `title__mode-btn title__mode-btn--${g.id}`,
+      'aria-controls': `title-modes-${g.id}`,
+      dataset: { action: `modes-${g.id}`, sfx: 'select' },
+      onClick: () => {
+        openGroup = openGroup === g.id ? null : g.id;
+        update();
+        // スマートフォンでは、開いたカードが画面の下に隠れないようにする
+        if (openGroup) panels.get(g.id).lastElementChild?.scrollIntoView?.({ block: 'nearest' });
+      },
+    },
+    h('span', { class: 'title__mode-icon', 'aria-hidden': 'true' }, g.icon),
+    h('span', { class: 'title__mode-label' }, g.label),
+    h('span', { class: 'title__mode-desc' }, g.desc),
+    h('span', { class: 'title__mode-chevron', 'aria-hidden': 'true' }, '▾')));
+    panels.set(g.id, h('div', {
+      class: `title__mode-panel title__mode-panel--${g.id}`, id: `title-modes-${g.id}`, role: 'group', 'aria-label': g.label,
+    }, g.cards.filter(Boolean)));
+  }
+  const root = h('div', { class: 'title__modes' },
+    h('div', { class: 'title__mode-switch' }, groups.map((g) => buttons.get(g.id))),
+    groups.map((g) => panels.get(g.id)));
+  update();
+  return root;
 }
 
 export function renderTitleScreen(container, {
@@ -98,44 +148,39 @@ export function renderTitleScreen(container, {
             dataset: { course: c.id, sfx: 'select' },
             onClick: () => { if (c.id !== course.id) onGrade?.(c.id); },
           }, c.label))),
-        // 主要な学習モード（上から レッスン・トレーニング・パターン・クエスト・段位認定・パーフェクトチャレンジ。
-        // 広い画面では「レッスン・トレーニング」「パターン・クエスト」「段位認定・パーフェクトチャレンジ」の3列）
-        h('div', { class: `title__main-menu${onQuest ? ' title__main-menu--grouped' : ''}` },
-          h('div', { class: 'title__group title__group--learning' },
-            menuCard({
-              action: 'lessons', icon: '📘', title: 'レッスン', cls: 'menu-card--lesson', onClick: onLessons, disabled: !lessonsAvailable,
-              desc: lessonsAvailable ? '基本から学んでみよう！' : 'レッスンのデータを読み込めませんでした',
-            }),
-            menuCard({ action: 'training', icon: '▶', title: 'トレーニング', desc: 'いろいろな問題にチャレンジ！', onClick: onTraining })),
-          onQuest ? h('div', { class: 'title__group title__group--adventure' },
-            menuCard({
-              action: 'quest',
-              icon: '🗺️',
-              title: 'パターン・クエスト',
-              desc: 'モンスターを倒して、冒険の世界を攻略しよう！',
-              cls: 'menu-card--quest',
-              onClick: onQuest,
-            })) : null,
-          h('div', { class: 'title__group title__group--challenge' },
-            onRank ? menuCard({
-              action: 'rank',
-              icon: '🥋',
-              title: '段位認定',
-              desc: '2分間で何点取れるか挑戦！',
-              cls: 'menu-card--rank',
-              onClick: onRank,
-            }) : null,
-            menuCard({
-              action: 'challenge', icon: '🏆', title: 'パーフェクトチャレンジ', desc: '5問すべての正解を目指そう！', cls: 'menu-card--challenge', onClick: onChallenge,
-            }))),
-        // 確率実験室・発展学習（記録・実験回数などは表示しない。PC・タブレット横向きでは横に並べる）
-        onLab || onAdvanced ? h('div', { class: 'title__extra-menu' },
-          onLab ? menuCard({
-            action: 'lab', icon: '🧪', title: '確率実験室', desc: '予想して、試して、発見しよう！', cls: 'menu-card--lab menu-card--compact', onClick: onLab,
-          }) : null,
-          onAdvanced ? menuCard({
-            action: 'advanced', icon: '🧠', title: '発展学習', desc: 'もう一歩先の数学にチャレンジ！', cls: 'menu-card--advanced menu-card--compact', onClick: onAdvanced,
-          }) : null) : null,
+        // 主要な7つのモードは「学ぶ」「チャレンジ」の2つのボタンにまとめる（押すと、その下にモードのカードが開く）
+        modeMenu([
+          {
+            id: 'learn', icon: '📚', label: '学ぶ', desc: '基本・練習・実験・発展',
+            cards: [
+              menuCard({
+                action: 'lessons', icon: '📘', title: 'レッスン', cls: 'menu-card--lesson', onClick: onLessons, disabled: !lessonsAvailable,
+                desc: lessonsAvailable ? '基本から学んでみよう！' : 'レッスンのデータを読み込めませんでした',
+              }),
+              menuCard({ action: 'training', icon: '▶', title: 'トレーニング', desc: 'いろいろな問題にチャレンジ！', onClick: onTraining }),
+              onLab ? menuCard({
+                action: 'lab', icon: '🧪', title: '確率実験室', desc: '予想して、試して、発見しよう！', cls: 'menu-card--lab', onClick: onLab,
+              }) : null,
+              onAdvanced ? menuCard({
+                action: 'advanced', icon: '🧠', title: '発展学習', desc: 'もう一歩先の数学にチャレンジ！', cls: 'menu-card--advanced', onClick: onAdvanced,
+              }) : null,
+            ],
+          },
+          {
+            id: 'challenge', icon: '⚔️', label: 'チャレンジ', desc: 'クエスト・段位・パーフェクト',
+            cards: [
+              onQuest ? menuCard({
+                action: 'quest', icon: '🗺️', title: 'パターン・クエスト', desc: 'モンスターを倒して、冒険の世界を攻略しよう！', cls: 'menu-card--quest', onClick: onQuest,
+              }) : null,
+              onRank ? menuCard({
+                action: 'rank', icon: '🥋', title: '段位認定', desc: '2分間で何点取れるか挑戦！', cls: 'menu-card--rank', onClick: onRank,
+              }) : null,
+              menuCard({
+                action: 'challenge', icon: '🏆', title: 'パーフェクトチャレンジ', desc: '5問すべての正解を目指そう！', cls: 'menu-card--challenge', onClick: onChallenge,
+              }),
+            ],
+          },
+        ]),
         // 学習記録・あそびかた・設定（コンパクトなボタン）
         h('div', { class: 'title__sub-menu' },
           subButton('records', '📊', '学習記録', '自分の成長を確認しよう！', onRecords),

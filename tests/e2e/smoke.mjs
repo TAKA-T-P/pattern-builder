@@ -26,6 +26,7 @@ import { endingScenarios } from './ending.part.mjs';
 import { labScenarios } from './probability-lab.part.mjs';
 import { advancedScenarios } from './advanced-pc.part.mjs';
 import { examScenarios } from './exam-challenge.part.mjs';
+import { openTitleMode, revealTitleMode } from './title-menu.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const shotDir = path.join(root, 'tests', 'e2e', 'screenshots');
@@ -250,7 +251,7 @@ async function scenarioTitleSetupHelp(browser) {
   const page = await newPage(browser, { width: 1024, height: 768 });
   await check('タイトル：トレーニング・あそびかたのみ表示、バージョン表記', async () => {
     const buttons = await page.locator('.title button').allTextContents();
-    assert(buttons.length === 13, `ボタン数（学習コース2つ・レッスン・トレーニング・チャレンジ・段位認定・クエスト・確率実験室・発展学習・学習記録・あそびかた・設定・効果音） ${buttons.length}`);
+    assert(buttons.length === 15, `ボタン数（学習コース2つ・学ぶ・チャレンジ・その中の7つのモード・学習記録・あそびかた・設定・効果音） ${buttons.length}`);
     // 学習コース：初期値は小学6年生以上（副題「場合の数」・「もとめる！」なし）
     assert(await page.locator('[data-course="elementary6"]').getAttribute('aria-pressed') === 'true', '初期は小学6年生以上');
     assert((await page.locator('.title__subtitle').textContent()) === '～ 場合の数 ～', '小6以上の副題');
@@ -262,7 +263,7 @@ async function scenarioTitleSetupHelp(browser) {
     assert((await page.locator('.title__catch-word').allTextContents()).join(',') === 'つくる！,さがす！,かぞえる！,もとめる！', '中2以上は4つ');
     assert(await bodyBg() === 'rgb(224, 242, 254)', `中2以上の背景は薄い水色 ${await bodyBg()}`);
     await page.screenshot({ path: path.join(shotDir, 'title-junior2-1024x768.png') });
-    await page.locator('[data-action="training"]').click();
+    await openTitleMode(page, 'training');
     await page.waitForSelector('.setup');
     assert(await bodyBg() === 'rgb(224, 242, 254)', '中2以上の設定画面も薄い水色');
     await page.locator('[data-action="back"]').first().click();
@@ -271,6 +272,34 @@ async function scenarioTitleSetupHelp(browser) {
     assert(await bodyBg() === elementaryBg && elementaryBg !== 'rgb(224, 242, 254)', `小6以上で元の背景に戻る ${await bodyBg()}`);
     assert((await page.locator('.title__footer').textContent()).includes('©2026 T.TAKEMOTO / KEC Glows'), 'クレジット');
     assert((await page.locator('.title__footer').textContent()).includes('Ver. 0.9.1'), 'バージョン');
+  });
+  await check('タイトル：「学ぶ」「チャレンジ」の2つのボタン（同じ行）。押すとモードのカードが開き、もう一度押すと閉じる', async () => {
+    await page.reload();
+    await page.waitForSelector('.title');
+    const learn = page.locator('[data-action="modes-learn"]');
+    const challenge = page.locator('[data-action="modes-challenge"]');
+    const [a, b] = [await learn.boundingBox(), await challenge.boundingBox()];
+    assert(Math.abs(a.y - b.y) < 1 && a.x < b.x, `同じ行に横並び ${JSON.stringify([a, b])}`);
+    assert((await learn.textContent()).includes('学ぶ') && (await challenge.textContent()).includes('チャレンジ'), '文言');
+    const visibleCards = () => page.locator('.title__mode-panel .menu-card').evaluateAll((els) => els.filter((e) => e.offsetParent).map((e) => e.dataset.action));
+    assert((await visibleCards()).length === 0, '最初はどちらも閉じている');
+    assert(await learn.getAttribute('aria-expanded') === 'false', 'aria-expanded=false');
+    await learn.click();
+    assert((await visibleCards()).join(',') === 'lessons,training,lab,advanced', `学ぶ：${await visibleCards()}`);
+    assert(await learn.getAttribute('aria-expanded') === 'true', 'aria-expanded=true');
+    await page.screenshot({ path: path.join(shotDir, 'title-learn-1024x768.png') });
+    await challenge.click();
+    assert((await visibleCards()).join(',') === 'quest,rank,challenge', `チャレンジ：${await visibleCards()}`);
+    await page.screenshot({ path: path.join(shotDir, 'title-challenge-1024x768.png') });
+    await challenge.click();
+    assert((await visibleCards()).length === 0, 'もう一度押すと閉じる');
+    // モードから戻ると、開いていたほうが開いたまま
+    await openTitleMode(page, 'rank');
+    await page.waitForSelector('.rank-setup');
+    await page.locator('[data-action="back"]').first().click();
+    await page.waitForSelector('.title');
+    assert((await visibleCards()).join(',') === 'quest,rank,challenge', `戻っても「チャレンジ」が開いている ${await visibleCards()}`);
+    await challenge.click();
   });
   await check('あそびかた：項目の一覧（11項目）から選び、項目ごとのページ（前へ・次へ・項目一覧へ・閉じる・ページ番号）', async () => {
     await page.locator('[data-action="help"]').click();
@@ -306,7 +335,7 @@ async function scenarioTitleSetupHelp(browser) {
     assert(await page.locator('.modal').count() === 0, '閉じる');
   });
   await check('設定：初期値（小6・ミックス・全カテゴリ・入門・5問）、カテゴリの複数選択・すべて選択／解除', async () => {
-    await page.locator('[data-action="training"]').click();
+    await openTitleMode(page, 'training');
     await page.waitForSelector('.setup');
     assert(!(await page.locator('.setup').textContent()).includes('null'), '小6以上の設定画面に「null」を表示しない');
     const pressed = await page.locator('.option[aria-pressed="true"]').evaluateAll((els) => els.map((e) => `${e.dataset.group}=${e.dataset.value}`));
@@ -373,7 +402,7 @@ async function scenarioTitleSetupHelp(browser) {
     // 学習コースはタイトル画面で選ぶ
     await page.locator('[data-action="back"]').click();
     await page.locator('[data-course="junior2"]').click();
-    await page.locator('[data-action="training"]').click();
+    await openTitleMode(page, 'training');
     await page.waitForSelector('.setup');
     // 中2は学習内容「確率」が初期値。★の確率は11カテゴリ（試合の組み合わせは確率の対象外、反対の場合は★★から）
     assert((await note('setup-category')) === '11/11カテゴリ', `中2の確率は11カテゴリ・すべて選択 ${await note('setup-category')}`);
@@ -392,7 +421,7 @@ async function scenarioTitleSetupHelp(browser) {
   await check('設定から開始（選んだ学年・カテゴリ・難易度で出題）→ 中断確認（続ける／中断してもどる）→ もう一度で設定を保持', async () => {
     await page.locator('[data-action="back"]').click();
     await page.locator('[data-course="elementary6"]').click();
-    await page.locator('[data-action="training"]').click();
+    await openTitleMode(page, 'training');
     await page.waitForSelector('.setup');
     await page.locator('[data-group="mode"][data-value="tree"]').click();
     await page.locator('[data-action="categories-none"]').click();
@@ -414,7 +443,7 @@ async function scenarioTitleSetupHelp(browser) {
     await page.locator('[data-action="quit"]').click();
     await page.locator('.modal [data-action="ok"]').click();
     await page.waitForSelector('.title');
-    await page.locator('[data-action="training"]').click();
+    await openTitleMode(page, 'training');
     await page.waitForSelector('.setup');
     const pressed = await page.locator('.option[aria-pressed="true"]').evaluateAll((els) => els.map((e) => `${e.dataset.group}=${e.dataset.value}`));
     assert(pressed.join(',') === 'mode=tree,difficulty=2,category=number', `直前の設定を保持 ${pressed.join(',')}`);
@@ -1155,6 +1184,7 @@ async function scenarioOrientation(browser) {
     await check(`[${tag}] スマートフォン縦向き：上に樹形図（高さ約44%で固定）・下に問題文と操作／枝の追加・テンキー・横向きへの切り替え`, async () => {
       const page = await newPage(browser, { width, height });
       await assertNoHorizontalOverflow(page, `${tag} title`);
+      await revealTitleMode(page, 'training');
       await assertInViewport(page, '[data-action="training"]', `${tag} title`);
       // 中学2年生以上：「つくる！」「さがす！」「かぞえる！」「もとめる！」の4つが同じ行に収まる
       await page.locator('[data-course="junior2"]').click();
@@ -1165,7 +1195,7 @@ async function scenarioOrientation(browser) {
       assert(words.length === 4 && words.every((w) => w.top === words[0].top), `${tag}: 4つのバッジが1行にない ${JSON.stringify(words)}`);
       assert(words[0].left >= 0 && words[3].right <= width, `${tag}: バッジが画面からはみ出している`);
       await page.screenshot({ path: path.join(shotDir, `title-${tag}.png`) });
-      await page.locator('[data-action="training"]').click();
+      await openTitleMode(page, 'training');
       await page.waitForSelector('.setup');
       await assertNoHorizontalOverflow(page, `${tag} setup`);
       const tallest = Math.max(...await page.locator('.option').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height)));
@@ -1249,9 +1279,10 @@ async function scenarioResponsive(browser) {
     await check(`[${tag}] タイトル・設定・樹形図（24通り）・表のレイアウト`, async () => {
       const page = await newPage(browser, { width, height }, { touch: width < 1300 });
       await assertNoHorizontalOverflow(page, `${tag} title`);
+      await revealTitleMode(page, 'training');
       await assertInViewport(page, '[data-action="training"]', `${tag} title`);
       await page.screenshot({ path: path.join(shotDir, `title-${tag}.png`) });
-      await page.locator('[data-action="training"]').click();
+      await openTitleMode(page, 'training');
       await page.waitForSelector('.setup');
       await assertNoHorizontalOverflow(page, `${tag} setup`);
       await page.screenshot({ path: path.join(shotDir, `setup-${tag}.png`), fullPage: true });

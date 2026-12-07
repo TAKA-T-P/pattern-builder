@@ -22,13 +22,6 @@
   box-shadow: 0 4px 0 var(--adv-deep), var(--shadow);
 }
 .menu-card--advanced:active { box-shadow: 0 2px 0 var(--adv-deep); }
-.menu-card__en { display: block; font-size: 0.68rem; letter-spacing: 0.1em; font-weight: 800; opacity: 0.85; }
-@media (min-width: 1000px) and (min-height: 700px) {
-  .title__extra-menu:has(.menu-card--advanced) { width: min(760px, 100%); }
-}
-@media (max-height: 500px) and (orientation: landscape) {
-  .menu-card__en { display: none; }
-}
 
 /* ---------- 共通の枠 ---------- */
 .hatten { display: flex; flex-direction: column; min-height: 100dvh; background: linear-gradient(180deg, var(--adv-softer), transparent 360px); }

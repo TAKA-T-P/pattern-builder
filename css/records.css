@@ -8,10 +8,6 @@
   box-shadow: 0 5px 0 #B45309, var(--shadow);
 }
 .menu-card--challenge:active { box-shadow: 0 3px 0 #B45309; }
-/* スマートフォン縦向き：「パーフェクトチャレンジ」を1行に収める */
-@media (orientation: portrait) and (max-width: 599px) {
-  .title__main-menu .menu-card__title { white-space: nowrap; font-size: min(1.4rem, 4.9vw); }
-}
 .title__sub-menu { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .title__sub {
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0;
@@ -21,14 +17,6 @@
 .title__sub-label { font-weight: 800; font-size: 0.9rem; }
 .title__sub-desc { font-size: 0.68rem; font-weight: 500; color: var(--color-muted); }
 .title__save-warning { max-width: 520px; }
-/* 広い画面では、主要な3つのモードを横に並べる */
-@media (min-width: 1000px) and (min-height: 700px) {
-  .title__menu { width: min(900px, 100%); }
-  .title__main-menu { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-  .title__main-menu .menu-card { grid-template-columns: auto 1fr; min-height: 112px; }
-  .title__main-menu .menu-card__arrow { display: none; }
-  .title__courses, .title__sub-menu { width: min(560px, 100%); margin: 0 auto; }
-}
 
 /* ---------- パーフェクトチャレンジ：設定 ---------- */
 .challenge-setup { display: flex; flex-direction: column; min-height: 100dvh; }
@@ -231,7 +219,5 @@
   .records__body, .settings__body { padding-left: 10px; padding-right: 10px; }
 }
 @media (orientation: landscape) and (max-height: 500px) {
-  .title__main-menu .menu-card { min-height: 52px; padding: 6px 12px; }
-  .title__main-menu .menu-card__desc { font-size: 0.75rem; }
   .title__sub { min-height: 44px; flex-direction: row; gap: 4px; }
 }

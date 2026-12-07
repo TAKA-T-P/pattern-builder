@@ -5,6 +5,7 @@
  * 記録の読み取りにだけ使う。
  */
 import path from 'node:path';
+import { openTitleMode, revealTitleMode } from './title-menu.mjs';
 
 const SIZES = [
   { width: 320, height: 568 }, { width: 360, height: 740 }, { width: 390, height: 844 },
@@ -50,7 +51,7 @@ export function rankScenarios(h) {
 
   /** タイトル → 段位認定 → コース → 開始 → カウントダウンが終わるまで */
   async function startFromTitle(page, course = 'counting') {
-    await page.locator('[data-action="rank"]').click();
+    await openTitleMode(page, 'rank');
     await page.waitForSelector('.rank-setup');
     await page.locator(`[data-rank-course="${course}"]`).click();
     await page.locator('[data-action="rank-start"]').click();
@@ -120,17 +121,17 @@ export function rankScenarios(h) {
   async function scenarioFlow(browser) {
     const page = await newPage(browser, { width: 1024, height: 768 });
     await check('段位認定：タイトルの段位認定のボタン（未認定）', async () => {
-      const card = page.locator('[data-action="rank"]');
+      const card = await revealTitleMode(page, 'rank');
       assert(await card.isVisible(), '段位認定のボタンがない');
       const text = await card.textContent();
       assert(text.includes('段位認定') && text.includes('2分間で何点取れるか挑戦'), `ボタンの文言: ${text}`);
       // Ver. 0.6.6：英語の表記と段位の表示はボタンに出さない
       assert(!text.includes('RANK CHALLENGE') && !text.includes('未認定') && !text.includes('：'), `段位の表示が残っている: ${text}`);
-      // Ver. 0.7.0：パターン・クエストのカードを加えて5つ
-      assert(await page.locator('.title__main-menu .menu-card').count() === 5, '主要ボタンが5つでない');
+      // 主要な7つのモードは「学ぶ」「チャレンジ」の中。段位認定は「チャレンジ」
+      assert(await page.locator('.title__mode-panel--challenge [data-action="rank"]').count() === 1, '段位認定は「チャレンジ」の中');
     });
     await check('段位認定：コース選択画面（小6は場合の数検定のみ・段位一覧20段階・遊び方・最高認定段位と平均得点の記録は出さない）', async () => {
-      await page.locator('[data-action="rank"]').click();
+      await openTitleMode(page, 'rank');
       await page.waitForSelector('.rank-setup');
       assert(await page.locator('[data-rank-course]').count() === 1, 'コースの数');
       assert(await page.locator('[data-rank-item]').count() === 20, '段位一覧が20段階でない');
@@ -144,7 +145,7 @@ export function rankScenarios(h) {
       await page.waitForSelector('.title');
     });
     await check('段位認定：カウントダウン → STEP 1（3択・拡大表示は判定しない）', async () => {
-      await page.locator('[data-action="rank"]').click();
+      await openTitleMode(page, 'rank');
       await page.locator('[data-action="rank-start"]').click();
       await page.waitForSelector('[data-countdown="3"]');
       const before = await rankState(page);
@@ -404,7 +405,7 @@ export function rankScenarios(h) {
       const page = await newPage(browser, vp);
       await check(`段位認定：レスポンシブ ${tag}`, async () => {
         await assertNoHorizontalOverflow(page, `${tag} title`);
-        await page.locator('[data-action="rank"]').scrollIntoViewIfNeeded();
+        await revealTitleMode(page, 'rank');
         await startFromTitle(page, 'counting');
         await waitStep(page, 'choose-diagram');
         await assertNoHorizontalOverflow(page, `${tag} STEP 1`);

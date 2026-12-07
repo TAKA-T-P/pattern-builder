@@ -6,6 +6,7 @@
  * 答え合わせで達成するページ・確認問題は、?test フックで正しい答えを入れてから「答え合わせ」を押す。
  */
 import path from 'node:path';
+import { openTitleMode, revealTitleMode } from './title-menu.mjs';
 
 const LESSON_SIZES = [
   { width: 320, height: 568 }, { width: 360, height: 740 }, { width: 390, height: 844 },
@@ -255,17 +256,17 @@ export function lessonScenarios(h) {
   // ---------------------------------------------------------------- シナリオ
   async function scenarioLessonMenu(browser) {
     const page = await newPage(browser, { width: 1024, height: 768 });
-    await check('タイトル：レッスン・トレーニング・あそびかたの順。レッスン一覧は小6以上6、中2以上12。すべて選べる', async () => {
+    await check('タイトル：「学ぶ」「チャレンジ」・あそびかたの順。レッスン一覧は小6以上6、中2以上12。すべて選べる', async () => {
       const order = await page.locator('.title__menu > *').evaluateAll((els) => els.map((e) => e.className));
-      const main = await page.locator('.title__main-menu .menu-card__title').allTextContents();
-      assert(main.join(',') === 'レッスン,トレーニング,パターン・クエスト,段位認定,パーフェクトチャレンジ', `主要ボタンの順 ${main}`);
+      const main = await page.locator('.title__mode-panel .menu-card__title').allTextContents();
+      assert(main.join(',') === 'レッスン,トレーニング,確率実験室,発展学習,パターン・クエスト,段位認定,パーフェクトチャレンジ', `主要ボタンの順 ${main}`);
       assert(order.at(-1).includes('title__sub-menu'), '補助ボタン（学習記録・あそびかた・設定）は主要ボタンの後');
       const sub = await page.locator('.title__sub-menu [data-action]').evaluateAll((els) => els.map((e) => e.dataset.action));
       assert(sub.join(',') === 'records,help,settings', `補助ボタンの順 ${sub}`);
       assert((await page.locator('[data-action="lessons"] .menu-card__desc').textContent()).includes('基本から学んでみよう'), 'レッスンの説明文');
       assert((await page.locator('[data-action="training"] .menu-card__desc').textContent()).includes('いろいろな問題にチャレンジ'), 'トレーニングの説明文');
       assert((await page.locator('.title__help').textContent()).includes('アプリの操作方法を確認しよう'), 'あそびかたの説明文');
-      await page.locator('[data-action="lessons"]').click();
+      await openTitleMode(page, 'lessons');
       await page.waitForSelector('.lessons');
       assert(await page.locator('.lesson-card').count() === 6, '小6以上は6レッスン');
       assert((await page.locator('[data-clear-status]').textContent()).replace(/\s/g, '') === 'クリア状況0/6', 'クリア状況 0/6');
@@ -274,7 +275,7 @@ export function lessonScenarios(h) {
       assert(await page.locator('.lesson-card:disabled').count() === 0, 'すべて選べる');
       await page.locator('[data-action="back"]').click();
       await page.locator('[data-course="junior2"]').click();
-      await page.locator('[data-action="lessons"]').click();
+      await openTitleMode(page, 'lessons');
       assert(await page.locator('.lesson-card').count() === 12, '中2以上は12レッスン');
       assert(await page.locator('.lessons__chapter').count() === 4, '中2以上は4チャプター');
       await page.screenshot({ path: path.join(shotDir, 'lessons-list-1024x768.png') });
@@ -379,7 +380,7 @@ export function lessonScenarios(h) {
       assert((await page.locator('[data-clear-status]').textContent()).replace(/\s/g, '') === 'クリア状況12/12', '中2 12/12');
       await page.locator('[data-action="back"]').click();
       await page.locator('[data-course="elementary6"]').click();
-      await page.locator('[data-action="lessons"]').click();
+      await openTitleMode(page, 'lessons');
       assert((await page.locator('[data-clear-status]').textContent()).replace(/\s/g, '') === 'クリア状況6/6', '小6 6/6');
       assert(await page.locator('.lesson-card.is-cleared').count() === 6, 'チェックマーク');
     });
@@ -459,7 +460,7 @@ export function lessonScenarios(h) {
       await check(`[${tag}] レッスン：一覧・説明・図解・操作体験・選択問題が画面内に収まり、ガイドが見える`, async () => {
         const page = await newPage(browser, size);
         await page.locator('[data-course="junior2"]').click();
-        await page.locator('[data-action="lessons"]').click();
+        await openTitleMode(page, 'lessons');
         await page.waitForSelector('.lessons');
         await assertNoHorizontalOverflow(page, `${tag} 一覧`);
         // LESSON 10（袋・樹形図・比較・クイズ）

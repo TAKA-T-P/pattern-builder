@@ -14,6 +14,7 @@
  * 実機・Safari・Firefox・音が実際に聞こえるかは、ここでは確認しない（ヘッドレスの Chrome）。
  */
 import path from 'node:path';
+import { openTitleMode, revealTitleMode } from './title-menu.mjs';
 
 const SIZES = [
   { width: 320, height: 568 }, { width: 360, height: 740 }, { width: 390, height: 844 },
@@ -74,7 +75,7 @@ export function examScenarios(hp) {
     await check('入試チャレンジ：メニューのカード → 設定画面の初期値・出題できる問題数（中2）', async () => {
       await setGrade(page, 'junior2');
       const before = await storage(page);
-      await page.locator('[data-action="advanced"]').click();
+      await openTitleMode(page, 'advanced');
       await page.waitForSelector('.hatten-menu');
       assert(await page.locator('[data-action="exam"]').count() === 1, '入試チャレンジのカード');
       assert((await page.locator('[data-action="exam"]').textContent()).includes('EXAM CHALLENGE'), '英語の題名');
@@ -117,7 +118,7 @@ export function examScenarios(hp) {
     });
     await check('入試チャレンジ：小学6年生コース（小6まで・場合の数だけ）', async () => {
       await setGrade(page, 'elementary6');
-      await page.locator('[data-action="advanced"]').click();
+      await openTitleMode(page, 'advanced');
       await page.locator('[data-action="exam"]').click();
       await page.waitForSelector('.exam-setup');
       assert(await page.locator('[data-exam-field="scope"] [data-exam-option]').count() === 1 && await sel(page, 'scope') === 'elementary6', '小6まで');

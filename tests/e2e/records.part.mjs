@@ -3,6 +3,7 @@
  * 各ページは新しいブラウザのコンテキストで開くので、localStorage は空から始まる。
  */
 import path from 'node:path';
+import { openTitleMode, revealTitleMode } from './title-menu.mjs';
 
 const SIZES = [
   { width: 320, height: 568 }, { width: 360, height: 740 }, { width: 390, height: 844 },
@@ -79,7 +80,7 @@ export function recordsScenarios(h) {
 
   const record = (page, key) => page.evaluate((k) => window.__patternBuilder.store.data.challengeRecords[k] ?? null, key);
   const toChallenge = async (page) => {
-    await page.locator('[data-action="challenge"]').click();
+    await openTitleMode(page, 'challenge');
     await page.waitForSelector('.challenge-setup');
   };
 
