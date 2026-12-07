@@ -86,7 +86,9 @@ function miniTable({ fill = false, select = false }) {
 }
 
 function chips(labels, cls = '') {
-  return h('div', { class: `help-chips ${cls}` }, labels.map((l) => h('span', { class: 'help-chip' }, l)));
+  // 1〜2文字のラベル（A・B・C など）は正方形、長いラベルは折り返せる横長の札にする
+  const wide = !cls.includes('is-wide') && labels.some((l) => [...l].length > 2) ? ' is-wide' : '';
+  return h('div', { class: `help-chips ${cls}${wide}` }, labels.map((l) => h('span', { class: 'help-chip' }, l)));
 }
 
 /** 袋の中の玉（番号付き） */

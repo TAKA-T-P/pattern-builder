@@ -705,6 +705,8 @@ button.btn.btn--check:hover:not(:disabled) { background: #B91C1C; }
   background: var(--color-primary-soft);
 }
 .help-figure__svg { width: min(260px, 100%); height: auto; }
+/* 図の中身が枠より広くならないようにする */
+.help-figure > * { max-width: 100%; }
 .help-node rect { fill: #fff; stroke: var(--color-primary); stroke-width: 2; }
 .help-node text { font: 800 15px var(--font-number); fill: var(--color-heading); }
 .help-node.is-blank rect { fill: #FFFBEB; stroke-dasharray: 4 3; stroke: var(--color-hint-dark); }
@@ -863,7 +865,9 @@ button.btn.btn--check:hover:not(:disabled) { background: #B91C1C; }
 .help-cmp { width: min(360px, 100%); margin: 0 auto; }
 .help-chips.is-course .help-chip { border-color: var(--color-primary); color: var(--color-primary-dark); }
 .help-chips.is-wide { flex-wrap: wrap; justify-content: center; }
-.help-chips.is-wide .help-chip { width: auto; height: 36px; padding: 0 10px; font: 800 0.85rem var(--font-family); }
+.help-chips.is-wide { max-width: 100%; }
+/* 長いラベルはスマホ縦画面でも枠からはみ出さないよう、枠の中で折り返す */
+.help-chips.is-wide .help-chip { width: auto; height: auto; min-height: 36px; max-width: 100%; padding: 4px 10px; font: 800 0.85rem var(--font-family); line-height: 1.3; text-align: center; overflow-wrap: anywhere; }
 /* 解説の図の倍率ボタン */
 .explain__zoom { display: flex; justify-content: flex-end; }
 .explain__zoom .zoom { margin-left: 0; }

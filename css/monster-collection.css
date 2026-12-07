@@ -114,3 +114,7 @@ img.monster-detail__icon { width: 72px; height: 72px; }
 .help-monster-grid .monster-card__figure { width: 46px; height: 46px; }
 .help-monster-grid .monster-card__icon { font-size: 1.7rem; }
 .help-monster-grid .monster-card__name { font-size: 0.66rem; }
+/* スマホ縦画面：4枚を横に並べると番号がはみ出すので、2枚ずつ並べる */
+@media (max-width: 420px) {
+  .help-monster-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; width: min(240px, 100%); }
+}
