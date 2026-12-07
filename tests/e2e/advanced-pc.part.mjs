@@ -205,6 +205,22 @@ export function advancedScenarios(hp) {
       await page.locator('[data-action="pc-next"]').click();
       await page.waitForFunction(() => window.__patternBuilder.pc.session.index === 1);
     });
+    await check('入力パネル：横6×縦4（整数ボタンなし・0〜9）・数字キーでけたが増える・⌫ は1けたずつ', async () => {
+      const labels = await page.locator('[data-pcw-panel] .pcw-keys > .pcw-key').evaluateAll((els) => els.map((e) => e.dataset.pcwDigit ?? e.dataset.action ?? e.dataset.pcwOp ?? e.dataset.pcwParen ?? e.dataset.pcwAdd));
+      assert(JSON.stringify(labels) === JSON.stringify(['pcw-undo', '1', '2', '3', '4', '5', 'pcw-redo', '6', '7', '8', '9', '0', '(', ')', '+', '-', '*', '/', 'pcw-clear', 'permutation', 'combination', 'factorial', 'fraction', 'pcw-backspace']), `キーの並び ${labels}`);
+      assert(await page.locator('[data-pcw-add="integer"]').count() === 0, '整数ボタンがない');
+      const cols = await page.locator('[data-pcw-panel] .pcw-keys').evaluate((e) => getComputedStyle(e).gridTemplateColumns.split(' ').length);
+      assert(cols === 6, `6列 ${cols}`);
+      await page.locator('[data-pcw-digit="1"]').click();
+      await page.locator('[data-pcw-digit="2"]').click();
+      let st = (await page.locator('[data-pcw-expr] [data-token-id]').allTextContents()).join('|');
+      assert(st === '12', `12 になる ${st}`);
+      await page.locator('[data-action="pcw-backspace"]').click();
+      st = (await page.locator('[data-pcw-expr] [data-token-id]').allTextContents()).join('|');
+      assert(st === '1', `⌫ で 1 ${st}`);
+      await page.locator('[data-action="pcw-clear"]').click();
+      assert(await page.locator('[data-pcw-expr] [data-token-id]').count() === 0, 'クリアで空');
+    });
     await check('問題演習（じっくり）：構文エラーは誤答にしない・トークンの編集・元に戻す／やり直す', async () => {
       const q = await current(page);
       const { n, r } = q.params;
@@ -442,7 +458,7 @@ export function advancedScenarios(hp) {
         // 長めの式：(n−1)! × 2
         await addFormula(page, 'factorial', [q.params.n - 1]);
         await page.locator('[data-pcw-op="*"]').click();
-        await addFormula(page, 'integer', [2]);
+        await page.locator('[data-pcw-digit="2"]').click();
         await expand(page);
         await assertNoHorizontalOverflow(page, `${label} 展開式`);
         await page.locator('[data-pcw-add="combination"]').evaluate((e) => e.scrollIntoView({ block: 'center' }));

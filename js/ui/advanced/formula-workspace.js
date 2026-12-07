@@ -1,7 +1,7 @@
 /**
  * 発展学習：数式の作業エリア（問題演習・チュートリアルの確認問題で共通）。
  *
- *   STEP 1 式をつくる！  … 数式入力パネル（nPr・nCr・n!・整数・＋−×÷・（）・分数・⌫・元に戻す・やり直す・クリア）で、
+ *   STEP 1 式をつくる！  … 数式入力パネル（横6×縦4：元に戻す・やり直す・0〜9・（）・＋−×÷・クリア・nPr・nCr・n!・分数・⌫）で、
  *                          部品をタップして数式を組み立てる。部品をタップすると、その部品だけを編集・削除できる
  *   STEP 2 式をひろげる！ … じっくりモード（または展開が必須の問題）で、入力した公式ごとに展開式の入力枠を出す。
  *                          公式1つだけの式は n・r の決定ですぐに出す。複数の公式の式は「式をひろげる」で確定する
@@ -16,7 +16,7 @@ import { h, prefersReducedMotion } from '../../utils/helpers.js';
 import { sfx } from '../../audio/sound-manager.js';
 import { applyNumberKey } from '../number-pad.js';
 import {
-  FORMULA_LABELS, OP_LABELS, cloneTokens, findToken, formulaToken, fractionToken, opToken, parenToken, specFromTokens, tokensFromSpec,
+  FORMULA_LABELS, OP_LABELS, cloneTokens, findToken, formulaToken, fractionToken, integerToken, opToken, parenToken, specFromTokens, tokensFromSpec,
 } from '../../advanced/expression/expression-schema.js';
 import { checkFormulaToken, collectFormulaNodes, parseMessage, parseTokens } from '../../advanced/expression/expression-parser.js';
 import {
@@ -170,8 +170,34 @@ export class FormulaWorkspace {
     });
   }
 
+  /** 数字キー：カーソルの直前が整数なら、その整数の後ろに1けた足す。そうでなければ新しい整数を置く */
+  typeDigit(d) {
+    if (this.locked || this.given) return;
+    const prev = this.seq()[this.cursor.index - 1];
+    if (prev?.kind === 'formula' && prev.type === 'integer' && Number.isInteger(prev.value)) {
+      const next = prev.value === 0 ? Number(d) : prev.value * 10 + Number(d);
+      if (next > FORMULA_LIMITS.maxInteger) {
+        this.errors = [{ message: `整数は ${FORMULA_LIMITS.maxInteger.toLocaleString('ja-JP')} 以下にしよう。`, tokenId: prev.id }];
+        sfx('softError');
+        this.render();
+        return;
+      }
+      this.edit(() => { prev.value = next; this.selectedId = null; });
+    } else {
+      this.insert(integerToken(Number(d)));
+    }
+    sfx('input');
+  }
+
   backspace() {
     const seq = this.seq();
+    const prev = seq[this.cursor.index - 1];
+    if (prev?.kind === 'formula' && prev.type === 'integer' && Number.isInteger(prev.value) && prev.value >= 10) {
+      // 2けた以上の整数は、最後の1けただけを消す
+      this.edit(() => { prev.value = Math.floor(prev.value / 10); this.selectedId = null; });
+      sfx('erase');
+      return;
+    }
     if (this.cursor.index > 0) {
       this.edit(() => {
         seq.splice(this.cursor.index - 1, 1);
@@ -605,22 +631,29 @@ export class FormulaWorkspace {
     const key = (label, onClick, data, extra = {}) => h('button', {
       type: 'button', class: `pcw-key ${extra.cls ?? ''}`, onClick, disabled: this.locked || extra.disabled, dataset: { sfx: extra.sfx ?? 'select', ...data }, 'aria-label': extra.aria,
     }, label);
+    const digit = (d) => key(d, () => this.typeDigit(d), { pcwDigit: d }, { cls: 'pcw-key--digit', sfx: 'none' });
+    const op = (o) => key(OP_LABELS[o], () => { this.insert(opToken(o)); sfx('select'); }, { pcwOp: o }, { cls: 'pcw-key--op', sfx: 'none' });
+    const paren = (p) => key(p === '(' ? '（' : '）', () => { this.insert(parenToken(p)); sfx('select'); }, { pcwParen: p }, { cls: 'pcw-key--op', sfx: 'none' });
+    const tool = (icon, action, onClick, disabled, aria) => key(h('span', { class: 'pcw-key__icon', 'aria-hidden': 'true' }, icon), onClick, { action }, {
+      cls: `pcw-key--tool pcw-key--${action.replace('pcw-', '')}`, disabled, aria, sfx: 'none',
+    });
+    // 横6 × 縦4
     const keys = [
+      tool('↶', 'pcw-undo', () => { this.undo(); sfx('undo'); }, !this.undoStack.length, '元に戻す'),
+      ...['1', '2', '3', '4', '5'].map(digit),
+      tool('↷', 'pcw-redo', () => { this.redo(); sfx('undo'); }, !this.redoStack.length, 'やり直す'),
+      ...['6', '7', '8', '9', '0'].map(digit),
+      paren('('), paren(')'), op('+'), op('-'), op('*'), op('/'),
+      tool('AC', 'pcw-clear', () => { this.clear(); sfx('reset'); }, !this.tokens.length, 'クリア'),
       key(h('span', { class: 'pcw-key__sym' }, renderFormulaSymbol({ type: 'permutation', n: 'n', r: 'r' })), () => this.askFormula('permutation'), { pcwAdd: 'permutation' }, { cls: 'pcw-key--formula', aria: '順列 nPr を追加' }),
       key(h('span', { class: 'pcw-key__sym' }, renderFormulaSymbol({ type: 'combination', n: 'n', r: 'r' })), () => this.askFormula('combination'), { pcwAdd: 'combination' }, { cls: 'pcw-key--formula', aria: '組合せ nCr を追加' }),
       key('n!', () => this.askFormula('factorial'), { pcwAdd: 'factorial' }, { cls: 'pcw-key--formula', aria: '階乗 n! を追加' }),
-      key('整数', () => this.askFormula('integer'), { pcwAdd: 'integer' }, { cls: 'pcw-key--formula' }),
-      ...['+', '-', '*', '/'].map((op) => key(OP_LABELS[op], () => { this.insert(opToken(op)); sfx('select'); }, { pcwOp: op }, { cls: 'pcw-key--op', sfx: 'none' })),
-      key('（', () => { this.insert(parenToken('(')); sfx('select'); }, { pcwParen: '(' }, { cls: 'pcw-key--op', sfx: 'none' }),
-      key('）', () => { this.insert(parenToken(')')); sfx('select'); }, { pcwParen: ')' }, { cls: 'pcw-key--op', sfx: 'none' }),
       key(h('span', { class: 'pcw-key__frac' }, renderVFrac('□', '□')), () => { this.insert(fractionToken()); sfx('select'); }, { pcwAdd: 'fraction' }, {
         cls: 'pcw-key--op', disabled: inFraction, aria: '分数を追加', sfx: 'none',
       }),
       key('⌫', () => this.backspace(), { action: 'pcw-backspace' }, { cls: 'pcw-key--erase', aria: '1つ消す', sfx: 'none' }),
     ];
-    const tool = (label, action, onClick, disabled, sfxId) => h('button', {
-      type: 'button', class: 'btn btn--small btn--ghost', dataset: { action, sfx: sfxId }, onClick, disabled: this.locked || disabled,
-    }, label);
+    keys.forEach((k) => { if (k.getAttribute('aria-label')) k.title = k.getAttribute('aria-label'); });
     const expandButton = this.needsExpansion
       ? h('button', {
         type: 'button',
@@ -636,11 +669,7 @@ export class FormulaWorkspace {
           type: 'button', class: 'btn btn--small btn--ghost', dataset: { action: 'pcw-leave-fraction', sfx: 'tap' }, onClick: () => this.placeCursorAfter(this.cursor.part.fractionId),
         }, '分数の外へ ›')) : null,
       h('div', { class: 'pcw-keys' }, keys),
-      h('div', { class: 'pcw-tools' },
-        tool('↶ 元に戻す', 'pcw-undo', () => { this.undo(); sfx('undo'); }, !this.undoStack.length, 'none'),
-        tool('↷ やり直す', 'pcw-redo', () => { this.redo(); sfx('undo'); }, !this.redoStack.length, 'none'),
-        tool('クリア', 'pcw-clear', () => { this.clear(); sfx('reset'); }, !this.tokens.length, 'none'),
-        expandButton));
+      expandButton ? h('div', { class: 'pcw-tools' }, expandButton) : null);
   }
 
   renderExpansionStep() {

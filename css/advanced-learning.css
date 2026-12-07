@@ -201,7 +201,7 @@
 .pcw-token-menu__actions { display: flex; flex-wrap: wrap; gap: 6px; }
 .pcw-errors { margin: 8px 0 0; padding: 6px 10px 6px 1.6em; background: var(--color-hint-light); border-radius: 8px; color: var(--color-hint-dark); font-weight: 700; font-size: 0.88rem; }
 .pcw-panel__where { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin: 0 0 6px; font-weight: 800; font-size: 0.85rem; color: var(--adv-dark); }
-.pcw-keys { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.pcw-keys { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 5px; }
 .pcw-key {
   min-height: 48px; border-radius: 10px; border: 2px solid var(--adv-line); background: #fff; font-size: 1.2rem; font-weight: 900; cursor: pointer; color: var(--adv-deep);
   display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 0 var(--adv-line);
@@ -209,6 +209,9 @@
 .pcw-key:active { transform: translateY(1px); box-shadow: none; }
 .pcw-key--formula { background: var(--adv-soft); }
 .pcw-key--erase { color: var(--color-error-dark); }
+.pcw-key--tool { background: #f8fafc; color: #475569; font-size: 1.05rem; }
+.pcw-key--undo .pcw-key__icon, .pcw-key--redo .pcw-key__icon { font-size: 1.7em; line-height: 1; font-weight: 700; }
+.pcw-key--digit { font-variant-numeric: tabular-nums; }
 .pcw-key:disabled { opacity: 0.4; cursor: not-allowed; }
 .pcw-key__frac .ax-frac { font-size: 0.7em; }
 .pcw-tools { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; align-items: center; }
@@ -297,7 +300,9 @@
 /* スマートフォン縦向き：数式の文字・入力枠を小さくしすぎない */
 @media (max-width: 420px) {
   .pcw-expr { font-size: 1.2rem; }
-  .pcw-key { min-height: 46px; font-size: 1.05rem; }
+  .pcw-keys { gap: 4px; }
+  .pcw-key { min-height: 46px; font-size: 1rem; }
+  .pcw-key__sym { font-size: 0.85em; }
   .pcw-slot { min-width: 42px; min-height: 44px; font-size: 1.1rem; }
   .pcw-exp__formula { font-size: 1.15rem; }
   .pcw-line { font-size: 1rem; }
