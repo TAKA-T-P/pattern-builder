@@ -75,7 +75,7 @@ export function examScenarios(hp) {
       await setGrade(page, 'junior2');
       const before = await storage(page);
       await page.locator('[data-action="advanced"]').click();
-      await page.waitForSelector('.adv-menu');
+      await page.waitForSelector('.hatten-menu');
       assert(await page.locator('[data-action="exam"]').count() === 1, '入試チャレンジのカード');
       assert((await page.locator('[data-action="exam"]').textContent()).includes('EXAM CHALLENGE'), '英語の題名');
       await page.locator('[data-action="exam"]').click();
@@ -211,7 +211,7 @@ export function examScenarios(hp) {
       await page.locator('[data-action="exam-finish"]').click();
       await page.waitForSelector('.exam-result');
       assert((await page.locator('.exam-result').textContent()).includes('EXAM CHALLENGE COMPLETE!'), '題名');
-      const stat = async (k) => (await page.locator(`[data-exam-stat="${k}"] .adv-stat__value`).textContent()).trim();
+      const stat = async (k) => (await page.locator(`[data-exam-stat="${k}"] .hatten-stat__value`).textContent()).trim();
       assert(await stat('questions') === '3問' && await stat('parts') === '6問', `大問3・小問6`);
       assert(await stat('first') === '3問（50%）', `初回正解 ${await stat('first')}`);
       assert(await stat('explanation') === '1問' && await stat('hints') === '1問', '解説・ヒント');
@@ -269,7 +269,7 @@ export function examScenarios(hp) {
       await page.waitForSelector('[data-action="exam-finish"]');
       await page.locator('[data-action="exam-finish"]').click();
       await page.waitForSelector('.exam-result');
-      const first = (await page.locator('[data-exam-stat="first"] .adv-stat__value').textContent()).trim();
+      const first = (await page.locator('[data-exam-stat="first"] .hatten-stat__value').textContent()).trim();
       assert(first === '2問（50%）', `初回正解 ${first}`);
       const parts = await page.locator('[data-exam-part-mark]').evaluateAll((els) => els.map((e) => e.dataset.examPartMark));
       assert(parts.join('') === '◎○◎△', `小問の記号 ${parts}`);

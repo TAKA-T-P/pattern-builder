@@ -338,7 +338,7 @@ function createCancelLab(el, w, ctx) {
           type: 'button', class: 'btn btn--ghost', dataset: { action: 'pcl-manual-close', sfx: 'cancel' }, onClick: () => { manual = null; draw(); },
         }, '観察にもどる')),
       done ? h('p', { class: 'pcl-formula' }, `分母がすべて1になったね！ ${m.num.join(' × ')} ＝ ${formatInteger(m.num.reduce((a, b) => a * b, 1n))}`) : null,
-      m.pickNum !== null && m.pickDen !== null && g <= 1n ? h('p', { class: 'adv-note' }, 'この2つの数は約分できないよ（1以外の公約数がない）。') : null,
+      m.pickNum !== null && m.pickDen !== null && g <= 1n ? h('p', { class: 'hatten-note' }, 'この2つの数は約分できないよ（1以外の公約数がない）。') : null,
     );
   };
   draw();

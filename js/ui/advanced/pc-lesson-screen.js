@@ -67,11 +67,11 @@ export class PcLessonScreen {
     const last = this.page === l.pages.length - 1;
     this.nav = h('nav', { class: 'pcl-nav' });
     const content = h('div', { class: 'pcl-content' });
-    setChildren(this.el, h('div', { class: 'adv adv-lesson', dataset: { pcLessonId: l.id, pcLessonPage: String(this.page + 1) } },
+    setChildren(this.el, h('div', { class: 'hatten hatten-lesson', dataset: { pcLessonId: l.id, pcLessonPage: String(this.page + 1) } },
       advTopbar({
         title: `📘 ${l.id}`, en: null, onBack: () => this.o.onExit(), onHelp: this.o.onHelp, backLabel: '‹ 一覧',
       }),
-      h('main', { class: 'adv-body pcl-body' },
+      h('main', { class: 'hatten-body pcl-body' },
         h('p', { class: 'pcl-lesson-title' }, l.title),
         h('div', { class: 'pcl-progress', 'aria-label': `${this.page + 1} / ${l.pages.length} ページ` },
           l.pages.map((_, i) => h('span', { class: `pcl-progress__dot${i === this.page ? ' is-current' : ''}${i < this.page ? ' is-done' : ''}` }))),
@@ -209,14 +209,14 @@ export class PcLessonScreen {
 /** レッスン完了画面 */
 export function renderPcLessonComplete(el, o) {
   const l = o.lesson;
-  el.append(h('div', { class: 'adv adv-lesson-complete', dataset: { pcLessonComplete: l.id } },
+  el.append(h('div', { class: 'hatten hatten-lesson-complete', dataset: { pcLessonComplete: l.id } },
     advTopbar({ title: '📘 チュートリアル', en: 'TUTORIAL', onBack: o.onList, backLabel: '‹ 一覧' }),
-    h('main', { class: 'adv-body' },
-      h('h2', { class: 'adv-result__title', 'data-autofocus': '' }, 'LESSON COMPLETE!'),
+    h('main', { class: 'hatten-body' },
+      h('h2', { class: 'hatten-result__title', 'data-autofocus': '' }, 'LESSON COMPLETE!'),
       h('p', { class: 'pcl-lesson-title' }, `${l.id} ${l.title}`),
       h('section', { class: 'pcl-summary' }, h('h3', {}, '学習内容のまとめ'), h('ul', {}, l.summary.map((t) => h('li', {}, t)))),
       h('section', { class: 'pcl-summary pcl-summary--formula' }, h('h3', {}, '覚えておきたい公式'), h('ul', {}, l.formulas.map((t) => h('li', {}, t)))),
-      h('div', { class: 'adv-result__actions' },
+      h('div', { class: 'hatten-result__actions' },
         o.onNext ? h('button', { type: 'button', class: 'btn btn--primary', dataset: { action: 'pcl-next-lesson', sfx: 'none' }, onClick: o.onNext }, '次のレッスンへ ›') : null,
         h('button', { type: 'button', class: 'btn btn--secondary', dataset: { action: 'pcl-practice', sfx: 'none' }, onClick: o.onPractice }, '✏️ 関連する問題演習へ'),
         h('button', { type: 'button', class: 'btn btn--secondary', dataset: { action: 'pcl-again', sfx: 'none' }, onClick: o.onAgain }, '↻ もう一度学習する'),

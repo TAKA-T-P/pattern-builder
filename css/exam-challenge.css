@@ -1,6 +1,6 @@
 /* =========================================================
    発展学習：入試チャレンジ（EXAM CHALLENGE・第8-B段階 Ver. 0.9.1）
-   テーマカラーは紺・藍色系。既存モードの配置には影響しない（.exam・.exp・.exa・.exv・.adv-card--exam の中だけ）。
+   テーマカラーは紺・藍色系。既存モードの配置には影響しない（.exam・.exp・.exa・.exv・.hatten-card--exam の中だけ）。
    ========================================================= */
 :root {
   --exam: #3730A3;
@@ -14,22 +14,22 @@
 }
 
 /* ---------- 発展学習メニューのカード ---------- */
-.adv-card--exam { border-color: var(--exam); box-shadow: 0 4px 0 var(--exam-dark); }
-.adv-card--exam:active { box-shadow: 0 2px 0 var(--exam-dark); }
-.adv-card--exam .adv-card__title { color: var(--exam-dark); }
-.adv-card--exam .adv-card__sub, .adv-card--exam .adv-card__arrow { color: var(--exam-mid); }
+.hatten-card--exam { border-color: var(--exam); box-shadow: 0 4px 0 var(--exam-dark); }
+.hatten-card--exam:active { box-shadow: 0 2px 0 var(--exam-dark); }
+.hatten-card--exam .hatten-card__title { color: var(--exam-dark); }
+.hatten-card--exam .hatten-card__sub, .hatten-card--exam .hatten-card__arrow { color: var(--exam-mid); }
 
 /* ---------- 共通 ---------- */
 .exam { background: linear-gradient(180deg, var(--exam-softer), transparent 360px); }
-.exam .adv-topbar__title { color: var(--exam-dark); }
-.exam .adv-topbar__en { color: var(--exam-mid); }
-.exam .adv-chip { background: var(--exam-soft); color: var(--exam-dark); }
-.exam .adv-field__label, .exam .adv-setup__title { color: var(--exam-dark); }
-.exam .adv-seg__item.is-selected, .exam .adv-cat.is-selected { background: var(--exam); border-color: var(--exam); color: #fff; }
-.exam .adv-seg__item.is-selected small, .exam .adv-cat.is-selected small { color: #fff; }
-.exam .adv-field__note { font-size: 0.8rem; color: var(--color-muted); margin: 4px 0 0; }
-.exam .adv-cat small { display: block; font-size: 0.72rem; }
-.exam .adv-cat.is-empty { opacity: 0.55; }
+.exam .hatten-topbar__title { color: var(--exam-dark); }
+.exam .hatten-topbar__en { color: var(--exam-mid); }
+.exam .hatten-chip { background: var(--exam-soft); color: var(--exam-dark); }
+.exam .hatten-field__label, .exam .hatten-setup__title { color: var(--exam-dark); }
+.exam .hatten-seg__item.is-selected, .exam .hatten-cat.is-selected { background: var(--exam); border-color: var(--exam); color: #fff; }
+.exam .hatten-seg__item.is-selected small, .exam .hatten-cat.is-selected small { color: #fff; }
+.exam .hatten-field__note { font-size: 0.8rem; color: var(--color-muted); margin: 4px 0 0; }
+.exam .hatten-cat small { display: block; font-size: 0.72rem; }
+.exam .hatten-cat.is-empty { opacity: 0.55; }
 
 .exam-hero { text-align: center; }
 .exam-hero__en { font-weight: 900; letter-spacing: 0.14em; color: var(--exam-mid); font-size: 0.8rem; margin: 0; }
@@ -78,7 +78,7 @@
 .exp-explore__field { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .exp-explore__label { font-weight: 800; min-width: 4.5em; font-size: 0.85rem; }
 .exp-explore__seg { display: flex; flex-wrap: wrap; gap: 4px; }
-.exp-explore__seg .adv-seg__item { min-width: 40px; min-height: 36px; padding: 2px 8px; }
+.exp-explore__seg .hatten-seg__item { min-width: 40px; min-height: 36px; padding: 2px 8px; }
 .exp-explore__actions { display: flex; gap: 8px; margin-top: 8px; }
 .exp-explore__msg { margin: 6px 0 0; background: var(--exam-softer); border-radius: var(--radius-sm); padding: 6px 8px; font-weight: 700; }
 

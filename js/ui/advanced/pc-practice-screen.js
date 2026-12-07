@@ -61,17 +61,17 @@ export class PcPracticeScreen {
     const diff = PC_DIFFICULTIES.find((d) => d.id === q.difficulty);
     this.work = h('div', { class: 'pcp-work' });
     this.footer = h('div', { class: 'pcp-footer' });
-    setChildren(this.el, h('div', { class: 'adv adv-play', dataset: { pcQuestion: q.id, pcTemplate: q.templateId ?? '' } },
+    setChildren(this.el, h('div', { class: 'hatten hatten-play', dataset: { pcQuestion: q.id, pcTemplate: q.templateId ?? '' } },
       advTopbar({
         title: '🧮 計算で求めよう！',
         onBack: () => this.o.onQuit(),
         onHelp: this.o.onHelp,
-        extra: h('span', { class: 'adv-play__meta' },
-          h('span', { class: 'adv-chip', dataset: { pcProgress: `${s.index + 1}/${s.questions.length}` } }, `第${s.index + 1}問 / ${s.questions.length}`),
-          h('span', { class: 'adv-chip adv-chip--diff' }, diff?.label ?? ''),
-          h('span', { class: 'adv-chip adv-chip--mode' }, answerModeLabel(s.settings.mode))),
+        extra: h('span', { class: 'hatten-play__meta' },
+          h('span', { class: 'hatten-chip', dataset: { pcProgress: `${s.index + 1}/${s.questions.length}` } }, `第${s.index + 1}問 / ${s.questions.length}`),
+          h('span', { class: 'hatten-chip hatten-chip--diff' }, diff?.label ?? ''),
+          h('span', { class: 'hatten-chip hatten-chip--mode' }, answerModeLabel(s.settings.mode))),
       }),
-      h('main', { class: 'adv-play__body' },
+      h('main', { class: 'hatten-play__body' },
         h('section', { class: 'pcp-question', 'aria-label': '問題' },
           h('p', { class: 'pcp-question__cat' }, `${findCategory(q.category)?.icon ?? ''} ${findCategory(q.category)?.label ?? ''}`),
           h('p', { class: 'pcp-question__text', 'data-autofocus': '', tabindex: '-1' }, q.question),
@@ -171,7 +171,7 @@ export class PcPracticeScreen {
           class: 'btn btn--secondary btn--small',
           dataset: { action: 'pc-hint-next', sfx: 'hint' },
           onClick: () => { this.hintLevel += 1; recordHint(this.session); draw(); this.renderFooter(); },
-        }, this.hintLevel === 0 ? 'ヒント1を見る' : `ヒント${this.hintLevel + 1}を見る`) : h('p', { class: 'adv-note' }, '式のヒントはここまでだよ。'),
+        }, this.hintLevel === 0 ? 'ヒント1を見る' : `ヒント${this.hintLevel + 1}を見る`) : h('p', { class: 'hatten-note' }, '式のヒントはここまでだよ。'),
         exp ? h('div', { class: 'pcp-hint__exp' },
           h('h3', { class: 'pcp-hint__head' }, `展開のヒント（${astToText(exp.entry)}）`),
           h('ol', { class: 'pcp-hint__list' }, exp.hints.slice(0, this.expansionHintLevel).map((t) => h('li', {}, t))),

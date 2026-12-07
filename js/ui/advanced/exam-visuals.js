@@ -431,7 +431,7 @@ export const isSelectableVisual = (type) => type === 'dice-pair' || type === 'co
 
 export function renderExamVisual(visual, o = {}) {
   const fn = VISUAL_RENDERERS[visual?.type];
-  if (!fn) return h('p', { class: 'adv-note' }, '（図はありません）');
+  if (!fn) return h('p', { class: 'hatten-note' }, '（図はありません）');
   return h('figure', { class: `exv exv--${visual.type}${o.large ? ' is-large' : ''}${o.overlay ? ' has-overlay' : ''}`, dataset: { examVisual: visual.type } },
     fn(visual.params ?? {}, o));
 }

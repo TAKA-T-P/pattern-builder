@@ -104,17 +104,17 @@ export class ExamPlayScreen {
     this.left = h('section', { class: 'exp-problem', 'aria-label': '問題' });
     this.right = h('section', { class: 'exp-answer', 'aria-label': '小問と解答' });
     setChildren(this.el, h('div', {
-      class: `adv adv-play exam exam-play ${this.learning ? 'is-learning' : 'is-practice'}`,
+      class: `hatten hatten-play exam exam-play ${this.learning ? 'is-learning' : 'is-practice'}`,
       dataset: { examQuestion: q.id, examMode: s.mode, examPart: this.pe.part.id },
     },
     advTopbar({
       title: `${EXAM_INFO.icon} ${EXAM_INFO.name}`,
       onBack: () => this.o.onQuit(),
       onHelp: this.o.onHelp,
-      extra: h('span', { class: 'adv-play__meta' },
-        h('span', { class: 'adv-chip', dataset: { examProgress: `${s.index + 1}/${s.questions.length}` } }, `大問 ${s.index + 1} / ${s.questions.length}`),
-        h('span', { class: 'adv-chip adv-chip--diff' }, difficultyLabel(q.difficulty)),
-        h('span', { class: 'adv-chip adv-chip--mode' }, examModeLabel(s.mode))),
+      extra: h('span', { class: 'hatten-play__meta' },
+        h('span', { class: 'hatten-chip', dataset: { examProgress: `${s.index + 1}/${s.questions.length}` } }, `大問 ${s.index + 1} / ${s.questions.length}`),
+        h('span', { class: 'hatten-chip hatten-chip--diff' }, difficultyLabel(q.difficulty)),
+        h('span', { class: 'hatten-chip hatten-chip--mode' }, examModeLabel(s.mode))),
     }),
     h('main', { class: 'exam-play__body' },
       h('div', { class: 'exam-play__cols' }, this.left, this.right))));
@@ -186,9 +186,9 @@ export class ExamPlayScreen {
       h('summary', {}, `🧪 操作体験：${q.explore.title}`),
       h('div', { class: 'exp-explore__inputs' }, q.explore.inputs.map((inp) => h('div', { class: 'exp-explore__field' },
         h('span', { class: 'exp-explore__label' }, inp.label),
-        h('div', { class: 'adv-seg exp-explore__seg' }, inp.options.map((opt) => h('button', {
+        h('div', { class: 'hatten-seg exp-explore__seg' }, inp.options.map((opt) => h('button', {
           type: 'button',
-          class: `adv-seg__item${st.values[inp.id] === opt ? ' is-selected' : ''}`,
+          class: `hatten-seg__item${st.values[inp.id] === opt ? ' is-selected' : ''}`,
           'aria-pressed': String(st.values[inp.id] === opt),
           dataset: { exploreInput: inp.id, exploreValue: String(opt), sfx: 'tap' },
           onClick: () => { st.values[inp.id] = opt; this.renderProblemOnly(); },
@@ -465,7 +465,7 @@ export class ExamPlayScreen {
           class: 'btn btn--secondary btn--small',
           dataset: { action: 'exam-hint-next', sfx: 'hint' },
           onClick: () => { ui.hintLevel += 1; recordHint(this.session); draw(); },
-        }, `ヒント${ui.hintLevel + 1}を見る`) : h('p', { class: 'adv-note' }, 'ヒントはここまで。わからないときは解説を見よう。'));
+        }, `ヒント${ui.hintLevel + 1}を見る`) : h('p', { class: 'hatten-note' }, 'ヒントはここまで。わからないときは解説を見よう。'));
     };
     draw();
     this.o.screens.openModal({
@@ -500,7 +500,7 @@ export class ExamPlayScreen {
     this.o.screens.openModal({
       title: '🧮 式で計算してみる',
       className: 'modal--wide modal--exam-aid',
-      body: h('div', {}, h('p', { class: 'adv-note' }, '考えた式を入力して「自動計算する」を押すと、計算の過程と結果が出るよ（正誤は出ません）。答えは小問の入力欄に入れよう。'), box),
+      body: h('div', {}, h('p', { class: 'hatten-note' }, '考えた式を入力して「自動計算する」を押すと、計算の過程と結果が出るよ（正誤は出ません）。答えは小問の入力欄に入れよう。'), box),
       onClose: () => ws.destroy(),
       actions: [{ label: 'とじる', variant: 'primary', id: 'ok', sfx: 'cancel', onClick: (close) => close('ok') }],
     });

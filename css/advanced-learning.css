@@ -1,7 +1,10 @@
 /* =========================================================
    発展学習（ADVANCED LEARNING・第8-A段階 Ver. 0.9.0）
    「計算で求めよう！ ～順列・組合せ～」。テーマカラーはオレンジ・アンバー系。
-   既存モードの配置には影響しない（.adv・.pcw・.pcl・.ax の中だけ）。
+   既存モードの配置には影響しない（.hatten・.pcw・.pcl・.ax の中だけ）。
+   Ver. 0.9.1 の修正：クラス名を「.adv…」から「.hatten…」（発展）に変更。「adv」は広告（advertisement）の略として
+   広告ブロック（iPhone の Safari のコンテンツブロッカーなど）に隠され、画面が背景だけになったため。
+   広告と誤認される名前（ad-・ads・adv・banner など）は使わない（tests/class-names.test.js で確認）。
    ========================================================= */
 :root {
   --adv: #D97706;
@@ -28,79 +31,79 @@
 }
 
 /* ---------- 共通の枠 ---------- */
-.adv { display: flex; flex-direction: column; min-height: 100dvh; background: linear-gradient(180deg, var(--adv-softer), transparent 360px); }
-.adv-topbar { grid-template-columns: minmax(auto, 92px) minmax(0, 1fr) auto; }
-.adv-topbar__title { color: var(--adv-dark); min-width: 0; overflow-wrap: anywhere; }
-.adv-topbar__en { font-size: 0.7em; letter-spacing: 0.08em; color: var(--adv); font-weight: 800; margin-left: 4px; }
-.adv-topbar__tools { display: flex; justify-content: flex-end; align-items: center; gap: 4px; flex-wrap: wrap; }
-.adv-body { width: min(980px, 100%); margin: 0 auto; padding: 14px 14px calc(28px + var(--safe-bottom)); display: flex; flex-direction: column; gap: 14px; }
-.adv-lead { font-weight: 700; color: var(--adv-dark); text-align: center; }
-.adv-note { color: var(--color-muted); font-size: 0.85rem; text-align: center; }
-.adv-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 12px; }
-.adv-card {
+.hatten { display: flex; flex-direction: column; min-height: 100dvh; background: linear-gradient(180deg, var(--adv-softer), transparent 360px); }
+.hatten-topbar { grid-template-columns: minmax(auto, 92px) minmax(0, 1fr) auto; }
+.hatten-topbar__title { color: var(--adv-dark); min-width: 0; overflow-wrap: anywhere; }
+.hatten-topbar__en { font-size: 0.7em; letter-spacing: 0.08em; color: var(--adv); font-weight: 800; margin-left: 4px; }
+.hatten-topbar__tools { display: flex; justify-content: flex-end; align-items: center; gap: 4px; flex-wrap: wrap; }
+.hatten-body { width: min(980px, 100%); margin: 0 auto; padding: 14px 14px calc(28px + var(--safe-bottom)); display: flex; flex-direction: column; gap: 14px; }
+.hatten-lead { font-weight: 700; color: var(--adv-dark); text-align: center; }
+.hatten-note { color: var(--color-muted); font-size: 0.85rem; text-align: center; }
+.hatten-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 12px; }
+.hatten-card {
   display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; min-height: 100px; padding: 14px 16px; text-align: left;
   border: 3px solid var(--adv); border-radius: var(--radius); background: #fff; color: var(--color-text); cursor: pointer; box-shadow: 0 4px 0 var(--adv-dark);
 }
-.adv-card:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--adv-dark); }
-.adv-card__icon { font-size: 2.4rem; }
-.adv-card__body { display: flex; flex-direction: column; gap: 4px; }
-.adv-card__title { font-weight: 900; font-size: 1.2rem; color: var(--adv-dark); }
-.adv-card__sub { display: inline-block; margin-left: 6px; font-size: 0.85rem; color: var(--adv); }
-.adv-card__desc { font-size: 0.9rem; }
-.adv-card__arrow { font-size: 1.8rem; color: var(--adv); }
-.adv-hero { text-align: center; padding: 8px; }
-.adv-hero__sub { color: var(--adv); font-weight: 800; }
-.adv-hero__catch { font-size: 1.25rem; font-weight: 900; color: var(--adv-deep); margin: 4px 0 10px; }
-.adv-flow { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; list-style: none; padding: 0; margin: 0; }
-.adv-flow__item { background: var(--adv-soft); color: var(--adv-deep); border-radius: 999px; padding: 4px 12px; font-weight: 800; font-size: 0.85rem; }
-.adv-flow__item + .adv-flow__item::before { content: '→ '; color: var(--adv); }
-.adv-chip { display: inline-block; background: var(--adv-soft); color: var(--adv-deep); border-radius: 999px; padding: 2px 8px; font-size: 0.75rem; font-weight: 800; white-space: nowrap; }
-.adv-play__meta { display: inline-flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
+.hatten-card:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--adv-dark); }
+.hatten-card__icon { font-size: 2.4rem; }
+.hatten-card__body { display: flex; flex-direction: column; gap: 4px; }
+.hatten-card__title { font-weight: 900; font-size: 1.2rem; color: var(--adv-dark); }
+.hatten-card__sub { display: inline-block; margin-left: 6px; font-size: 0.85rem; color: var(--adv); }
+.hatten-card__desc { font-size: 0.9rem; }
+.hatten-card__arrow { font-size: 1.8rem; color: var(--adv); }
+.hatten-hero { text-align: center; padding: 8px; }
+.hatten-hero__sub { color: var(--adv); font-weight: 800; }
+.hatten-hero__catch { font-size: 1.25rem; font-weight: 900; color: var(--adv-deep); margin: 4px 0 10px; }
+.hatten-flow { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; list-style: none; padding: 0; margin: 0; }
+.hatten-flow__item { background: var(--adv-soft); color: var(--adv-deep); border-radius: 999px; padding: 4px 12px; font-weight: 800; font-size: 0.85rem; }
+.hatten-flow__item + .hatten-flow__item::before { content: '→ '; color: var(--adv); }
+.hatten-chip { display: inline-block; background: var(--adv-soft); color: var(--adv-deep); border-radius: 999px; padding: 2px 8px; font-size: 0.75rem; font-weight: 800; white-space: nowrap; }
+.hatten-play__meta { display: inline-flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
 
 /* レッスン一覧 */
-.adv-lesson-list { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 10px; }
-.adv-lesson-item {
+.hatten-lesson-list { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 10px; }
+.hatten-lesson-item {
   width: 100%; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; padding: 12px; text-align: left;
   background: #fff; border: 2px solid var(--adv-line); border-radius: var(--radius); cursor: pointer; color: var(--color-text);
 }
-.adv-lesson-item:hover { border-color: var(--adv); }
-.adv-lesson-item__code { font-weight: 900; color: #fff; background: var(--adv); border-radius: 8px; padding: 4px 8px; font-size: 0.85rem; }
-.adv-lesson-item__body { display: flex; flex-direction: column; gap: 2px; }
-.adv-lesson-item__title { font-weight: 900; color: var(--adv-deep); }
-.adv-lesson-item__goal { font-size: 0.82rem; color: var(--color-muted); }
-.adv-lesson-item__pages { font-size: 0.78rem; color: var(--adv); font-weight: 800; }
+.hatten-lesson-item:hover { border-color: var(--adv); }
+.hatten-lesson-item__code { font-weight: 900; color: #fff; background: var(--adv); border-radius: 8px; padding: 4px 8px; font-size: 0.85rem; }
+.hatten-lesson-item__body { display: flex; flex-direction: column; gap: 2px; }
+.hatten-lesson-item__title { font-weight: 900; color: var(--adv-deep); }
+.hatten-lesson-item__goal { font-size: 0.82rem; color: var(--color-muted); }
+.hatten-lesson-item__pages { font-size: 0.78rem; color: var(--adv); font-weight: 800; }
 
 /* 設定画面 */
-.adv-setup__title { text-align: center; color: var(--adv-deep); }
-.adv-field { border: 2px solid var(--adv-line); border-radius: var(--radius); background: #fff; padding: 10px 12px; margin: 0; }
-.adv-field__label { font-weight: 900; color: var(--adv-dark); padding: 0 6px; }
-.adv-seg { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 120px), 1fr)); gap: 8px; }
-.adv-seg__item, .adv-cat {
+.hatten-setup__title { text-align: center; color: var(--adv-deep); }
+.hatten-field { border: 2px solid var(--adv-line); border-radius: var(--radius); background: #fff; padding: 10px 12px; margin: 0; }
+.hatten-field__label { font-weight: 900; color: var(--adv-dark); padding: 0 6px; }
+.hatten-seg { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 120px), 1fr)); gap: 8px; }
+.hatten-seg__item, .hatten-cat {
   min-height: var(--tap); padding: 8px 10px; border-radius: var(--radius-sm); border: 2px solid var(--color-border); background: #fff; font-weight: 800; cursor: pointer;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: var(--color-text);
 }
-.adv-seg__item small, .adv-cat small { font-weight: 600; font-size: 0.75rem; color: var(--color-muted); }
-.adv-seg__item.is-selected, .adv-cat.is-selected { border-color: var(--adv); background: var(--adv-soft); color: var(--adv-deep); }
-.adv-cat:disabled { opacity: 0.5; cursor: not-allowed; }
-.adv-cats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); gap: 8px; }
-.adv-setup__actions { display: flex; justify-content: center; }
+.hatten-seg__item small, .hatten-cat small { font-weight: 600; font-size: 0.75rem; color: var(--color-muted); }
+.hatten-seg__item.is-selected, .hatten-cat.is-selected { border-color: var(--adv); background: var(--adv-soft); color: var(--adv-deep); }
+.hatten-cat:disabled { opacity: 0.5; cursor: not-allowed; }
+.hatten-cats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); gap: 8px; }
+.hatten-setup__actions { display: flex; justify-content: center; }
 
 /* 結果画面 */
-.adv-result__title { text-align: center; font-size: 1.8rem; font-weight: 900; color: var(--adv); letter-spacing: 0.06em; }
-.adv-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 8px; }
-.adv-stat { background: #fff; border: 2px solid var(--adv-line); border-radius: var(--radius-sm); padding: 8px 10px; display: flex; flex-direction: column; }
-.adv-stat__label { font-size: 0.78rem; color: var(--color-muted); }
-.adv-stat__value { font-size: 1.1rem; color: var(--adv-deep); }
-.adv-table-wrap { overflow-x: auto; }
-.adv-result__table { width: 100%; border-collapse: collapse; background: #fff; font-size: 0.88rem; }
-.adv-result__table th, .adv-result__table td { border: 1px solid var(--color-border); padding: 6px 8px; text-align: left; vertical-align: top; }
-.adv-result__table th { background: var(--adv-soft); }
-.adv-result__q { min-width: 220px; }
-.adv-result__mark { font-size: 1.2rem; text-align: center !important; color: var(--adv-dark); font-weight: 900; }
-.adv-result__actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.hatten-result__title { text-align: center; font-size: 1.8rem; font-weight: 900; color: var(--adv); letter-spacing: 0.06em; }
+.hatten-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 8px; }
+.hatten-stat { background: #fff; border: 2px solid var(--adv-line); border-radius: var(--radius-sm); padding: 8px 10px; display: flex; flex-direction: column; }
+.hatten-stat__label { font-size: 0.78rem; color: var(--color-muted); }
+.hatten-stat__value { font-size: 1.1rem; color: var(--adv-deep); }
+.hatten-table-wrap { overflow-x: auto; }
+.hatten-result__table { width: 100%; border-collapse: collapse; background: #fff; font-size: 0.88rem; }
+.hatten-result__table th, .hatten-result__table td { border: 1px solid var(--color-border); padding: 6px 8px; text-align: left; vertical-align: top; }
+.hatten-result__table th { background: var(--adv-soft); }
+.hatten-result__q { min-width: 220px; }
+.hatten-result__mark { font-size: 1.2rem; text-align: center !important; color: var(--adv-dark); font-weight: 900; }
+.hatten-result__actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
 
 /* ---------- 問題演習 ---------- */
-.adv-play__body { width: min(1180px, 100%); margin: 0 auto; padding: 10px 12px calc(28px + var(--safe-bottom)); display: flex; flex-direction: column; gap: 10px; }
+.hatten-play__body { width: min(1180px, 100%); margin: 0 auto; padding: 10px 12px calc(28px + var(--safe-bottom)); display: flex; flex-direction: column; gap: 10px; }
 .pcp-question { background: #fff; border: 2px solid var(--adv-line); border-left: 8px solid var(--adv); border-radius: var(--radius); padding: 10px 14px; }
 .pcp-question__cat { font-size: 0.8rem; color: var(--adv); font-weight: 800; margin: 0; }
 .pcp-question__text { font-size: 1.08rem; font-weight: 700; line-height: 1.7; margin: 4px 0; }
@@ -298,7 +301,7 @@
   .pcw-slot { min-width: 42px; min-height: 44px; font-size: 1.1rem; }
   .pcw-exp__formula { font-size: 1.15rem; }
   .pcw-line { font-size: 1rem; }
-  .adv-topbar__en { display: none; }
+  .hatten-topbar__en { display: none; }
 }
 /* スマートフォン横向き（高さが少ない）：余白を詰める */
 @media (max-height: 500px) and (orientation: landscape) {
@@ -405,8 +408,8 @@
 /* ---------- 開発者確認画面：発展学習タブ ---------- */
 .dev-adv-filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; margin: 6px 0; }
 .dev-input--wide { min-width: min(360px, 100%); }
-.dev-card[data-dev-section^="adv"] .dev-table td { white-space: normal; vertical-align: top; }
-.dev-card[data-dev-section^="adv"] .dev-error { color: var(--color-error-dark); font-weight: 700; }
+.dev-card[data-dev-section^="hatten"] .dev-table td { white-space: normal; vertical-align: top; }
+.dev-card[data-dev-section^="hatten"] .dev-error { color: var(--color-error-dark); font-weight: 700; }
 .dev-adv-calc { border: 1px solid var(--adv-line); border-radius: 8px; padding: 6px 10px; background: #fff; overflow-x: auto; }
 .dev-adv-questions { padding-left: 1.4em; display: flex; flex-direction: column; gap: 8px; }
 .dev-adv-questions p { margin: 2px 0; }
