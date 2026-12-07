@@ -99,9 +99,9 @@ test('保存データの効果音の設定が壊れていても、記録は読�
   assert.deepEqual(validateSaveData(m), []);
 });
 
-test('引継ぎコード：旧形式（効果音の設定なし）も読み込め、新しいコードでは効果音の設定も移る。PB1 形式のまま', async () => {
+test('引継ぎコード：旧形式（効果音の設定なし）も読み込め、新しいコードでは効果音の設定も移る', async () => {
   const legacy = legacyData();
-  const oldCode = (await encodeTransferCode(legacy)).code;
+  const oldCode = (await encodeTransferCode(legacy, { legacy: true })).code;
   assert.ok(oldCode.startsWith('PB1.'));
   const fromOld = await decodeTransferCode(oldCode);
   assert.deepEqual(fromOld.settings.sound, { enabled: true, volume: 40 }, '初期値を補う');
@@ -109,7 +109,7 @@ test('引継ぎコード：旧形式（効果音の設定なし）も読み込�
   const current = createDefaultSaveData(fixedNow());
   current.settings.sound = { enabled: false, volume: 15 };
   const code = (await encodeTransferCode(current)).code;
-  assert.ok(/^PB1\.[zn]\./.test(code));
+  assert.ok(/^PB2\.[zn]\./.test(code));
   const decoded = await decodeTransferCode(code);
   assert.deepEqual(decoded.settings.sound, { enabled: false, volume: 15 });
   const plain = await decodeTransferCode((await encodeTransferCode(current, { compress: false })).code);

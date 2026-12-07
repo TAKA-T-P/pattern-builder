@@ -97,7 +97,11 @@ test('引継ぎコードに見たエンディングを含める', async () => {
   markEndingSeen(d, 'quest-all', new Date('2026-12-03T00:00:00Z'));
   const { code } = await encodeTransferCode(d);
   const back = await decodeTransferCode(code);
-  assert.equal(back.endings['quest-all'], '2026-12-03T00:00:00.000Z');
+  // PB2 は見たエンディングの ID だけを運び、日時はコードの最終更新で補う
+  assert.equal(back.endings['quest-all'], d.updatedAt);
+  assert.equal(Object.keys(back.endings).length, 1);
+  const legacy = await decodeTransferCode((await encodeTransferCode(d, { legacy: true })).code);
+  assert.equal(legacy.endings['quest-all'], '2026-12-03T00:00:00.000Z', 'PB1 は日時もそのまま');
 });
 
 test('時間配分：スクロールのあとに製作の表示、最後に音楽を小さくして終わる', () => {

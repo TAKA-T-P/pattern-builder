@@ -149,7 +149,7 @@ export function renderRecordsScreen(container, o) {
       h('section', { class: 'rec-card' },
         h('h2', { class: 'rec-card__title' }, 'これまでの学習'),
         h('div', { class: 'rec-stats' },
-          cell('学習した日', d.studyDays.length ? `${d.studyDays.length}日` : '―', 'days'),
+          cell('学習した日', ov.studyDays ? `${ov.studyDays}日` : '―', 'days'),
           cell('プレイ回数', has ? `${ov.sessions}回` : '―', 'sessions'),
           cell('解答した問題', has ? `${ov.questions}問` : '―', 'questions'),
           cell('初回正解率', pct(ov.firstRate), 'first-rate'),

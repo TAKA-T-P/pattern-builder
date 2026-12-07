@@ -1537,6 +1537,8 @@ function showSettings() {
     decodeCode: (text) => decodeTransferCode(text, { validateOptions: validateOptions() }),
     replaceWith: async (data) => {
       const next = structuredClone(data);
+      // PB2 の引継ぎコードには profileId を入れないので、この端末の値を使う
+      if (!next.profileId) next.profileId = app.store.data.profileId;
       // 古いコードなどに進行中のチャレンジが入っていたら、中断として扱う（連続記録を不当に保たない）
       if (next.activeChallenge) recordChallengeAbandon(next, next.activeChallenge.attemptId, next.activeChallenge.challengeKey);
       next.activeChallenge = null;

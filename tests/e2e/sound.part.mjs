@@ -189,7 +189,7 @@ export function soundScenarios(h) {
           attempts: 1, completedAttempts: 1, abandonedAttempts: 0, perfectCount: 1, currentStreak: 1, bestStreak: 1,
           lastPlayedAt: null, lastPerfectAt: null, unlockedTitles: ['perfect-title-01'],
         };
-        return (await encodeTransferCode(d)).code;
+        return (await encodeTransferCode(d, { legacy: true })).code;
       });
       await page.locator('[data-import-code]').fill(code);
       await page.locator('[data-action="check-code"]').click();

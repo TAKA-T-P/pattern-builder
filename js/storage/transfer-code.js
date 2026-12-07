@@ -1,21 +1,30 @@
 /**
  * 引継ぎコード：学習記録を別の端末・ブラウザへ移すための文字列（外部サーバーは使わない）。
  *
- * 形式：PB1.<圧縮の印>.<データ>.<チェックサム>
- *   PB1        … PATTERN BUILDER の引継ぎコードの形式バージョン1
+ * 形式：PB2.<圧縮の印>.<データ>.<チェックサム>
+ *   PB2        … PATTERN BUILDER の引継ぎコードの形式バージョン2（PB1 も読み込める）
  *   圧縮の印    … z：gzip で圧縮（CompressionStream）／ n：圧縮なし（圧縮が使えないブラウザ）
- *   データ      … 保存データの JSON（空白なし・UTF-8）を、圧縮してから Base64URL にしたもの
+ *   データ      … 引継ぎ用に要約した保存データ（compactSaveData）の JSON（空白なし・UTF-8）を、圧縮してから Base64URL にしたもの
  *   チェックサム … JSON の CRC32（16進8桁）。コードの一部が欠けたり変わったりしたことを見つけるためのもの
  * 圧縮・Base64URL は暗号化ではない（中身は読める）。チェックサムも改ざん防止や本人確認にはならない。
+ *
+ * PB2 では、コードを短くするため、次のものを入れない（読み込むときに初期値で補う。expandCompactData）。
+ *   - 日時（各記録の最初・最後に〜した日時、作成日時）、profileId、revision。最終更新（updatedAt）は確認画面に出すので入れる
+ *     （見たエンディング・認定された段位は ID だけ入れ、日時はコードの最終更新で補う）
+ *   - 学習履歴（recentSessions）、集計済みID（processedIds）、進行中のチャレンジ・段位認定・クエスト
+ *   - 最近の問題（recentQuestions）は「最近の成長」に使う分だけ（学年ごとに正解率の対象の直近20問・学年／学習モード／初回正解）
+ *   - 日別の記録（daily）は直近30日だけ（学習時間 elapsedMs は除く）。学習した日（studyDays）は日数だけ
+ *   - 画面に出ない内訳（段位認定の誤答の回数・クエストの未完了・誤答・ヒントの累計・最少誤答数、敵の遭遇回数、レッスンの最後の結果）
  *
  * 読み込みでは、文字数・展開後の大きさに上限を設け、展開しすぎない。形式・バージョン・内容（数値の範囲・矛盾）を
  * すべて確かめてから、確認画面に進む（ここでは保存データを変更しない）。
  */
-import { SAVE_LIMITS } from '../config.js';
-import { migrateSaveData, validateSaveData } from './save-schema.js';
+import { MASTERY, SAVE_LIMITS } from '../config.js';
+import { ANALYSIS_MODES, studyDayCount } from '../records/statistics.js';
+import { createDefaultSaveData, migrateSaveData, validateSaveData } from './save-schema.js';
 
 export const CODE_PREFIX = 'PB';
-export const CODE_VERSION = 1;
+export const CODE_VERSION = 2;
 
 export class TransferCodeError extends Error {
   constructor(code, message) {
@@ -112,7 +121,7 @@ async function gunzip(bytes, maxBytes) {
   return out;
 }
 
-/** 引継ぎに入れる内容（進行中のチャレンジ・段位認定・クエスト、集計済みIDは入れない） */
+/** PB1 の引継ぎに入れる内容（進行中のチャレンジ・段位認定・クエスト、集計済みIDは入れない） */
 export function exportableData(data) {
   const out = structuredClone(data);
   out.activeChallenge = null;
@@ -122,18 +131,151 @@ export function exportableData(data) {
   return out;
 }
 
+/** PB2 で日付を運ぶ日別の記録の日数 */
+export const COMPACT_DAILY_DAYS = 30;
+const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+const omit = (obj, keys) => {
+  const out = { ...obj };
+  for (const k of keys) delete out[k];
+  return out;
+};
+const mapValues = (obj, fn) => (isObj(obj) ? Object.fromEntries(Object.entries(obj).map(([k, v]) => [k, isObj(v) ? fn(v) : v])) : obj);
+const CHALLENGE_DROP = ['lastPlayedAt', 'lastPerfectAt'];
+const LESSON_DROP = ['lastResult', 'firstCompletedAt', 'firstClearedAt', 'lastCompletedAt'];
+const RANK_DROP = ['firstPlayedAt', 'lastPlayedAt', 'bestRecordAt',
+  'totalWrongChoices', 'totalWrongAnswers', 'totalPasses', 'totalSoftErrors', 'totalTimeouts', 'totalQuestions'];
+const STAGE_DROP = ['firstClearedAt', 'lastClearedAt', 'bestStarsAt', 'lastPlayedAt',
+  'bestWrongCount', 'totalIncomplete', 'totalWrongCount', 'totalHintCount'];
+const ENEMY_DROP = ['firstEncounteredAt', 'firstDefeatedAt', 'lastDefeatedAt', 'encounters'];
+
+/** 「最近の成長」に使う最近の問題（学年ごとに、正解率の対象の直近 growthWindow × 2 問。学年・学習モード・初回正解だけ） */
+function compactRecentQuestions(list) {
+  const keep = MASTERY.growthWindow * 2;
+  const counts = new Map();
+  const out = [];
+  for (let i = (Array.isArray(list) ? list.length : 0) - 1; i >= 0; i -= 1) {
+    const r = list[i];
+    if (!isObj(r) || !ANALYSIS_MODES.includes(r.playMode)) continue;
+    const n = counts.get(r.grade) ?? 0;
+    if (n >= keep) continue;
+    counts.set(r.grade, n + 1);
+    out.push({ grade: r.grade, playMode: r.playMode, first: Boolean(r.first) });
+  }
+  return out.reverse();
+}
+
+/** PB2 に入れる内容（引継ぎ用に要約した保存データ） */
+export function compactSaveData(data) {
+  const d = structuredClone(data);
+  const dailyKeys = Object.keys(isObj(d.daily) ? d.daily : {}).sort().slice(-COMPACT_DAILY_DAYS);
+  const out = {
+    appId: d.appId,
+    schemaVersion: d.schemaVersion,
+    appVersion: d.appVersion,
+    updatedAt: d.updatedAt ?? null,
+    settings: d.settings,
+    stats: d.stats,
+    challengeRecords: mapValues(d.challengeRecords, (r) => omit(r, CHALLENGE_DROP)),
+    lessonProgress: mapValues(d.lessonProgress, (p) => omit(p, LESSON_DROP)),
+    studyDayCount: studyDayCount(d),
+    daily: Object.fromEntries(dailyKeys.map((k) => [k, isObj(d.daily[k]) ? omit(d.daily[k], ['elapsedMs']) : d.daily[k]])),
+    recentQuestions: compactRecentQuestions(d.recentQuestions),
+    rankRecords: mapValues(d.rankRecords, (r) => {
+      const x = omit(r, RANK_DROP);
+      if (isObj(r.rankAchievedAt)) x.rankAchievedAt = Object.keys(r.rankAchievedAt);
+      return x;
+    }),
+    questRecords: isObj(d.questRecords)
+      ? { ...d.questRecords, stages: mapValues(d.questRecords.stages, (r) => omit(r, STAGE_DROP)), enemies: mapValues(d.questRecords.enemies, (e) => omit(e, ENEMY_DROP)) }
+      : d.questRecords,
+    endings: isObj(d.endings) ? Object.keys(d.endings) : [],
+  };
+  return out;
+}
+
+/**
+ * PB2 の中身を保存データの形に戻す（入れなかった項目を初期値で補う）。形式が合わない値はそのまま残し、検証で見つける。
+ * @param {object} c compactSaveData の結果
+ * @param {Date} [now]
+ */
+export function expandCompactData(c, now = new Date()) {
+  if (!isObj(c)) return c;
+  const base = createDefaultSaveData(now);
+  const stampOk = typeof c.updatedAt === 'string' && c.updatedAt.length <= 40 && !Number.isNaN(Date.parse(c.updatedAt));
+  const stamp = stampOk ? c.updatedAt : now.toISOString();
+  const d = { ...base, ...omit(c, ['studyDayCount']) };
+  // profileId は端末ごとの値なので運ばない（置き換えるときに、読み込んだ端末の profileId を使う。app.js）。
+  // 空にしておくと、同じコードからはいつも同じ内容になる
+  d.profileId = '';
+  d.createdAt = stamp;
+  d.updatedAt = stamp;
+  d.challengeRecords = mapValues(c.challengeRecords, (r) => ({ ...r, lastPlayedAt: null, lastPerfectAt: null }));
+  d.lessonProgress = mapValues(c.lessonProgress, (p) => ({
+    ...p,
+    lastResult: p.status === 'cleared' || p.status === 'completed' ? p.status : null,
+    firstCompletedAt: null,
+    firstClearedAt: null,
+    lastCompletedAt: null,
+  }));
+  if (isObj(c.daily)) {
+    d.daily = mapValues(c.daily, (v) => ({
+      sessions: 0, questions: 0, scored: 0, first: 0, ...v, elapsedMs: 0,
+    }));
+    d.studyDays = Object.keys(c.daily).filter((k) => /^\d{4}-\d{2}-\d{2}$/.test(k)).sort();
+    const total = Number.isInteger(c.studyDayCount) && c.studyDayCount >= 0 ? c.studyDayCount : d.studyDays.length;
+    d.pastStudyDays = Math.max(0, total - d.studyDays.length);
+  }
+  d.rankRecords = mapValues(c.rankRecords, (r) => ({
+    ...r,
+    totalWrongChoices: 0,
+    totalWrongAnswers: 0,
+    totalPasses: 0,
+    totalSoftErrors: 0,
+    totalTimeouts: 0,
+    totalQuestions: 0,
+    firstPlayedAt: null,
+    lastPlayedAt: null,
+    bestRecordAt: null,
+    rankAchievedAt: Array.isArray(r.rankAchievedAt) ? Object.fromEntries(r.rankAchievedAt.map((id) => [id, stamp])) : r.rankAchievedAt,
+  }));
+  if (isObj(c.questRecords)) {
+    d.questRecords = {
+      ...c.questRecords,
+      stages: mapValues(c.questRecords.stages, (r) => ({
+        ...r,
+        bestWrongCount: null,
+        totalIncomplete: 0,
+        totalWrongCount: 0,
+        totalHintCount: 0,
+        firstClearedAt: null,
+        lastClearedAt: null,
+        bestStarsAt: null,
+        lastPlayedAt: null,
+      })),
+      enemies: mapValues(c.questRecords.enemies, (e) => {
+        const defeats = Number.isInteger(e.defeats) && e.defeats >= 0 ? e.defeats : 0;
+        return {
+          ...e, encounters: Math.max(defeats, e.encountered ? 1 : 0), firstEncounteredAt: null, firstDefeatedAt: null, lastDefeatedAt: null,
+        };
+      }),
+    };
+  }
+  d.endings = Array.isArray(c.endings) ? Object.fromEntries(c.endings.filter((id) => typeof id === 'string').map((id) => [id, stamp])) : c.endings;
+  return d;
+}
+
 /**
  * 引継ぎコードを作る。
  * @param {object} data 保存データ
- * @param {object} [o] { compress: false で圧縮しない }
+ * @param {object} [o] { compress: false で圧縮しない, legacy: true で PB1 形式（旧形式。読み込みの互換の確認用） }
  * @returns {Promise<{ code, jsonBytes, payloadBytes, compressed }>}
  */
 export async function encodeTransferCode(data, o = {}) {
-  const json = JSON.stringify(exportableData(data));
+  const json = JSON.stringify(o.legacy ? exportableData(data) : compactSaveData(data));
   const raw = new TextEncoder().encode(json);
   const compressed = o.compress !== false && canCompress();
   const payload = compressed ? await gzip(raw) : raw;
-  const code = `${CODE_PREFIX}${CODE_VERSION}.${compressed ? 'z' : 'n'}.${toBase64Url(payload)}.${crc32(raw)}`;
+  const code = `${CODE_PREFIX}${o.legacy ? 1 : CODE_VERSION}.${compressed ? 'z' : 'n'}.${toBase64Url(payload)}.${crc32(raw)}`;
   return {
     code, jsonBytes: raw.length, payloadBytes: payload.length, compressed,
   };
@@ -147,7 +289,7 @@ export function normalizeCode(text) {
 /**
  * 引継ぎコードを読む（検証まで。保存データは変更しない）。
  * @param {string} text
- * @param {object} [o] { validateOptions }
+ * @param {object} [o] { validateOptions, now（PB2 で補う日時の予備） }
  * @returns {Promise<object>} 保存データ
  */
 export async function decodeTransferCode(text, o = {}) {
@@ -157,8 +299,9 @@ export async function decodeTransferCode(text, o = {}) {
   const parts = code.split('.');
   const head = parts[0] ?? '';
   if (!head.startsWith(CODE_PREFIX) || !/^PB\d+$/.test(head)) throw fail('not-pb');
-  if (Number(head.slice(2)) > CODE_VERSION) throw fail('unsupported-version');
-  if (Number(head.slice(2)) !== CODE_VERSION || parts.length !== 4 || !['z', 'n'].includes(parts[1]) || !/^[0-9a-f]{8}$/.test(parts[3])) throw fail('broken');
+  const version = Number(head.slice(2));
+  if (version > CODE_VERSION) throw fail('unsupported-version');
+  if (version < 1 || parts.length !== 4 || !['z', 'n'].includes(parts[1]) || !/^[0-9a-f]{8}$/.test(parts[3])) throw fail('broken');
   const payload = fromBase64Url(parts[2]);
   let raw;
   if (parts[1] === 'z') {
@@ -177,6 +320,7 @@ export async function decodeTransferCode(text, o = {}) {
   }
   if (data?.appId !== 'pattern-builder') throw fail('not-pb');
   if (Number.isInteger(data.schemaVersion) && data.schemaVersion > 1) throw fail('unsupported-version');
+  if (version >= 2) data = expandCompactData(data, o.now ?? new Date());
   data = migrateSaveData(data);
   const errors = validateSaveData(data, o.validateOptions ?? {});
   if (errors.length) {

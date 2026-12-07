@@ -283,7 +283,7 @@ export function recordsScenarios(h) {
       await page.locator('[data-action="issue-code"]').click();
       await page.waitForSelector('[data-transfer-code]');
       code = await page.locator('[data-transfer-code]').inputValue();
-      assert(code.startsWith('PB1.'), code.slice(0, 10));
+      assert(code.startsWith('PB2.'), code.slice(0, 10));
       await page.locator('[data-action="select-code"]').click();
       await assertNoHorizontalOverflow(page, '長いコード');
       const other = await newPage(browser, { width: 390, height: 844 });
@@ -310,6 +310,12 @@ export function recordsScenarios(h) {
       assert((await other.locator('.set-message__text').textContent()).includes('学習記録の引継ぎが完了しました'), '完了');
       const totals = await other.evaluate(() => window.__patternBuilder.store.data.stats.totals['elementary6|training']);
       assert(totals.questions === 3 && totals.first === 2, JSON.stringify(totals));
+      // PB2：学習履歴・日時は運ばない。profileId は読み込んだ端末の値。学習した日の数は変わらない
+      const imported = await other.evaluate(() => {
+        const d = window.__patternBuilder.store.data;
+        return { history: d.recentSessions.length, profileId: d.profileId, days: d.studyDays.length + d.pastStudyDays };
+      });
+      assert(imported.history === 0 && imported.profileId && imported.days === 1, JSON.stringify(imported));
       // 同じコードをもう一度読み込んでも合算しない
       await other.locator('[data-import-code]').fill(code);
       await other.locator('[data-action="check-code"]').click();

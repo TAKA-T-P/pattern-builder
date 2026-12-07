@@ -518,10 +518,11 @@ const HELP_ITEMS = [
   },
   {
     title: '学習記録の引継ぎ',
-    figure: () => h('div', { class: 'help-code', 'aria-hidden': 'true' }, 'PB1.z.H4sIAAAA…'),
+    figure: () => h('div', { class: 'help-code', 'aria-hidden': 'true' }, 'PB2.z.H4sIAAAA…'),
     text: [
       '「設定・データ管理」で引継ぎコードを発行すると、別の端末やブラウザに学習記録を引き継げます。',
       'コードは発行した時点の記録です。新しく学習したら、もう一度発行してください。',
+      '学習履歴（最近の学習の一覧）と、記録の日時は引き継ぎません。',
       'コードには学習記録が入っているので、他の人に見せないようにしましょう。',
     ],
   },

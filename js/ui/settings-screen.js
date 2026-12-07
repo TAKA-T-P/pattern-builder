@@ -16,6 +16,7 @@ const NOTES = [
   'このコードを保存しておくと、別の端末やブラウザに学習記録を引き継げます。',
   '新しく学習した記録を引き継ぐには、もう一度コードを発行してください（発行した時点の記録のバックアップです）。',
   'コードをなくすと、端末の記録を消した場合に復元できないことがあります。',
+  '成績・称号・レッスン・段位・クエストなどの記録を引き継ぎます。学習履歴（最近の学習の一覧）と、記録の日時は引き継ぎません。',
   '引継ぎコードには学習記録が含まれています。他の人に公開しないようにしましょう（暗号化はされていません）。',
 ];
 
@@ -216,7 +217,7 @@ export function renderSettingsScreen(container, o) {
       return;
     }
     const input = h('textarea', {
-      class: 'set-code', rows: 5, placeholder: 'PB1. からはじまる引継ぎコードを貼り付けてください', 'aria-label': '引継ぎコードの入力', dataset: { importCode: '' }, spellcheck: 'false',
+      class: 'set-code', rows: 5, placeholder: 'PB からはじまる引継ぎコードを貼り付けてください', 'aria-label': '引継ぎコードの入力', dataset: { importCode: '' }, spellcheck: 'false',
     });
     loadBox.append(
       input,

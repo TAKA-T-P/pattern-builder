@@ -15,6 +15,8 @@
  *                         currentStreak, bestStreak, lastPlayedAt, lastPerfectAt, unlockedTitles } }（Ver. 0.6.3 から難易度をまとめた）,
  *   lessonProgress: { 'lesson-01': { status, completedCount, clearedCount, lastResult, firstCompletedAt, firstClearedAt, lastCompletedAt } },
  *   studyDays: ['YYYY-MM-DD', …]（学習した日。重複なし・すべて残す）,
+ *   pastStudyDays: studyDays に日付の無い、学習した日の数（PB2 の引継ぎコードは直近30日の日付だけを運ぶ。
+ *                  学習した日の合計 = studyDays.length + pastStudyDays）,
  *   daily: { 'YYYY-MM-DD': { sessions, questions, first, elapsedMs } }（直近365日分）,
  *   recentSessions: [ … ]（直近100件）, recentQuestions: [ … ]（直近200問）,
  *   processedIds: [ … ]（集計済みのセッション・チャレンジのID。二重集計を防ぐ）,
@@ -75,6 +77,7 @@ export function createDefaultSaveData(now = new Date()) {
     challengeRecords: {},
     lessonProgress: {},
     studyDays: [],
+    pastStudyDays: 0,
     daily: {},
     recentSessions: [],
     recentQuestions: [],
@@ -117,6 +120,8 @@ export function migrateSaveData(data) {
   if (out.activeQuest === undefined) out.activeQuest = null;
   // Ver. 0.7.6：見たエンディング（endings）。Ver. 0.7.5 以前の記録には無いので空にする（schemaVersion は 1 のまま）
   migrateEndings(out);
+  // PB2 の引継ぎコード：日付の無い学習した日の数（pastStudyDays）。無い記録は0（schemaVersion は 1 のまま）
+  if (out.pastStudyDays === undefined) out.pastStudyDays = 0;
   return out;
 }
 
@@ -224,6 +229,7 @@ export function validateSaveData(data, o = {}) {
   if (!Array.isArray(data.studyDays) || data.studyDays.length > 20000 || data.studyDays.some((d) => typeof d !== 'string' || !DATE_KEY.test(d))) {
     errors.push('学習した日の記録が不正です');
   }
+  if (data.pastStudyDays !== undefined && (!isCount(data.pastStudyDays) || data.pastStudyDays > 100000)) errors.push('学習した日の数が不正です');
   if (!isObj(data.daily) || Object.keys(data.daily).length > SAVE_LIMITS.dailyDays + 31) errors.push('日別の記録が不正です');
   else {
     for (const [d, v] of Object.entries(data.daily)) {

@@ -665,15 +665,18 @@ test('保存データ：記録の不整合（完了＋中断が挑戦回数よ�
   assert.ok(validateSaveData(e).length > 0);
 });
 
-test('引継ぎコード：PB1 形式のまま段位認定の記録を引き継ぐ（進行中の段位認定は入れない）', async () => {
+test('引継ぎコード：段位認定の記録を引き継ぐ（進行中の段位認定は入れない。認定された段位は日時を除いて運ぶ）', async () => {
   const d = createDefaultSaveData();
   playOnce(d, 6, { id: 'e1', course: 'probability' });
   recordRankStart(d, {
     attemptId: 'e2', course: 'counting', grade: 'junior2', startedAt: new Date().toISOString(), tabId: 't',
   });
   const { code } = await encodeTransferCode(d);
-  assert.ok(code.startsWith('PB1.'));
+  assert.ok(code.startsWith('PB2.'));
   const back = await decodeTransferCode(code);
+  assert.deepEqual(Object.keys(back.rankRecords.probability.rankAchievedAt), Object.keys(d.rankRecords.probability.rankAchievedAt));
+  assert.deepEqual(back.rankRecords.probability.errorKinds, d.rankRecords.probability.errorKinds, '誤答の分類は画面に出るので運ぶ');
+  assert.equal(back.rankRecords.probability.totalScore, d.rankRecords.probability.totalScore);
   assert.equal(back.rankRecords.probability.bestScore, 60);
   assert.equal(back.rankRecords.probability.bestRank, 'dan-3');
   assert.equal(back.activeRank, null);

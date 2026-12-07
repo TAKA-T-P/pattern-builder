@@ -300,13 +300,18 @@ export function overview(data, grade = 'all') {
   const scored = sumCells(data.stats, { grade, modes: ANALYSIS_MODES });
   const records = Object.entries(data.challengeRecords ?? {}).filter(([k]) => grade === 'all' || k.startsWith(`${grade}:`));
   return {
-    studyDays: data.studyDays.length,
+    studyDays: studyDayCount(data),
     ...totals,
     scoredQuestions: scored.q,
     firstRate: rate(scored.first, scored.q),
     finalRate: rate(scored.final, scored.q),
     perfectCount: records.reduce((s, [, r]) => s + r.perfectCount, 0),
   };
+}
+
+/** 学習した日の合計（日付の一覧 ＋ 引継ぎで日付を省いた日の数） */
+export function studyDayCount(data) {
+  return (data?.studyDays?.length ?? 0) + (Number.isInteger(data?.pastStudyDays) && data.pastStudyDays > 0 ? data.pastStudyDays : 0);
 }
 
 /** 直近の日数（今日を含む）の学習状況。days 日分の日ごとの値も返す（グラフ用） */
