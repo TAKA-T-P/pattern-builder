@@ -89,9 +89,9 @@ export const QUEST_GENERATION = Object.freeze({
 
 /** 演出の長さ（ミリ秒）。prefers-reduced-motion では短くする */
 export const QUEST_TIMING = Object.freeze({
-  introMs: 1000,
-  bossIntroMs: 1500,
-  reducedIntroMs: 400,
+  introMs: 2000,
+  bossIntroMs: 3000,
+  reducedIntroMs: 800,
 });
 
 export const QUEST_STATUS = Object.freeze({

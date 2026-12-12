@@ -323,11 +323,14 @@ export function questScenarios(hp) {
       const text = await page.locator('.quest-result').textContent();
       for (const t of ['BOSS CLEAR!', 'WORLD CLEAR!', 'WORLD COMPLETE!', 'カードの森', '進めるようになった', 'WORLD COLLECTION COMPLETE!', 'NEW MONSTER!']) assert(text.includes(t), `${t}：${text}`);
       assert(await page.locator('[data-action="quest-next"]').count() === 0, '次のステージはない');
+      assert(await page.locator('[data-action="quest-worlds"].btn--primary').count() === 1
+        && await page.locator('[data-action="quest-retry"].btn--primary').count() === 0, 'ボス撃破後は「ワールドマップへ戻る」を強調する');
       const log = await sounds(page);
       assert(log.includes('bossDefeat') && log.includes('worldClear'), `ボス撃破・ワールドクリアの音 ${log}`);
       await page.screenshot({ path: path.join(shotDir, 'quest-boss-clear-1366x768.png') });
       await page.locator('[data-action="quest-worlds"]').click();
       await page.waitForSelector('.quest-worlds');
+      assert(!(await page.locator('.quest-summary').textContent()).includes('クリア'), 'ワールドマップに「ステージ ○ / ○ クリア」を出さない');
       assert(await page.locator('[data-quest-world="world-01"]').getAttribute('data-status') === 'complete', 'COMPLETE!');
       assert(await page.locator('[data-quest-world="world-02"]').getAttribute('data-status') === 'open', 'WORLD 02 が解放');
       // Ver. 0.7.5：タイトルのカードにはスター数を出さないので、ワールドマップの合計で確かめる

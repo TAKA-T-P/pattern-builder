@@ -111,7 +111,8 @@ export function renderQuestWorldMap(container, o) {
         h('span', { class: 'quest-summary__label' }, 'スター'), `⭐ ${progress.stars} / ${progress.maxStars}`),
       h('span', { class: 'quest-summary__item', dataset: { questWorldsCleared: `${progress.clearedWorlds}/${progress.playableWorlds}` } },
         h('span', { class: 'quest-summary__label' }, 'ワールド'), `${progress.clearedWorlds} / ${progress.playableWorlds} 攻略`),
-      h('span', { class: 'quest-summary__item' }, h('span', { class: 'quest-summary__label' }, 'ステージ'), `${progress.clearedStages} / ${progress.totalStages} クリア`)),
+      // 「ステージ ○ / ○ クリア」はモンスター図鑑の数と同じになるので表示しない
+    ),
     // モンスターの数は下の「モンスター図鑑」ボタンに表示する（Ver. 0.7.5 で重複していた「モンスター ○ / ○」を削除）
     o.onCollection ? h('button', {
       type: 'button', class: 'btn btn--secondary quest-collection-link', dataset: { action: 'quest-collection', questCollectionCount: `${progress.defeatedEnemies}/${progress.totalEnemies}` }, onClick: o.onCollection,
@@ -463,15 +464,18 @@ export function renderQuestResult(container, o) {
     class: `quest-mark is-${p.status}`, dataset: { questMark: p.status }, title: QUEST_RESULT_LABELS[p.status],
   }, h('span', { class: 'quest-mark__no' }, `第${p.index + 1}問`), h('span', { class: 'quest-mark__sym' }, QUEST_RESULT_MARKS[p.status]),
   p.hints > 0 ? h('span', { class: 'quest-mark__hint', 'aria-label': 'ヒントを使った' }, '💡') : null)));
+  // ボスを倒したとき（次のステージがない）は、もう一度挑戦するより「ワールドマップへ戻る」を強調する
+  const worldsFirst = cleared && stage?.isBoss && !o.nextStage;
   const buttons = cleared
     ? [
       o.nextStage ? btn('quest-next', `▶ 次のステージへ（${stageCode(o.nextStage)}）`, o.onNext, 'primary') : null,
       o.achievements?.chapterClear === 1 && o.grade === 'junior2' && o.onChapter2 ? btn('quest-chapter2', '▶ 確率編へ進む', o.onChapter2, 'primary') : null,
-      btn('quest-retry', 'もう一度挑戦する', o.onRetry, o.nextStage ? 'secondary' : 'primary'),
+      worldsFirst ? btn('quest-worlds', 'ワールドマップへ戻る', o.onWorlds, 'primary') : null,
+      btn('quest-retry', 'もう一度挑戦する', o.onRetry, o.nextStage || worldsFirst ? 'secondary' : 'primary'),
       btn('quest-review', '問題を確認する', o.onReview),
       o.onCollection ? btn('quest-collection', '📖 モンスター図鑑', o.onCollection) : null,
       btn('quest-stages', 'ステージ一覧へ戻る', o.onStages),
-      btn('quest-worlds', 'ワールドマップへ戻る', o.onWorlds),
+      worldsFirst ? null : btn('quest-worlds', 'ワールドマップへ戻る', o.onWorlds),
       btn('quest-title', 'タイトルへ戻る', o.onTitle),
     ]
     : [
