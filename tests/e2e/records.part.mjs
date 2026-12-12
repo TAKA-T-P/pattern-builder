@@ -253,7 +253,9 @@ export function recordsScenarios(h) {
     await check('学習記録：記録がないときは「―」と案内。トレーニングを完了すると集計され、再読み込み後も残る', async () => {
       await page.locator('[data-action="records"]').click();
       await page.waitForSelector('.records');
-      assert((await page.locator('[data-stat="first-rate"] .rec-stat__value').textContent()) === '―', '記録なしは ―');
+      assert((await page.locator('[data-stat="questions"] .rec-stat__value').textContent()) === '―', '記録なしは ―');
+      const summary = await page.locator('.records__body').textContent();
+      for (const t of ['初回正解率', '最終正解率', '最近の学習', '直近7日']) assert(!summary.includes(t), `まとめに「${t}」が表示されている`);
       assert((await page.locator('.rec-empty').textContent()).includes('まずは3問トレーニングしてみよう'), '案内');
       await page.locator('[data-record-tab="analysis"]').click();
       await page.locator('[data-action="back"]').click();
@@ -266,7 +268,7 @@ export function recordsScenarios(h) {
       await page.waitForSelector('.title');
       await page.locator('[data-action="records"]').click();
       assert((await page.locator('[data-stat="questions"] .rec-stat__value').textContent()) === '3問', '解答数');
-      assert((await page.locator('[data-stat="first-rate"] .rec-stat__value').textContent()) === '67%', '初回正解率 2/3');
+      assert(await page.locator('[data-stat="first-rate"]').count() === 0, '初回正解率は表示しない');
       await page.locator('[data-record-tab="history"]').click();
       assert(await page.locator('[data-history="training"]').count() === 1, '学習履歴');
       await page.locator('[data-record-tab="analysis"]').click();
@@ -363,6 +365,34 @@ export function recordsScenarios(h) {
     await page.context().close();
   }
 
+  /** 初回起動の「あなたは何年生？」：初めてだけ出る・選んだコースになる・2回目以降は出ない */
+  async function scenarioFirstLaunchGrade(browser) {
+    const probe = await newPage(browser, { width: 390, height: 844 });
+    const url = probe.url();
+    await probe.context().close();
+    await check('初回起動：「あなたは何年生？」で中学2年生以上を選ぶ → 再読み込みでは出ない', async () => {
+      const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true });
+      const page = await context.newPage();
+      await page.goto(url);
+      await page.waitForSelector('[data-grade-choice]');
+      const text = await page.locator('.modal').textContent();
+      assert(text.includes('あなたは何年生？') && text.includes('小学6年生以上（場合の数）') && text.includes('中学2年生以上（場合の数と確率）'), `ポップアップ ${text}`);
+      await page.keyboard.press('Escape');
+      assert(await page.locator('[data-grade-choice]').count() === 2, 'Esc では閉じない');
+      await assertInViewport(page, '[data-grade-choice="junior2"]', '390x844 選択肢');
+      await page.locator('[data-grade-choice="junior2"]').click();
+      await page.waitForSelector('[data-grade-choice]', { state: 'detached' });
+      assert(await page.locator('[data-course="junior2"]').getAttribute('aria-pressed') === 'true', '中2以上になる');
+      assert(await page.evaluate(() => window.__patternBuilder.store.data.settings.gradeConfirmed) === true, '保存');
+      await page.reload();
+      await page.waitForSelector('.title');
+      await page.waitForTimeout(200);
+      assert(await page.locator('[data-grade-choice]').count() === 0, '2回目は出ない');
+      assert(await page.locator('[data-course="junior2"]').getAttribute('aria-pressed') === 'true', 'コースが残る');
+      await context.close();
+    });
+  }
+
   async function scenarioResponsive(browser) {
     for (const size of SIZES) {
       const tag = `${size.width}x${size.height}`;
@@ -408,7 +438,7 @@ export function recordsScenarios(h) {
   }
 
   return {
-    scenarioChallengePerfect, scenarioChallengeHint, scenarioReloadAbandon, scenarioRecordsAndTransfer, scenarioCorruptSave, scenarioResponsive,
+    scenarioChallengePerfect, scenarioChallengeHint, scenarioReloadAbandon, scenarioRecordsAndTransfer, scenarioCorruptSave, scenarioResponsive, scenarioFirstLaunchGrade,
     solveQuestion,
   };
 }

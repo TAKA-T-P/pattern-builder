@@ -17,7 +17,7 @@
  * installClickSounds（専用の音を鳴らした操作では鳴らさない）。開始・完了・達成の音は、この画面遷移の処理で鳴らす。
  */
 import {
-  APP_INFO, DATA_FILES, DEFAULT_SETTINGS, LEARNING_CONTENTS_BY_GRADE, MODES, PLAY_MODES,
+  APP_INFO, DATA_FILES, DEFAULT_SETTINGS, LEARNING_CONTENTS_BY_GRADE, MODES, PLAY_MODES, TITLE_COURSES,
 } from './config.js';
 import { loadQuestionBank } from './core/question-manager.js';
 import {
@@ -44,7 +44,7 @@ import {
 import { createLessonSession } from './lessons/lesson-session.js';
 import { summarizeProgress } from './lessons/lesson-progress.js';
 import { buildRecommendedSettings } from './lessons/lesson-recommend.js';
-import { SaveStore } from './storage/save-store.js';
+import { SAVE_STATUS, SaveStore } from './storage/save-store.js';
 import { createDefaultSaveData, defaultSettings } from './storage/save-schema.js';
 import { decodeTransferCode, encodeTransferCode } from './storage/transfer-code.js';
 import {
@@ -210,6 +210,38 @@ async function init() {
   }
   if (app.questCatalog) app.quest = createQuestFlow(questContext());
   showTitle();
+  // 初めて起動したときだけ、学習コース（学年）をたずねる（保存データが壊れていたときは初回ではないのでたずねない）
+  if (app.store.data.settings?.gradeConfirmed === false && app.store.status !== SAVE_STATUS.CORRUPT) askGradeOnFirstLaunch();
+}
+
+/** 初回起動：「あなたは何年生？」で学習コースを選ぶ（選ぶまで閉じられない。選んだら次回からは出さない） */
+function askGradeOnFirstLaunch() {
+  app.screens.openModal({
+    title: 'あなたは何年生？',
+    className: 'modal--grade-choice',
+    dismissible: false,
+    body: h('div', { class: 'grade-choice' },
+      h('p', { class: 'modal__message' }, '学習するコースを選んでね。あとからタイトル画面で変えられます。'),
+      h('div', { class: 'grade-choice__options' }, TITLE_COURSES.map((c) => h('button', {
+        type: 'button',
+        class: 'btn btn--primary btn--wide grade-choice__option',
+        dataset: { gradeChoice: c.id, sfx: 'confirm' },
+        onClick: () => {
+          app.screens.closeAllModals();
+          changeGrade(c.id, { confirmed: true });
+        },
+      }, `${c.label}（${c.subtitle}）`)))),
+  });
+}
+
+/** 学習コースを変える。そのコースの学習内容の初期値・出題できるカテゴリすべてに戻して、タイトル画面を出し直す */
+function changeGrade(grade, o = {}) {
+  app.settings = {
+    ...app.settings, grade, learningContent: (LEARNING_CONTENTS_BY_GRADE[grade] ?? LEARNING_CONTENTS_BY_GRADE.all).default, categories: 'all',
+  };
+  saveSettings({ gradeConfirmed: o.confirmed });
+  showTitle();
+  document.querySelector(`[data-course="${grade}"]`)?.focus({ preventScroll: true });
 }
 
 /** パターン・クエストの画面遷移に渡す、アプリの機能 */
@@ -270,9 +302,10 @@ function changeSound(patch, o = {}) {
 }
 
 /** 設定を保存する（学習コース・トレーニングの設定・チャレンジのコースと難易度） */
-function saveSettings() {
+function saveSettings(o = {}) {
   return app.store?.update((d) => {
     d.settings.selectedGrade = app.settings.grade;
+    if (o.gradeConfirmed) d.settings.gradeConfirmed = true;
     d.settings.training = { ...app.settings };
     d.settings.challenge = { ...app.challengeSelection };
   });
@@ -313,14 +346,7 @@ function showTitle() {
       // 一度でも見たエンディングがあれば👑を出す（押すと見返すエンディングを選ぶ）
       onEnding: seenEndings(app.store.data).length ? openEndings : null,
       // 学習コースを変えたら、そのコースの学習内容の初期値・出題できるカテゴリすべてに戻す
-      onGrade: (grade) => {
-        app.settings = {
-          ...app.settings, grade, learningContent: (LEARNING_CONTENTS_BY_GRADE[grade] ?? LEARNING_CONTENTS_BY_GRADE.all).default, categories: 'all',
-        };
-        saveSettings();
-        showTitle();
-        document.querySelector(`[data-course="${grade}"]`)?.focus({ preventScroll: true });
-      },
+      onGrade: (grade) => changeGrade(grade),
     });
     // 著作権表示を7回続けてタップすると開発者確認画面（タイトル画面を離れると、数えた回数は破棄する）
     const credit = el.querySelector('[data-credit]');
@@ -1561,7 +1587,8 @@ function showSettings() {
     resetSettings: async () => {
       app.settings = { ...DEFAULT_SETTINGS };
       app.challengeSelection = {};
-      const res = await app.store.update((d) => { d.settings = defaultSettings(); });
+      // 学年はすでに一度選んでいるので、次の起動で「あなたは何年生？」はたずねない
+      const res = await app.store.update((d) => { d.settings = { ...defaultSettings(), gradeConfirmed: true }; });
       // 効果音の設定も初期値（ON・40%）に戻す（保存できなくてもメモリ上では戻す）
       soundManager.applySettings(DEFAULT_SOUND_SETTINGS);
       return res.saved;

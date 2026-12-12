@@ -7,9 +7,9 @@
 import {
   DIFFICULTIES, LEARNING_CONTENTS, MODES, PLAY_MODE_LABELS,
 } from '../config.js';
-import { formatDuration, h, s as svg, clearElement } from '../utils/helpers.js';
+import { formatDuration, h, clearElement } from '../utils/helpers.js';
 import {
-  ANALYSIS_MODES, categoryRows, difficultyRows, errorRows, overview, recentDays, recentGrowth, stepRows,
+  ANALYSIS_MODES, categoryRows, difficultyRows, errorRows, overview, stepRows,
 } from '../records/statistics.js';
 import { ERROR_GROUPS } from '../records/error-groups.js';
 import {
@@ -19,7 +19,7 @@ import { LESSON_STATUS_LABELS } from '../lessons/lesson-progress.js';
 import { lessonCode } from './lesson-screen.js';
 import { RANK_COURSES, nextRank, rankById } from '../rank/rank-config.js';
 import {
-  RANK_ERROR_KINDS, RANK_ERROR_LABELS, averageScore, readRankRecord,
+  RANK_ERROR_KINDS, RANK_ERROR_LABELS, readRankRecord,
 } from '../rank/rank-records.js';
 import { renderRankBadge } from './rank-badge.js';
 import { renderRankList } from './rank-setup-screen.js';
@@ -64,31 +64,6 @@ function formatDateTime(iso) {
   if (Number.isNaN(d.getTime())) return '';
   const p = (n) => String(n).padStart(2, '0');
   return `${d.getMonth() + 1}/${d.getDate()} ${p(d.getHours())}:${p(d.getMinutes())}`;
-}
-
-/** 直近7日の解答数の棒グラフ（SVG） */
-function weekChart(days) {
-  const W = 320;
-  const H = 120;
-  const max = Math.max(1, ...days.map((d) => d.questions));
-  const bw = (W - 20) / days.length;
-  const el = svg('svg', { class: 'rec-chart', viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': `直近7日の解答数：${days.map((d) => `${d.date.slice(5)} ${d.questions}問`).join('、')}` });
-  days.forEach((d, i) => {
-    const bh = Math.round((d.questions / max) * (H - 40));
-    const x = 10 + i * bw + 6;
-    el.append(svg('rect', {
-      class: `rec-chart__bar${d.sessions ? ' is-on' : ''}`, x, y: H - 22 - bh, width: bw - 12, height: Math.max(bh, d.sessions ? 3 : 1), rx: 4,
-    }));
-    const t = svg('text', { class: 'rec-chart__label', x: x + (bw - 12) / 2, y: H - 6, 'text-anchor': 'middle' });
-    t.textContent = `${Number(d.date.slice(8))}日`;
-    el.append(t);
-    if (d.questions) {
-      const v = svg('text', { class: 'rec-chart__value', x: x + (bw - 12) / 2, y: H - 26 - bh, 'text-anchor': 'middle' });
-      v.textContent = String(d.questions);
-      el.append(v);
-    }
-  });
-  return el;
 }
 
 /**
@@ -140,9 +115,6 @@ export function renderRecordsScreen(container, o) {
     const ov = overview(d, state.grade);
     const lessons = lessonsFor(state.grade);
     const cleared = lessons.filter((l) => d.lessonProgress[l.id]?.status === 'cleared').length;
-    const week = recentDays(d, 7);
-    const month = recentDays(d, 30);
-    const growth = recentGrowth(d, state.grade);
     const cell = (label, value, key) => h('div', { class: 'rec-stat', dataset: { stat: key } }, h('div', { class: 'rec-stat__label' }, label), h('div', { class: 'rec-stat__value' }, value));
     const has = ov.sessions > 0;
     const parts = [
@@ -152,22 +124,10 @@ export function renderRecordsScreen(container, o) {
           cell('学習した日', ov.studyDays ? `${ov.studyDays}日` : '―', 'days'),
           cell('プレイ回数', has ? `${ov.sessions}回` : '―', 'sessions'),
           cell('解答した問題', has ? `${ov.questions}問` : '―', 'questions'),
-          cell('初回正解率', pct(ov.firstRate), 'first-rate'),
-          cell('最終正解率', pct(ov.finalRate), 'final-rate'),
           cell('プレイ時間', has ? formatDuration(ov.elapsedMs) : '―', 'time'),
           cell('パーフェクト達成', `${ov.perfectCount}回`, 'perfect'),
           cell('レッスンクリア', `${cleared} / ${lessons.length}`, 'lessons')),
-        h('p', { class: 'rec-note' }, '正解率は、トレーニングとパーフェクトチャレンジの記録です（復習とレッスンの確認問題は含みません）。プレイ時間は目安です。学習した日は、学習コースに関係なく数えます。')),
-      h('section', { class: 'rec-card' },
-        h('h2', { class: 'rec-card__title' }, '最近の学習'),
-        weekChart(week.days),
-        h('div', { class: 'rec-recent' },
-          h('div', {}, h('strong', {}, '直近7日'), `　学習した日 ${week.studyDays}日・${week.questions}問・${week.sessions}回・初回正解率 ${pct(week.firstRate)}`),
-          h('div', {}, h('strong', {}, '直近30日'), `　学習した日 ${month.studyDays}日・${month.questions}問・${month.sessions}回・初回正解率 ${pct(month.firstRate)}`)),
-        growth ? h('p', { class: 'rec-growth', dataset: { growth: String(growth.diff) } },
-          `最近${growth.n}問の初回正解率は${growth.recentRate}%。その前の${growth.n}問${growth.diff > 0 ? `より${growth.diff}ポイントアップ！` : growth.diff < 0 ? `は${growth.previousRate}%でした。難しい問題に挑戦したのかもしれないね。` : 'と同じだね。'}`)
-          : null,
-        growth ? h('p', { class: 'rec-note' }, '記録の上での変化です（解いた問題の難易度やカテゴリによって変わります）。') : null),
+        h('p', { class: 'rec-note' }, 'プレイ時間は目安です。学習した日は、学習コースに関係なく数えます。')),
     ];
     if (!has) parts.push(emptyNote());
     return parts;
@@ -310,7 +270,6 @@ export function renderRecordsScreen(container, o) {
       const r = readRankRecord(o.data, c.id);
       const best = rankById(r.bestRank);
       const next = nextRank(r.bestScore, c.id);
-      const avg = averageScore(r);
       const errors = RANK_ERROR_KINDS.filter((k) => (r.errorKinds?.[k] ?? 0) > 0);
       return h('section', { class: 'rec-card rec-rank__card', dataset: { recRank: c.id } },
         renderRankBadge(best, { size: 'md' }),
@@ -319,8 +278,8 @@ export function renderRecordsScreen(container, o) {
           r.attempts ? h('dl', {},
             h('div', {}, h('dt', {}, '最高認定段位'), h('dd', { dataset: { bestRank: best.id } }, best.label)),
             h('div', {}, h('dt', {}, '最高得点'), h('dd', {}, `${r.bestScore}点`)),
-            h('div', {}, h('dt', {}, '挑戦回数'), h('dd', {}, `${r.attempts}回（完了${r.completedAttempts}・途中終了${r.abandonedAttempts}）`)),
-            h('div', {}, h('dt', {}, '平均得点'), h('dd', {}, avg === null ? '―' : `${avg}点`)),
+            // 挑戦回数は最後まで終えた回数（途中終了は数えない）
+            h('div', {}, h('dt', {}, '挑戦回数'), h('dd', {}, `${r.completedAttempts}回`)),
             h('div', {}, h('dt', {}, '累計正解数'), h('dd', {}, `${r.totalCorrect}問（${r.totalScore ?? 0}点）`)),
             h('div', {}, h('dt', {}, 'プレイ時間'), h('dd', {}, formatDuration(r.totalPlayTime * 1000))),
             h('div', {}, h('dt', {}, '次の段位まで'), h('dd', {}, next ? `${next.rank.label}まで あと${next.remaining}点` : '皆伝 獲得済み！')))
@@ -364,10 +323,8 @@ export function renderRecordsScreen(container, o) {
         h('h2', { class: 'rec-card__title' }, '🗺️ パターン・クエスト'),
         h('div', { class: 'rec-stats' },
           cell('獲得スター', `⭐ ${progress.stars} / ${progress.maxStars}`, 'quest-stars'),
-          cell('クリアしたステージ', `${progress.clearedStages} / ${progress.totalStages}`, 'quest-stages'),
           cell('攻略したワールド', `${progress.clearedWorlds} / ${progress.playableWorlds}`, 'quest-worlds'),
           cell('完全攻略したワールド', `${progress.completeWorlds}`, 'quest-complete'),
-          cell('倒したモンスター', `${collection.collected} / ${collection.total}`, 'quest-enemies'),
           cell('★3で倒したモンスター', `${collection.perfect} / ${collection.total}`, 'quest-perfect-enemies'),
           cell('挑戦回数', t.attempts ? `${t.attempts}回` : '―', 'quest-attempts'),
           cell('勝利回数', t.attempts ? `${t.clears}回` : '―', 'quest-wins'),

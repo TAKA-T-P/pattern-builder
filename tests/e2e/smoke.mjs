@@ -106,7 +106,19 @@ async function newPage(browser, viewport, { touch = true } = {}) {
   page.on('pageerror', (e) => consoleErrors.push(`${viewport.width}x${viewport.height}: PAGEERROR ${e.message}`));
   await page.goto(`${BASE}?test`);
   await page.waitForSelector('.title');
+  await chooseFirstGrade(page);
   return page;
+}
+
+/**
+ * 初回起動の「あなたは何年生？」が出ていたら、選択済みとして保存して開き直す（初期値の小学6年生以上のまま）。
+ * ボタンを押すと効果音・AudioContext が動くので、押さずに保存データだけ変える
+ */
+async function chooseFirstGrade(page) {
+  if (!await page.locator('[data-grade-choice]').count()) return;
+  await page.evaluate(() => window.__patternBuilder.store.update((d) => { d.settings.gradeConfirmed = true; }));
+  await page.reload();
+  await page.waitForSelector('.title');
 }
 
 const startQuestions = (page, ids) => page.evaluate((x) => window.__patternBuilder.startQuestions(x), ids);
@@ -1448,6 +1460,7 @@ try {
     await recs.scenarioReloadAbandon(browser);
     await recs.scenarioRecordsAndTransfer(browser);
     await recs.scenarioCorruptSave(browser);
+    await recs.scenarioFirstLaunchGrade(browser);
     await recs.scenarioResponsive(browser);
   }
   const sound = soundScenarios({

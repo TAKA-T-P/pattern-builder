@@ -301,6 +301,7 @@ export function rankScenarios(h) {
       await page.waitForSelector('[data-rec-rank]');
       const body = await page.locator('.records').textContent();
       assert(body.includes('段位認定') && body.includes('8級') && body.includes('10点'), '記録画面に段位認定がない');
+      assert(!body.includes('平均得点') && !body.includes('途中終了0'), `平均得点・途中終了の回数は表示しない ${body.slice(0, 300)}`);
       const hist = await page.evaluate(() => window.__patternBuilder.store.data.recentSessions[0]);
       assert(hist.playMode === 'rank' && hist.score === 10, `学習履歴: ${JSON.stringify(hist)}`);
     });

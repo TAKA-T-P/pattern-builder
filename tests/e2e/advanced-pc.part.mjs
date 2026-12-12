@@ -30,6 +30,8 @@ export function advancedScenarios(hp) {
     await page.evaluate(() => window.__patternBuilder.showTitle());
     await page.locator(`[data-course="${grade}"]`).click();
     await page.waitForSelector(`[data-course="${grade}"][aria-pressed="true"]`);
+    // 学習コースの保存（非同期）が終わるまで待つ（localStorage を比べる前に書き込みを済ませる）
+    await page.waitForFunction((g) => JSON.parse(localStorage.getItem('pattern-builder:save:v1') ?? '{}').settings?.selectedGrade === g, grade);
   }
   const storage = (page) => page.evaluate(() => JSON.stringify(Object.keys(localStorage).sort().map((k) => [k, localStorage.getItem(k)])));
 

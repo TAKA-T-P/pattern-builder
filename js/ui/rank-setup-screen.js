@@ -98,7 +98,7 @@ export function renderRankSetup(container, o) {
           renderRankBadge(best, { size: 'lg' }),
           h('dl', { class: 'rank-status__list' },
             h('div', {}, h('dt', {}, '最高得点'), h('dd', { dataset: { bestScore: String(record.bestScore) } }, `${record.bestScore}点`)),
-            h('div', {}, h('dt', {}, '挑戦回数'), h('dd', {}, `${record.attempts}回`)),
+            h('div', {}, h('dt', {}, '挑戦回数'), h('dd', {}, `${record.completedAttempts ?? 0}回`)), // 途中終了は数えない
             h('div', { class: 'rank-status__next' }, h('dt', {}, '次の段位まで'), h('dd', {}, next
               ? `${next.rank.label}まで あと${next.remaining}点`
               : '最高段位「皆伝」を獲得！ 自己ベスト更新を目指そう！')))),

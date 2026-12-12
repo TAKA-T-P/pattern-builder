@@ -4,7 +4,7 @@
  * 保存データの形式（schemaVersion 1）
  * {
  *   appId: 'pattern-builder', schemaVersion: 1, appVersion, profileId, revision, createdAt, updatedAt,
- *   settings: { selectedGrade, training: {…}, challenge: { [学習コース]: { courseId, difficulty } }, sound: { enabled, volume } },
+ *   settings: { selectedGrade, gradeConfirmed, training: {…}, challenge: { [学習コース]: { courseId, difficulty } }, sound: { enabled, volume } },
  *   stats: {
  *     cells:  { '学年|カテゴリ|難易度|形式|学習内容|学習モード': { q, first, final, hint, solution, perfect, elapsedMs } },
  *     steps:  { '学年|学習ステップ|対象|学習モード': { n, first, final, wrong, hint } },
@@ -56,6 +56,8 @@ function randomId() {
 export function defaultSettings() {
   return {
     selectedGrade: DEFAULT_SETTINGS.grade,
+    // 初めて起動したときに「あなたは何年生？」で学習コースを選んだか（選ぶまでは起動のたびにたずねる）
+    gradeConfirmed: false,
     training: { ...DEFAULT_SETTINGS },
     challenge: {},
     sound: { ...DEFAULT_SOUND_SETTINGS },
@@ -100,6 +102,8 @@ export function migrateSaveData(data) {
   // 形式の互換を保てるので schemaVersion は 1 のまま
   if (out.settings !== null && typeof out.settings === 'object' && !Array.isArray(out.settings)) {
     out.settings.sound = normalizeSoundSettings(out.settings.sound);
+    // 初回の学年選択（gradeConfirmed）。これより前の記録は、すでに使っている人の記録なので「選択済み」とする
+    if (typeof out.settings.gradeConfirmed !== 'boolean') out.settings.gradeConfirmed = true;
   }
   // Ver. 0.6.0：段位認定の記録（rankRecords）。Ver. 0.5.2 以前の記録には無いので、未認定・記録なしの初期状態を補う。
   // ほかの記録はそのまま。形式の互換を保てるので schemaVersion は 1 のまま

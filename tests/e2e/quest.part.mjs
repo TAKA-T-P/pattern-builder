@@ -358,11 +358,12 @@ export function questScenarios(hp) {
       await page.evaluate(() => window.__patternBuilder.showRecords('quest'));
       await page.waitForSelector('[data-rec-quest]');
       const rec = await page.locator('.records').textContent();
-      assert(rec.includes('⭐ 3 / 60') && rec.includes('倒したモンスター1 / 20') && rec.includes('モンスター図鑑を見る（1 / 20）'), `学習記録のクエスト ${rec.slice(0, 300)}`);
+      const top = await page.locator('[data-rec-quest]').textContent();
+      assert(rec.includes('⭐ 3 / 60') && !top.includes('クリアしたステージ') && await page.locator('[data-stat="quest-enemies"], [data-stat="quest-stages"]').count() === 0 && rec.includes('モンスター図鑑を見る（1 / 20）'), `学習記録のクエスト ${rec.slice(0, 300)}`);
       assert((await page.locator('[data-history="quest"]').first().textContent()).includes('WORLD 01 STAGE 1 ★★★ クリア 正解2問／誤答0回'), '履歴');
       await page.locator('[data-record-tab="summary"]').click();
       assert(await page.locator('[data-stat="sessions"]').textContent().then((t) => t.includes('1回')), 'プレイ回数に含める');
-      assert(await page.locator('[data-stat="first-rate"]').textContent().then((t) => t.includes('―')), '初回正解率には含めない');
+      assert(await page.locator('[data-stat="first-rate"]').count() === 0, '初回正解率は表示しない');
       // 学習記録の削除：クエストの記録も消える
       await page.evaluate(() => window.__patternBuilder.showSettings());
       await page.locator('[data-action="reset-settings"]').click();

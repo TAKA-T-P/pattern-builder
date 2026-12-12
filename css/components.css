@@ -638,6 +638,9 @@ button.btn.btn--check:hover:not(:disabled) { background: #B91C1C; }
 .modal__head .explain__zoom .zoom { margin-left: 0; }
 .modal__body { padding: 4px 18px 12px; overflow-y: auto; }
 .modal__message { line-height: 1.7; }
+/* 初回起動の「あなたは何年生？」 */
+.grade-choice__options { display: flex; flex-direction: column; gap: 12px; margin-top: 16px; }
+.grade-choice__option { white-space: normal; }
 .modal__actions {
   display: flex;
   flex-wrap: wrap;
